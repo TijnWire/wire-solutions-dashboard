@@ -138,6 +138,8 @@ export function bouwWeek(map: SchouwMap | undefined, maandag: string, afspraken:
   const inPeriode = new Set(periode);
   dagenVanWeek(maandag).forEach((iso, i) => {
     const opDag = perDag.get(iso) ?? [];
+    // Schouwafspraken lopen altijd van maandag t/m vrijdag; zaterdag/zondag alleen als er toch iets op staat.
+    if (i >= 5 && opDag.length === 0) return;
     if (periode.length) {
       if (!inPeriode.has(iso) && opDag.length === 0) return;
     } else {

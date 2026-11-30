@@ -492,7 +492,7 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => setMaandag(verschuifWeek(maandag, -1))} className={knop} aria-label="Vorige week"><ChevronLeft className="h-4 w-4" /></button>
           <div className="w-64 max-w-full">
-            <DatumKiezer value={maandag} onChange={(iso) => iso && setMaandag(weekStartISO(iso))} weergave={`Week ${nr} · ${weekBereik(maandag)}`} />
+            <DatumKiezer value={maandag} onChange={(iso) => iso && setMaandag(weekStartISO(iso))} weergave={`Week ${nr} · ${weekBereik(maandag, true)}`} />
           </div>
           <button type="button" onClick={() => setMaandag(verschuifWeek(maandag, 1))} className={knop} aria-label="Volgende week"><ChevronRight className="h-4 w-4" /></button>
           <button type="button" onClick={download} disabled={bezig || week.length === 0} className="ml-auto inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50">
@@ -622,7 +622,7 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
 
       {/* Weekraster */}
       <div className="flex items-center justify-between">
-        <h3 className="text-base font-bold text-ink-900">Week {nr} · {weekBereik(maandag)}</h3>
+        <h3 className="text-base font-bold text-ink-900">Week {nr} · {weekBereik(maandag, true)}</h3>
         <span className="text-xs text-ink-500">{inWeek} {inWeek === 1 ? "afspraak" : "afspraken"} deze week</span>
       </div>
 

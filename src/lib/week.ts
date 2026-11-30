@@ -54,12 +54,12 @@ export function weekLabel(maandagISO: string): string {
   return `Week van ${d} ${NL_MAANDEN[mnd - 1]} ${j}`;
 }
 
-// Kort dagbereik van de week, bv. "13–19 jul 2026".
-export function weekBereik(maandagISO: string): string {
+// Kort dagbereik van de week, bv. "13–19 jul 2026". Met werkweek: maandag t/m vrijdag ("13–17 jul 2026").
+export function weekBereik(maandagISO: string, werkweek = false): string {
   if (!isISODatum(maandagISO)) return "Zonder datum";
   const ma = new Date(maandagISO + "T00:00:00");
   const zo = new Date(maandagISO + "T00:00:00");
-  zo.setDate(zo.getDate() + 6);
+  zo.setDate(zo.getDate() + (werkweek ? 4 : 6));
   const mMaand = NL_MAANDEN[ma.getMonth()];
   const zMaand = NL_MAANDEN[zo.getMonth()];
   if (ma.getMonth() === zo.getMonth()) return `${ma.getDate()}–${zo.getDate()} ${mMaand} ${zo.getFullYear()}`;
