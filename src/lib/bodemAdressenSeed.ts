@@ -1,4 +1,4 @@
-// Adreslijst bodemonderzoeken (Afsprakenlijst Stedin | TAUW, 25-11-2026), per plaats.
+// Adreslijsten bodemonderzoeken (Afsprakenlijst Stedin | TAUW, 25-11-2026; Lexmond 30-11-2026), per plaats.
 // [straat, huisnummer, toevoeging, postcode, opmerking]
 export const BODEM_ADRESSEN_SEED: Record<string, [string, string, string, string, string][]> = {
   "Loenen aan de Vecht": [
@@ -57,5 +57,37 @@ export const BODEM_ADRESSEN_SEED: Record<string, [string, string, string, string
     ["Raadhuislaan", "1", "", "3633AP", ""],
     ["Raadhuislaan", "3", "", "3633AP", ""],
     ["Raadhuislaan", "9", "", "3633AP", ""],
+  ],
+  "Lexmond": [
+    ["Rozemarijnsteeg", "6", "", "4128BL", ""],
+    ["Nieuwe Rijksweg", "33", "", "4128BM", ""],
+    ["Nieuwe Rijksweg", "29", "", "4128BM", ""],
+    ["Nieuwe Rijksweg", "56", "A", "4128BN", ""],
+    ["Nieuwe Rijksweg", "56", "", "4128BN", ""],
+    ["Nieuwe Rijksweg", "54", "", "4128BN", ""],
+    ["Nieuwe Rijksweg", "48", "", "4128BN", ""],
+    ["Nieuwe Rijksweg", "46", "", "4128BN", ""],
+    ["Nieuwe Rijksweg", "40", "", "4128BN", ""],
+    ["Nieuwe Rijksweg", "130", "", "4128BP", ""],
+    ["Nieuwe Rijksweg", "126", "", "4128BP", ""],
+    ["Kom Lekdijk", "45", "", "4128BT", ""],
+    ["Kom Lekdijk", "41", "", "4128BT", ""],
+    ["Kom Lekdijk", "27", "", "4128BT", ""],
+    ["Kom Lekdijk", "90", "", "4128BV", ""],
+    ["Kom Lekdijk", "52", "", "4128BV", ""],
+    ["Kom Lekdijk", "50", "", "4128BV", ""],
+    ["Kom Lekdijk", "38", "", "4128BV", ""],
+    ["Kom Lekdijk", "26", "", "4128BV", ""],
+    ["De Laak", "61", "A", "4128BW", ""],
+    ["De Laak", "61", "", "4128BW", ""],
+    ["Dorpsstraat", "109", "", "4128BX", ""],
+    ["Dorpsstraat", "99", "A", "4128BX", ""],
+    ["De Laak", "36", "", "4128CB", ""],
+    ["Kortenhoevendijk", "59", "", "4128CN", "Woonhuis"],
+    ["Kortenhoevenseweg", "61", "", "4128CN", ""],
+    ["Kortenhoevenseweg", "38", "A", "4128CR", ""],
+    ["Kortenhoevensedijk", "9", "A", "4128CV", ""],
+    ["Kortenhoevensedijk", "9", "", "4128CV", ""],
+    ["Lijsterbeslaan", "63", "", "4128SM", ""],
   ],
 };

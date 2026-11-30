@@ -1726,6 +1726,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, gasAdressen.length]);
 
+  // Lexmond (30-11-2026): een eigen bodem-map, zodat de adreslijst er direct staat. Vast id, en pas na de
+  // eerste volledige ophaal, zodat er geen tweede map ontstaat als een collega hem al heeft.
+  useEffect(() => {
+    if (!hydrated || (supabaseAan && sbSessie && !syncKlaar)) return;
+    if (schouwMappen.some((m) => m.soort === "bodem" && normPlaats(m.naam) === "lexmond")) return;
+    if ((deletes["schouwMappen"] ?? {})["smap-bodem-lexmond"]) return;
+    const nu = new Date().toISOString();
+    setSchouwMappen((prev) => (prev.some((m) => m.id === "smap-bodem-lexmond") ? prev : [...prev, { id: "smap-bodem-lexmond", naam: "Lexmond", soort: "bodem", aangemaakt: nu, bijgewerktOp: nu }]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, sbSessie, syncKlaar, schouwMappen.length]);
+
   // Schouwafspraken Den Haag is gesplitst (23-11-2026): de bestaande map heet nu "Den Haag Patrick" (met al
   // zijn afspraken) en er is een tweede map "Den Haag Anthony" in precies dezelfde opzet (zelfde planning en
   // tijdvakken, zonder afspraken). Draait opnieuw zodra er ergens weer een losse "Den Haag" opduikt (bv. van
