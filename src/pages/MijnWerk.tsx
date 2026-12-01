@@ -32,13 +32,15 @@ import { TaakKaart } from "../components/TaakKaart";
 import { ProjectBord } from "../components/ProjectBord";
 import { BestandScanModal } from "../components/BestandScanModal";
 import { MededelingenBord } from "../components/MededelingenBord";
+import { bodemAdressen } from "../lib/bodemStand";
+import { normPlaats } from "../lib/schouw";
 import { MijnWerkHero } from "../components/MijnWerkHero";
 import { WerkgebiedKaart } from "../components/WerkgebiedKaart";
 import type { LucideIcon } from "lucide-react";
 import { isToegewezen } from "../lib/toewijzing";
 
 export function MijnWerk({ initieelProject }: { initieelProject?: string }) {
-  const { currentUser, projects, taken, rondes, afspraken, tauwOpdrachten, addTaak, voorschouwen, voorschouwMappen, buurtaanpak, updateBuurtaanpak } = useApp();
+  const { currentUser, projects, taken, rondes, afspraken, tauwOpdrachten, addTaak, voorschouwen, voorschouwMappen, buurtaanpak, updateBuurtaanpak, gasAdressen, schouwafspraken } = useApp();
   const { navigeer } = useNav();
   const [nieuwBijProject, setNieuwBijProject] = useState<string | null>(null);
   const [nieuweTitel, setNieuweTitel] = useState("");
@@ -215,10 +217,37 @@ export function MijnWerk({ initieelProject }: { initieelProject?: string }) {
     { label: "Klaar", value: klaar + werkKlaar, icon: CheckCircle2, kleur: "groen" as const },
   ];
 
+  // Leiding: de kop toont de stand van de afspraken bij de bodemonderzoeken (alle plaatsen samen):
+  // nog af te spreken → afgesproken (nog uit te voeren) → uitgevoerd (afspraakdatum is voorbij).
+  const bodemKop = (() => {
+    if (currentUser.rol !== "eigenaar" && currentUser.rol !== "beheer") return null;
+    const plaatsen = [...new Set(gasAdressen.filter((a) => a.projectId.startsWith("bodem:")).map((a) => a.projectId.slice(6)))];
+    if (!plaatsen.length) return null;
+    const vandaag = new Date().toISOString().slice(0, 10);
+    let open = 0, gepland = 0, gedaan = 0;
+    for (const pl of plaatsen) {
+      for (const a of bodemAdressen(pl, gasAdressen, schouwafspraken.filter((x) => x.soort === "bodem" && !x.gearchiveerd && normPlaats(x.plaats) === pl))) {
+        if (a.status === "weigert") continue;
+        if (a.status !== "afgesproken") open++;
+        else if (a.datum && a.datum < vandaag) gedaan++;
+        else gepland++;
+      }
+    }
+    return {
+      stats: [
+        { label: "Nog af te spreken", value: open, icon: ListTodo, kleur: "rood" as const },
+        { label: "Afgesproken", value: gepland, icon: CalendarCheck, kleur: "oranje" as const },
+        { label: "Uitgevoerd", value: gedaan, icon: CheckCircle2, kleur: "groen" as const },
+      ],
+      kop: `Stand bodemonderzoeken · ${plaatsen.length} ${plaatsen.length === 1 ? "plaats" : "plaatsen"}`,
+    };
+  })();
+
   return (
     <div className="space-y-6">
       {/* Kop: begroeting, bewegend 3D-logo en de drie tellers aan één draad */}
-      <MijnWerkHero voornaam={currentUser.naam.split(" ")[0]} stats={stats} />
+      <MijnWerkHero voornaam={currentUser.naam.split(" ")[0]} stats={bodemKop?.stats ?? stats} kop={bodemKop?.kop}
+        tekst={bodemKop ? "Zo staan de afspraken voor de bodemonderzoeken ervoor." : undefined} />
 
       {/* SMS-herinneringen — binnen 24u versturen (1 druk: SMS klaar → verstuurd → sluit) */}
       {smsTeVersturen.length > 0 && (

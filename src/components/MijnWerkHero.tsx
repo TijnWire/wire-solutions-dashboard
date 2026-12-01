@@ -26,7 +26,7 @@ function weekNr(d: Date): number {
   return 1 + Math.round((t.getTime() - j.getTime()) / 604800000);
 }
 
-export function MijnWerkHero({ voornaam, stats }: { voornaam: string; stats: HeroStat[] }) {
+export function MijnWerkHero({ voornaam, stats, tekst, kop }: { voornaam: string; stats: HeroStat[]; tekst?: string; kop?: string }) {
   const nu = new Date();
   const datum = nu.toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" });
   const totaal = stats.reduce((n, s) => n + s.value, 0);
@@ -65,13 +65,14 @@ export function MijnWerkHero({ voornaam, stats }: { voornaam: string; stats: Her
             {groet(nu.getHours())},<br className="hidden lg:block" /> <span className="text-orange-300">{voornaam}</span>
           </h2>
           <p className="mt-3 max-w-md text-sm leading-relaxed text-orange-50/75">
-            Dit staat er voor jou klaar vandaag. Werk je taken bij zodra je verder bent.
+            {tekst ?? "Dit staat er voor jou klaar vandaag. Werk je taken bij zodra je verder bent."}
           </p>
         </div>
       </div>
 
       {/* De drie tellers als knooppunten aan één draad */}
       <div className="mw-op mw-op-2 mt-6 border-t border-white/10 bg-white/[0.04] px-5 py-5 backdrop-blur-[2px] sm:px-8 lg:mt-8 lg:px-10">
+        {kop && <div className="mb-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-orange-200/80">{kop}</div>}
         <div className="grid grid-cols-[1fr_1fr_auto]">
           {stats.map((s, i) => {
             const Icon = s.icon;
