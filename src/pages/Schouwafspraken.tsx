@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import { ArrowLeft, Ban, CalendarClock, CalendarX, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Settings2, User as UserIcon, Clock, Download, FolderOpen, FolderPlus, Pencil, Phone, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import { useApp } from "../store/AppContext";
 import { Overzicht, type Modus } from "./Gasleidingen";
+import { ProjectOpmerkingen } from "../components/ProjectOpmerkingen";
 import { perStraat } from "../lib/gas";
 import { adresSleutel, bodemAdressen, bodemCijfers } from "../lib/bodemStand";
 import { Card, Badge } from "../components/ui";
@@ -120,7 +121,9 @@ export function Schouwafspraken({ soort = "schouw", extra }: { soort?: Soort; ex
                       {(() => {
                         // Bodem met adreslijst: "25 adressen · 18 brieven · 3 afgesproken"
                         const c = bodem ? bodemCijfers(bodemAdressen(m.sleutel, gasAdressen, m.afspraken)) : null;
-                        if (c && c.adressen) return `${c.adressen} adressen · ${c.brieven} brieven bezorgd · ${c.afgesproken} afgesproken${c.weigert ? ` · ${c.weigert} weigert` : ""}`;
+                        const n = m.record?.opmerkingen?.length ?? 0;
+                        const opm = bodem && n ? ` · ${n} ${n === 1 ? "opmerking" : "opmerkingen"}` : "";
+                        if (c && c.adressen) return `${c.adressen} adressen · ${c.brieven} brieven bezorgd · ${c.afgesproken} afgesproken${c.weigert ? ` · ${c.weigert} weigert` : ""}${opm}`;
                         return m.afspraken.length === 0 ? "Nog geen afspraken" : `${m.afspraken.length} ${m.afspraken.length === 1 ? "afspraak" : "afspraken"}`;
                       })()}
                     </div>
@@ -442,6 +445,12 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
           </div>
           {!record?.pdNummer && !record?.boekhouding && <p className="mt-2 text-xs text-ink-500">Met het PD-nummer erbij kan de boekhouding meteen de factuur maken zodra het project is afgerond.</p>}
         </Card>
+      )}
+
+      {/* Bodemonderzoek: opmerkingen die belangrijk zijn binnen dit project */}
+      {bodem && (
+        <ProjectOpmerkingen opmerkingen={record?.opmerkingen ?? []}
+          opslaan={(lijst) => { if (record) updateSchouwMap(record.id, { opmerkingen: lijst }); else { const id = addSchouwMap(overzicht.naam, "bodem"); updateSchouwMap(id, { opmerkingen: lijst }); } }} />
       )}
 
       {/* Bodemonderzoek: alle adressen uit de lijst — brieven afvinken en afspraken maken, net als bij Gasleidingen */}

@@ -520,6 +520,7 @@ export type SchouwMap = {
   weken?: Record<string, SchouwWeekTijden>; /* key = maandag ISO */
   verwijderdeDagen?: Record<string, string[]>; /* key = maandag ISO → ISO-datums die in die week niet doorgaan */ // sleutel = maandag van de week (ISO)
   tijdenVersie?: number; // eenmalige omzetting naar nieuwe vaste tijdvakken van een plaats is gedaan
+  opmerkingen?: ProjectOpmerking[]; // belangrijke opmerkingen binnen dit project (bv. sleutel bij buurman, hond, parkeren)
   soort?: "bodem"; // leeg = map van Schouwafspraken; "bodem" = map van Bodemonderzoeken
   // Bodemonderzoek: PD-nummer van de opdracht en de koppeling met Facturen. Zodra het project als
   // afgerond wordt aangevinkt, staat het bij de boekhouding (Roxanne) klaar om te factureren.
@@ -952,3 +953,6 @@ export type GasAdres = {
   afgesprokenDoor?: string;
   bijgewerktOp?: string;
 };
+
+// Een opmerking binnen een project (eerst bij Bodemonderzoeken). Vastgezette opmerkingen staan bovenaan.
+export type ProjectOpmerking = { id: string; tekst: string; door: string; op: string; vast?: boolean };
