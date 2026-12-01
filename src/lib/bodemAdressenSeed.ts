@@ -97,3 +97,8 @@ export const BODEM_ADRESSEN_SEED: Record<string, [string, string, string, string
 export const BODEM_VERWIJDERD = ["bodem-lexmond-4", "bodem-lexmond-15", "bodem-lexmond-20", "bodem-lexmond-21", "bodem-lexmond-22", "bodem-lexmond-28"];
 // Verbeterde straatnamen (op id).
 export const BODEM_STRAAT_CORRECTIE: Record<string, string> = { "bodem-lexmond-25": "Kortenhoevenseweg" };
+// Later (weer) toegevoegd. Eigen, nieuwe id's: een eerder verwijderd id komt niet terug.
+// [id, plaats, straat, huisnummer, toevoeging, postcode, opmerking]
+export const BODEM_EXTRA: [string, string, string, string, string, string, string][] = [
+  ["bodem-lexmond-31", "Lexmond", "Dorpsstraat", "109", "", "4128BX", ""], // 01-12-2026: weer op de lijst
+];

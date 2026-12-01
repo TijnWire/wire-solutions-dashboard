@@ -1,4 +1,4 @@
-import { BODEM_ADRESSEN_SEED, BODEM_VERWIJDERD, BODEM_STRAAT_CORRECTIE } from "../lib/bodemAdressenSeed";
+import { BODEM_ADRESSEN_SEED, BODEM_VERWIJDERD, BODEM_STRAAT_CORRECTIE, BODEM_EXTRA } from "../lib/bodemAdressenSeed";
 import { ROTTERDAM_W49 } from "../lib/rotterdamWeek49";
 import { normPlaats } from "../lib/schouw";
 import {
@@ -1738,6 +1738,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (weg.length) tomb("gasAdressen", ...weg);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, gasAdressen]);
+
+  // Losse adressen die later (weer) op een bodem-lijst zijn gekomen.
+  useEffect(() => {
+    if (!hydrated) return;
+    const weg = deletes["gasAdressen"] ?? {};
+    const nieuw = BODEM_EXTRA.filter(([id]) => !weg[id] && !gasAdressen.some((a) => a.id === id));
+    if (!nieuw.length) return;
+    const t = "2026-12-01T00:00:00.000Z";
+    setGasAdressen((prev) => [...prev, ...nieuw.filter(([id]) => !prev.some((a) => a.id === id)).map(([id, pl, straat, huisnummer, toevoeging, postcode, opmerking], i): GasAdres => ({
+      id, projectId: `bodem:${normPlaats(pl)}`, volgorde: 1000 + i, straat, huisnummer, toevoeging, postcode, plaats: pl, status: "open", ...(opmerking ? { opmerking } : {}), bijgewerktOp: t,
+    }))]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, gasAdressen.length]);
 
   // Lexmond (30-11-2026): een eigen bodem-map, zodat de adreslijst er direct staat. Vast id, en pas na de
   // eerste volledige ophaal, zodat er geen tweede map ontstaat als een collega hem al heeft.
