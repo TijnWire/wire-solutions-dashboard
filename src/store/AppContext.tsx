@@ -1,4 +1,4 @@
-import { BODEM_ADRESSEN_SEED } from "../lib/bodemAdressenSeed";
+import { BODEM_ADRESSEN_SEED, BODEM_VERWIJDERD, BODEM_STRAAT_CORRECTIE } from "../lib/bodemAdressenSeed";
 import { ROTTERDAM_W49 } from "../lib/rotterdamWeek49";
 import { normPlaats } from "../lib/schouw";
 import {
@@ -1718,13 +1718,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const ontbreekt = Object.keys(BODEM_ADRESSEN_SEED).filter((pl) => !gasAdressen.some((a) => a.projectId === `bodem:${normPlaats(pl)}`));
     if (!ontbreekt.length) return;
     const t = "2026-11-25T00:00:00.000Z";
-    const nieuw: GasAdres[] = ontbreekt.flatMap((pl) => BODEM_ADRESSEN_SEED[pl].map(([straat, huisnummer, toevoeging, postcode, opmerking], i) => ({
+    const nieuw: GasAdres[] = ontbreekt.flatMap((pl) => BODEM_ADRESSEN_SEED[pl].map(([straat0, huisnummer, toevoeging, postcode, opmerking], i) => ({
       id: `bodem-${normPlaats(pl).replace(/[^a-z0-9]+/g, "-")}-${i + 1}`, projectId: `bodem:${normPlaats(pl)}`, volgorde: i + 1,
-      straat, huisnummer, toevoeging, postcode, plaats: pl, status: "open" as const, ...(opmerking ? { opmerking } : {}), bijgewerktOp: t,
-    })));
+      straat: BODEM_STRAAT_CORRECTIE[`bodem-${normPlaats(pl).replace(/[^a-z0-9]+/g, "-")}-${i + 1}`] ?? straat0,
+      huisnummer, toevoeging, postcode, plaats: pl, status: "open" as const, ...(opmerking ? { opmerking } : {}), bijgewerktOp: t,
+    })).filter((a) => !BODEM_VERWIJDERD.includes(a.id)));
     setGasAdressen((prev) => [...prev, ...nieuw.filter((n) => !prev.some((x) => x.id === n.id))]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, gasAdressen.length]);
+
+  // Lexmond (01-12-2026): adressen die van de lijst af zijn, weghalen; Kortenhoevendijk 59 heet Kortenhoevenseweg 59.
+  useEffect(() => {
+    if (!hydrated) return;
+    const weg = gasAdressen.filter((a) => BODEM_VERWIJDERD.includes(a.id)).map((a) => a.id);
+    const fout = gasAdressen.filter((a) => BODEM_STRAAT_CORRECTIE[a.id] && a.straat !== BODEM_STRAAT_CORRECTIE[a.id]);
+    if (!weg.length && !fout.length) return;
+    const nu = new Date().toISOString();
+    setGasAdressen((prev) => prev.filter((a) => !weg.includes(a.id)).map((a) => (BODEM_STRAAT_CORRECTIE[a.id] && a.straat !== BODEM_STRAAT_CORRECTIE[a.id] ? { ...a, straat: BODEM_STRAAT_CORRECTIE[a.id], bijgewerktOp: nu } : a)));
+    if (weg.length) tomb("gasAdressen", ...weg);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, gasAdressen]);
 
   // Lexmond (30-11-2026): een eigen bodem-map, zodat de adreslijst er direct staat. Vast id, en pas na de
   // eerste volledige ophaal, zodat er geen tweede map ontstaat als een collega hem al heeft.

@@ -91,3 +91,9 @@ export const BODEM_ADRESSEN_SEED: Record<string, [string, string, string, string
     ["Lijsterbeslaan", "63", "", "4128SM", ""],
   ],
 };
+
+// Later van de lijst gehaald (01-12-2026, Lexmond): Nieuwe Rijksweg 56A, Kom Lekdijk 90, De Laak 61A en 61,
+// Dorpsstraat 109, Kortenhoevensedijk 9A. De lijst hierboven blijft gelijk, zodat de vaste id's kloppen.
+export const BODEM_VERWIJDERD = ["bodem-lexmond-4", "bodem-lexmond-15", "bodem-lexmond-20", "bodem-lexmond-21", "bodem-lexmond-22", "bodem-lexmond-28"];
+// Verbeterde straatnamen (op id).
+export const BODEM_STRAAT_CORRECTIE: Record<string, string> = { "bodem-lexmond-25": "Kortenhoevenseweg" };
