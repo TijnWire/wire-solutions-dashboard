@@ -47,13 +47,14 @@ export function ProjectOpmerkingen({ opmerkingen, opslaan }: { opmerkingen: Proj
         {opmerkingen.length > 0 && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">{opmerkingen.length}</span>}
       </div>
 
-      <div className="flex items-end gap-2 px-4 py-3">
-        <textarea value={tekst} onChange={(e) => setTekst(e.target.value)} rows={2}
+      {/* Telefoon: tekstvak over de hele breedte met de knop eronder; breed scherm: naast elkaar */}
+      <div className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-end">
+        <textarea value={tekst} onChange={(e) => setTekst(e.target.value)} rows={3}
           onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); plaats(); } }}
-          placeholder="Bijv. sleutel ligt bij de buren op nr. 12, of: hond aanwezig op Kom Lekdijk 45"
-          className="min-h-[2.75rem] flex-1 resize-y rounded-xl border border-ink-200 px-3 py-2 text-sm outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100" />
+          placeholder="Bijv. sleutel ligt bij de buren op nr. 12"
+          className="min-h-[4.75rem] w-full flex-1 resize-y rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm leading-relaxed outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100 sm:min-h-[2.75rem]" />
         <button type="button" onClick={plaats} disabled={!tekst.trim()}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-40">
+          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-40">
           <Send className="h-4 w-4" /> Plaatsen
         </button>
       </div>

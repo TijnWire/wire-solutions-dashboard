@@ -184,3 +184,12 @@
 .mw-donker .text-brand-700 { color: #fdba74; }
 .mw-donker .bg-red-50\/40 { background-color: rgba(248,113,113,.1); }
 .mw-donker .hover\:bg-ink-50:hover, .mw-donker .hover\:bg-ink-100:hover { background-color: rgba(255,255,255,.08); }
+
+/* ── Tekstvakken: netjes op de telefoon ──
+   - Te lange placeholders in een invoerveld eindigen op "…" in plaats van afgekapt.
+   - Tekstvakken met een prettige regelhoogte; placeholdertekst in een vaste, rustige kleur. */
+input, select { text-overflow: ellipsis; }
+input::placeholder { text-overflow: ellipsis; }
+textarea { line-height: 1.5; }
+input::placeholder, textarea::placeholder { color: rgb(148 163 184); opacity: 1; }
+

@@ -459,7 +459,7 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="text-base font-bold text-ink-900">Adressen</h3>
             <span className="text-xs text-ink-500">
-              {lijstAdressen.length} adressen · {lijstAdressen.filter((x) => x.briefOp).length} brieven · {lijstAdressen.filter((x) => x.status === "afgesproken").length} afgesproken{lijstAdressen.some((x) => x.status === "weigert") ? ` · ${lijstAdressen.filter((x) => x.status === "weigert").length} weigert` : ""}
+              {lijstAdressen.length} adressen · {lijstAdressen.filter((x) => x.briefOp).length} brieven bezorgd · {lijstAdressen.filter((x) => x.status === "afgesproken").length} afgesproken{lijstAdressen.some((x) => x.status === "weigert") ? ` · ${lijstAdressen.filter((x) => x.status === "weigert").length} weigert` : ""}
             </span>
           </div>
           <Overzicht straten={lijstStraten} modus={modus} setModus={setModus} kiesAdres={tikHuis} />
