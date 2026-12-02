@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import { ArrowLeft, Ban, CalendarClock, CalendarX, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Settings2, User as UserIcon, Clock, Download, FolderOpen, FolderPlus, Pencil, Phone, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import { useApp } from "../store/AppContext";
 import { Overzicht, type Modus } from "./Gasleidingen";
+import { WerkTabs, type WerkTab } from "../components/WerkTabs";
 import { ProjectOpmerkingen } from "../components/ProjectOpmerkingen";
 import { perStraat } from "../lib/gas";
 import { adresSleutel, bodemAdressen, bodemCijfers } from "../lib/bodemStand";
@@ -52,6 +53,10 @@ export function Schouwafspraken({ soort = "schouw", extra }: { soort?: Soort; ex
   // Gearchiveerde afspraken (van vóór de mappen) horen niet meer in de weekplanning.
   const actief = useMemo(() => schouwafspraken.filter((s) => !s.gearchiveerd), [schouwafspraken]);
   const mappen = useMemo(() => mapOverzicht(schouwMappen, actief), [schouwMappen, actief]);
+  // Bodemonderzoeken: afgeronde projecten (doorgezet naar de boekhouding) staan in het Archief.
+  const [tab, setTab] = useState<WerkTab>("overzicht");
+  const archiefMappen = bodem ? mappen.filter((m) => m.record?.boekhouding) : [];
+  const zichtbaar = bodem ? (tab === "archief" ? archiefMappen : mappen.filter((m) => !m.record?.boekhouding)) : mappen;
 
   if (!currentUser) return null;
   const isLeiding = currentUser.rol === "eigenaar" || currentUser.rol === "beheer" || currentUser.rol === "hr";
@@ -97,14 +102,16 @@ export function Schouwafspraken({ soort = "schouw", extra }: { soort?: Soort; ex
         </div>
       </Card>
 
-      {mappen.length === 0 ? (
+      {bodem && <WerkTabs tab={tab} setTab={setTab} klaar={0} archief={archiefMappen.length} zonderStedin />}
+
+      {zichtbaar.length === 0 ? (
         <Card className="p-10 text-center">
           <FolderOpen className="mx-auto h-10 w-10 text-ink-300" />
-          <p className="mt-3 text-sm text-ink-500">Nog geen mappen. Maak hierboven een map voor de eerste stad of plaats.</p>
+          <p className="mt-3 text-sm text-ink-500">{bodem && tab === "archief" ? "Nog geen afgeronde projecten. Een project komt hier zodra het in de map op \"Project afgerond\" is gezet." : bodem && mappen.length ? "Alle projecten zijn afgerond — je vindt ze onder Archief." : "Nog geen mappen. Maak hierboven een map voor de eerste stad of plaats."}</p>
         </Card>
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {mappen.map((m) => {
+          {zichtbaar.map((m) => {
             const dezeWeek = m.afspraken.filter((a) => a.datum && weekStartISO(a.datum) === huidigeWeek).length;
             const komend = m.afspraken.filter((a) => a.datum >= vandaag && a.status !== "Geannuleerd").length;
             const nogIn = m.afspraken.filter((a) => !a.datum).length;
@@ -133,10 +140,11 @@ export function Schouwafspraken({ soort = "schouw", extra }: { soort?: Soort; ex
                       {nogIn > 0 && <Badge tone="red">{nogIn} zonder datum</Badge>}
                       {bodem && m.record?.boekhouding === "te_factureren" && <Badge tone="indigo">Afgerond · te factureren</Badge>}
                       {bodem && m.record?.boekhouding === "gefactureerd" && <Badge tone="green">Gefactureerd</Badge>}
+                      {bodem && m.record?.afgerondOp && <span className="text-[11px] text-ink-500">afgerond {new Date(m.record.afgerondOp).toLocaleDateString("nl-NL", { day: "numeric", month: "short", year: "numeric" })}</span>}
                     </div>
                   </div>
                 </button>
-                {isLeiding && m.record && m.afspraken.length === 0 && (
+                {isLeiding && m.record && m.afspraken.length === 0 && !m.record.boekhouding && (
                   <div className="border-t border-ink-100 px-4 py-2 text-right">
                     <button
                       type="button"
