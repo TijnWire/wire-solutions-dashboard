@@ -221,7 +221,6 @@ export function SaneerDossiers({ archiefExtra, initieelPd }: { archiefExtra?: Re
 
   return (
     <div className="space-y-5">
-      <WerkTabs tab={tab} setTab={setTab} klaar={klaarLijst.length} archief={archiefLijst.length} zonderStedin />
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -241,6 +240,9 @@ export function SaneerDossiers({ archiefExtra, initieelPd }: { archiefExtra?: Re
 
       {/* Een dag van tevoren: vandaag nabellen en vandaag de herinnerings-sms versturen voor de afspraken van morgen. */}
       {tab === "overzicht" && dossiers && <SaneerBellijstMorgen dossiers={dossiers} />}
+
+      {/* Overzicht / Archief: op dezelfde plek als bij Bodemonderzoeken — onder de kop en de lijsten, boven de dossiers. */}
+      <WerkTabs tab={tab} setTab={setTab} klaar={klaarLijst.length} archief={archiefLijst.length} zonderStedin />
 
       {filter.balk}
 
