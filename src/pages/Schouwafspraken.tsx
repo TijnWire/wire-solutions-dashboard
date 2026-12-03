@@ -361,7 +361,7 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
         await exporteerBodemPlanning({ plaats: overzicht.naam, maandag: weken[0], tot: weken[weken.length - 1], dagen, naamVan });
       }
       else {
-        // Voor Stedin alleen de plaats: de naam van de medewerker achter de map ("Rotterdam Rene") valt weg.
+        // Voor Stedin alleen de plaats: de naam van de medewerker achter de map ("Rotterdam (1) Rene") valt weg.
         const voornamen = new Set(users.map((u) => u.naam.split(" ")[0].toLowerCase()));
         // Een volgnummer tussen haakjes ("Den Haag (1) Patrick") komt vooraan in de bestandsnaam.
         const volgnummer = overzicht.naam.match(/\((\d+)\)/)?.[1];

@@ -1665,7 +1665,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // "Den Haag (2) Anthony", mappen én afspraken. Draait opnieuw als een oude versie de oude naam terugzet.
   useEffect(() => {
     if (!hydrated) return;
-    const NIEUW: Record<string, string> = { "den haag patrick": "Den Haag (1) Patrick", "den haag anthony": "Den Haag (2) Anthony" };
+    // Rotterdam genummerd (03-12-2026): "Rotterdam Rene" → "Rotterdam (1) Rene".
+    const NIEUW: Record<string, string> = { "den haag patrick": "Den Haag (1) Patrick", "den haag anthony": "Den Haag (2) Anthony", "rotterdam rene": "Rotterdam (1) Rene" };
     const nieuwVan = (n?: string) => NIEUW[(n ?? "").trim().replace(/\s+/g, " ").toLowerCase()];
     const mappen = schouwMappen.some((m) => m.soort !== "bodem" && nieuwVan(m.naam));
     const afs = schouwafspraken.some((a) => a.soort !== "bodem" && nieuwVan(a.plaats));
@@ -1695,19 +1696,35 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!oud && !losse && !ontbreekt.length) return;
     const nu = new Date().toISOString();
     if (oud) {
-      const heeftRene = schouwMappen.some((m) => m.soort !== "bodem" && m.naam.trim().toLowerCase() === "rotterdam rene");
+      const heeftRene = schouwMappen.some((m) => m.soort !== "bodem" && ["rotterdam rene", "rotterdam (1) rene"].includes(m.naam.trim().toLowerCase()));
       if (heeftRene) { setSchouwMappen((prev) => prev.filter((m) => m.id !== oud.id)); tomb("schouwMappen", oud.id); }
-      else setSchouwMappen((prev) => prev.map((m) => (m.id === oud.id ? { ...m, naam: "Rotterdam Rene", bijgewerktOp: nu } : m)));
+      else setSchouwMappen((prev) => prev.map((m) => (m.id === oud.id ? { ...m, naam: "Rotterdam (1) Rene", bijgewerktOp: nu } : m)));
     }
     setSchouwafspraken((prev) => [
       ...ontbreekt.map(({ r: [datum, blok, tijd, straat, huisnummer, telefoon, notitie], id }): Schouwafspraak => ({
-        id, straat, huisnummer, postcode: "", plaats: "Rotterdam Rene", contactNaam: "", telefoon, datum, tijd,
+        id, straat, huisnummer, postcode: "", plaats: "Rotterdam (1) Rene", contactNaam: "", telefoon, datum, tijd,
         ...(blok === 2 ? { blok: 2 as const } : {}), toegewezenAan: "u-rene", status: "Ingepland", notitie, aangemaakt: nu,
       })).filter((n) => !prev.some((x) => x.id === n.id)),
-      ...prev.map((a) => (a.soort !== "bodem" && isR(a.plaats) ? { ...a, plaats: "Rotterdam Rene" } : a)),
+      ...prev.map((a) => (a.soort !== "bodem" && isR(a.plaats) ? { ...a, plaats: "Rotterdam (1) Rene" } : a)),
     ]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, sbSessie, syncKlaar, schouwMappen, schouwafspraken]);
+
+  // Rotterdam (2) Danny (03-12-2026): tweede Rotterdam-map in precies dezelfde opzet als die van Rene
+  // (zelfde planning en tijdvakken, zonder afspraken en opmerkingen). Vast id en pas na de eerste volledige
+  // ophaal, zodat meerdere apparaten geen dubbele map maken; een weggegooide map komt niet terug.
+  useEffect(() => {
+    if (!hydrated || (supabaseAan && sbSessie && !syncKlaar)) return;
+    const naamVan = (m: SchouwMap) => m.naam.trim().replace(/\s+/g, " ").toLowerCase();
+    if (schouwMappen.some((m) => m.soort !== "bodem" && (m.id === "smap-rotterdam-danny" || naamVan(m) === "rotterdam (2) danny"))) return;
+    if ((deletes["schouwMappen"] ?? {})["smap-rotterdam-danny"]) return;
+    const rene = schouwMappen.find((m) => m.soort !== "bodem" && ["rotterdam (1) rene", "rotterdam rene"].includes(naamVan(m)));
+    const nu = new Date().toISOString();
+    // Zonder map van Rene (bv. een nieuw apparaat zonder Supabase) krijgt Danny de vaste Rotterdam-indeling.
+    const { id: _id, naam: _naam, aangemaakt: _a, bijgewerktOp: _b, opmerkingen: _o, pdNummer: _pd, boekhouding: _bk, afgerondOp: _ao, gefactureerdOp: _go, ...opzet } = rene ?? ({} as SchouwMap);
+    setSchouwMappen((prev) => (prev.some((m) => m.id === "smap-rotterdam-danny") ? prev : [...prev, { ...opzet, id: "smap-rotterdam-danny", naam: "Rotterdam (2) Danny", aangemaakt: nu, bijgewerktOp: nu }]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, sbSessie, syncKlaar, schouwMappen]);
 
   // Bodemonderzoeken (25-11-2026): de adreslijst van Stedin/TAUW per plaats inlezen, zodat per map de
   // huizen kunnen worden afgevinkt (brief, afgesproken, weigert). De adressen hangen aan de plaats
