@@ -18,6 +18,7 @@ import {
   bouwWeek, dagenVanWeek, exportDagen, mapOverzicht, normPlaats, sorteerOpTijd, tijdLabel, tijdenVan, verwijderdeDagen, WEEKDAG_NAMEN, type MapOverzicht, tijdenVersie, heeftTweeBlokken, planningDagen
 } from "../lib/schouw";
 import { exporteerSchouwPlanning, exporteerBodemPlanning } from "../lib/schouwExcel";
+import { alleenBriefBezorgd, exporteerBriefBezorgdLijst } from "../lib/bodemBriefLijst";
 import { isToegewezen, toegewezenIds, toewijzingPatch } from "../lib/toewijzing";
 
 const veld = "w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
@@ -104,6 +105,8 @@ export function Schouwafspraken({ soort = "schouw", extra }: { soort?: Soort; ex
 
       {bodem && <WerkTabs tab={tab} setTab={setTab} klaar={0} archief={archiefMappen.length} zonderStedin />}
 
+      {bodem && tab === "overzicht" && zichtbaar.length > 0 && <BriefLijstPaneel mappen={zichtbaar} gasAdressen={gasAdressen} />}
+
       {zichtbaar.length === 0 ? (
         <Card className="p-10 text-center">
           <FolderOpen className="mx-auto h-10 w-10 text-ink-300" />
@@ -161,6 +164,60 @@ export function Schouwafspraken({ soort = "schouw", extra }: { soort?: Soort; ex
         </div>
       )}
     </div>
+  );
+}
+
+// Bodemonderzoeken: adressenlijst voor de nabelronde — brief bezorgd, maar nog geen afspraak.
+// Kies de plaatsen; huizen zonder brief en huizen die weigeren staan er niet in.
+function BriefLijstPaneel({ mappen, gasAdressen }: { mappen: MapOverzicht[]; gasAdressen: GasAdres[] }) {
+  const rijen = useMemo(() => mappen.map((m) => {
+    const lijst = bodemAdressen(m.sleutel, gasAdressen, m.afspraken);
+    return { sleutel: m.sleutel, naam: m.naam, lijst, aantal: alleenBriefBezorgd(lijst).length };
+  }).filter((r) => r.lijst.length > 0), [mappen, gasAdressen]);
+  const [uit, setUit] = useState<Set<string>>(() => new Set());
+  const [open, setOpen] = useState(false);
+  const [bezig, setBezig] = useState(false);
+  if (!rijen.length) return null;
+  const gekozen = rijen.filter((r) => !uit.has(r.sleutel) && r.aantal > 0);
+  const totaal = gekozen.reduce((n, r) => n + r.aantal, 0);
+  const wissel = (k: string) => setUit((prev) => { const n = new Set(prev); if (n.has(k)) n.delete(k); else n.add(k); return n; });
+  const download = async () => {
+    setBezig(true);
+    try { await exporteerBriefBezorgdLijst(gekozen.map((r) => ({ naam: r.naam, adressen: r.lijst }))); } finally { setBezig(false); }
+  };
+  return (
+    <Card className="p-0">
+      <button type="button" onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-3 rounded-2xl p-4 text-left hover:bg-ink-50">
+        <div className="rounded-xl bg-sky-50 p-2.5 text-sky-600"><Download className="h-5 w-5" /></div>
+        <div className="min-w-0 flex-1">
+          <div className="text-sm font-bold text-ink-900">Adressenlijst: brief bezorgd, nog geen afspraak</div>
+          <div className="text-xs text-ink-500">Voor de nabelronde. Huizen zonder brief en weigeraars staan er niet in.</div>
+        </div>
+        <ChevronDown className={`h-4 w-4 shrink-0 text-ink-400 transition ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <div className="space-y-3 border-t border-ink-100 p-4">
+          <div className="flex flex-wrap gap-2">
+            {rijen.map((r) => {
+              const aan = !uit.has(r.sleutel) && r.aantal > 0;
+              return (
+                <button key={r.sleutel} type="button" disabled={r.aantal === 0} onClick={() => wissel(r.sleutel)}
+                  className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium disabled:opacity-40 ${aan ? "border-brand-500 bg-brand-50 text-brand-700" : "border-ink-200 bg-white text-ink-600 hover:bg-ink-50"}`}>
+                  <span className={`grid h-4 w-4 place-items-center rounded border ${aan ? "border-brand-600 bg-brand-600 text-white" : "border-ink-300"}`}>{aan && <CheckCircle2 className="h-3 w-3" />}</span>
+                  {r.naam}<span className="text-xs text-ink-500">{r.aantal}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm text-ink-600">{totaal} {totaal === 1 ? "adres" : "adressen"} in {gekozen.length} {gekozen.length === 1 ? "plaats" : "plaatsen"}</span>
+            <button type="button" onClick={download} disabled={!totaal || bezig} className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-700 disabled:opacity-40">
+              <Download className="h-4 w-4" /> {bezig ? "Bezig…" : "Download adressenlijst (Excel)"}
+            </button>
+          </div>
+        </div>
+      )}
+    </Card>
   );
 }
 
