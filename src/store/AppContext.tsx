@@ -1,5 +1,6 @@
 import { BODEM_ADRESSEN_SEED, BODEM_VERWIJDERD, BODEM_STRAAT_CORRECTIE, BODEM_EXTRA } from "../lib/bodemAdressenSeed";
 import { ROTTERDAM_W49 } from "../lib/rotterdamWeek49";
+import { ROTTERDAM_DANNY_W50 } from "../lib/rotterdamDannyW50";
 import { normPlaats } from "../lib/schouw";
 import {
   createContext,
@@ -1722,6 +1723,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
     ]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, sbSessie, syncKlaar, schouwMappen, schouwafspraken]);
+
+  // Rotterdam (2) Danny, week 50 (03-12-2026): de handgeschreven planning inlezen. Vaste id's (geen dubbele
+  // afspraken op meerdere apparaten; wat iemand weggooit komt niet terug) en pas na de eerste volledige ophaal.
+  useEffect(() => {
+    if (!hydrated || (supabaseAan && sbSessie && !syncKlaar)) return;
+    const weg = deletes["schouwafspraken"] ?? {};
+    const ontbreekt = ROTTERDAM_DANNY_W50.map((r, i) => ({ r, id: `sa-rot-danny-w50-${i + 1}` })).filter(({ id }) => !weg[id] && !schouwafspraken.some((a) => a.id === id));
+    if (!ontbreekt.length) return;
+    const nu = new Date().toISOString();
+    setSchouwafspraken((prev) => [
+      ...ontbreekt.map(({ r: [datum, tijd, straat, huisnummer, telefoon, notitie], id }): Schouwafspraak => ({
+        id, straat, huisnummer, postcode: "", plaats: "Rotterdam (2) Danny", contactNaam: "", telefoon, datum, tijd,
+        toegewezenAan: "u-danny", status: "Ingepland", notitie, aangemaakt: nu,
+      })).filter((n) => !prev.some((x) => x.id === n.id)),
+      ...prev,
+    ]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, sbSessie, syncKlaar, schouwafspraken]);
 
   // Rotterdam (2) Danny (03-12-2026): tweede Rotterdam-map in precies dezelfde opzet als die van Rene
   // (zelfde planning en tijdvakken, zonder afspraken en opmerkingen). Vast id en pas na de eerste volledige
