@@ -34,8 +34,10 @@ export function weekJaar(maandag: string): number {
 // Rotterdam: maandag 10.30, 11.30, 13.30 en 15.00; dinsdag t/m donderdag komt daar 9.00 bij. Op vrijdag
 // worden geen afspraken ingepland. Elke dag heeft twee planningen met dezelfde tijdvakken; op de Stedin-
 // planning staat tussen de twee een oranje balk.
-const ROTTERDAM_MAANDAG = ["10:30", "11:30", "13:30", "15:00"];
-const ROTTERDAM_WERKDAG = ["09:00", ...ROTTERDAM_MAANDAG];
+// Rotterdam (03-12-2026, overgenomen van de planning van week 50): elk half uur, 9.00 t/m 11.30 en
+// 13.00 t/m 15.30; op maandag vanaf 10.00. Ook vrijdag staat in het raster.
+const ROTTERDAM_MAANDAG = ["10:00", "10:30", "11:00", "11:30", "13:00", "13:30", "14:00", "14:30", "15:00", "15:30"];
+const ROTTERDAM_WERKDAG = ["09:00", "09:30", ...ROTTERDAM_MAANDAG];
 // Den Haag: 8.00, 8.45 en 9.15 alleen dinsdag t/m vrijdag; daarna 10.00, 10.30, 11.30, 13.00, 13.45,
 // 14.15 en 15.15 (ook op maandag).
 const DEN_HAAG_MAANDAG = ["10:00", "10:30", "11:30", "13:00", "13:45", "14:15", "15:15"];
@@ -52,7 +54,7 @@ const DEN_HAAG: PlaatsIndeling = { maandag: DEN_HAAG_MAANDAG, werkdag: DEN_HAAG_
 const DEN_HAAG_2_MAANDAG = DEN_HAAG_MAANDAG.filter((t) => t !== "15:15");
 const DEN_HAAG_2: PlaatsIndeling = { maandag: DEN_HAAG_2_MAANDAG, werkdag: ["08:45", "09:15", ...DEN_HAAG_2_MAANDAG], versie: 2 };
 // Rotterdam (Rene en Danny): één planning per dag, zonder oranje balk (03-12-2026), alle weken.
-const ROTTERDAM: PlaatsIndeling = { maandag: ROTTERDAM_MAANDAG, werkdag: ROTTERDAM_WERKDAG, geenVrijdag: true, versie: 2 };
+const ROTTERDAM: PlaatsIndeling = { maandag: ROTTERDAM_MAANDAG, werkdag: ROTTERDAM_WERKDAG, versie: 3 };
 const PLAATS_TIJDEN: Record<string, PlaatsIndeling> = {
   rotterdam: ROTTERDAM,
   "den haag": DEN_HAAG,
