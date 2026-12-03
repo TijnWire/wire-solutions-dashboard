@@ -52,8 +52,11 @@ const DEN_HAAG: PlaatsIndeling = { maandag: DEN_HAAG_MAANDAG, werkdag: DEN_HAAG_
 const DEN_HAAG_2_MAANDAG = DEN_HAAG_MAANDAG.filter((t) => t !== "15:15");
 const DEN_HAAG_2: PlaatsIndeling = { maandag: DEN_HAAG_2_MAANDAG, werkdag: ["08:45", "09:15", ...DEN_HAAG_2_MAANDAG], versie: 2 };
 const ROTTERDAM: PlaatsIndeling = { maandag: ROTTERDAM_MAANDAG, werkdag: ROTTERDAM_WERKDAG, geenVrijdag: true, tweeBlokken: true, versie: 2 };
+// Rotterdam (2) Danny: dezelfde tijdvakken, maar één planning per dag (geen oranje balk), alle weken.
+const ROTTERDAM_2: PlaatsIndeling = { ...ROTTERDAM, tweeBlokken: false };
 const PLAATS_TIJDEN: Record<string, PlaatsIndeling> = {
   rotterdam: ROTTERDAM,
+  "rotterdam (2)": ROTTERDAM_2,
   "den haag": DEN_HAAG,
   "den haag (2)": DEN_HAAG_2,
   "'s-gravenhage": DEN_HAAG,
