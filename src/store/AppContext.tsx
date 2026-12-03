@@ -1,6 +1,7 @@
 import { BODEM_ADRESSEN_SEED, BODEM_VERWIJDERD, BODEM_STRAAT_CORRECTIE, BODEM_EXTRA } from "../lib/bodemAdressenSeed";
 import { ROTTERDAM_W49 } from "../lib/rotterdamWeek49";
 import { ROTTERDAM_DANNY_W50 } from "../lib/rotterdamDannyW50";
+import { ROTTERDAM_RENE_W50 } from "../lib/rotterdamReneW50";
 import { normPlaats } from "../lib/schouw";
 import {
   createContext,
@@ -1729,13 +1730,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!hydrated || (supabaseAan && sbSessie && !syncKlaar)) return;
     const weg = deletes["schouwafspraken"] ?? {};
-    const ontbreekt = ROTTERDAM_DANNY_W50.map((r, i) => ({ r, id: `sa-rot-danny-w50-${i + 1}` })).filter(({ id }) => !weg[id] && !schouwafspraken.some((a) => a.id === id));
+    // Ook Rotterdam (1) Rene, week 50 (03-12-2026), op dezelfde manier.
+    const bronnen = [
+      { regels: ROTTERDAM_DANNY_W50, prefix: "sa-rot-danny-w50", plaats: "Rotterdam (2) Danny", wie: "u-danny" },
+      { regels: ROTTERDAM_RENE_W50, prefix: "sa-rot-rene-w50", plaats: "Rotterdam (1) Rene", wie: "u-rene" },
+    ];
+    const ontbreekt = bronnen.flatMap((b) => b.regels.map((r, i) => ({ r, b, id: `${b.prefix}-${i + 1}` }))).filter(({ id }) => !weg[id] && !schouwafspraken.some((a) => a.id === id));
     if (!ontbreekt.length) return;
     const nu = new Date().toISOString();
     setSchouwafspraken((prev) => [
-      ...ontbreekt.map(({ r: [datum, tijd, straat, huisnummer, telefoon, notitie], id }): Schouwafspraak => ({
-        id, straat, huisnummer, postcode: "", plaats: "Rotterdam (2) Danny", contactNaam: "", telefoon, datum, tijd,
-        toegewezenAan: "u-danny", status: "Ingepland", notitie, aangemaakt: nu,
+      ...ontbreekt.map(({ r: [datum, tijd, straat, huisnummer, telefoon, notitie], b, id }): Schouwafspraak => ({
+        id, straat, huisnummer, postcode: "", plaats: b.plaats, contactNaam: "", telefoon, datum, tijd,
+        toegewezenAan: b.wie, status: "Ingepland", notitie, aangemaakt: nu,
       })).filter((n) => !prev.some((x) => x.id === n.id)),
       ...prev,
     ]);
