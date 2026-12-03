@@ -196,7 +196,11 @@ export type MapOverzicht = { sleutel: string; naam: string; record?: SchouwMap; 
 // bv. afspraken van vóór de mappen). Afspraken zonder plaats komen samen in "Zonder plaats".
 export function mapOverzicht(mappen: SchouwMap[], afspraken: Schouwafspraak[]): MapOverzicht[] {
   const perSleutel = new Map<string, MapOverzicht>();
-  for (const m of [...mappen].sort((a, b) => a.aangemaakt.localeCompare(b.aangemaakt))) {
+  // Meerdere mappen met dezelfde plaatsnaam (bv. twee keer "Lexmond" door twee apparaten): de map waar
+  // al iets op is ingevuld (boekhouding, PD-nummer, opmerkingen) gaat voor, anders de oudste. Zo valt een
+  // ingevuld PD-nummer niet weg doordat de lijst een lege dubbele map laat zien.
+  const gewicht = (m: SchouwMap) => (m.boekhouding ? 4 : 0) + (m.pdNummer ? 2 : 0) + (m.opmerkingen?.length ? 1 : 0);
+  for (const m of [...mappen].sort((a, b) => gewicht(b) - gewicht(a) || a.aangemaakt.localeCompare(b.aangemaakt))) {
     const sleutel = normPlaats(m.naam);
     if (!perSleutel.has(sleutel)) perSleutel.set(sleutel, { sleutel, naam: m.naam, record: m, afspraken: [] });
   }

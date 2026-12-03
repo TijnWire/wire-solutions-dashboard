@@ -1780,6 +1780,40 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, sbSessie, syncKlaar, schouwMappen.length]);
 
+  // Dubbele bodem-mappen (03-12-2026): bestaan er twee mappen met dezelfde plaatsnaam (bv. twee keer
+  // "Lexmond", ontstaan op twee apparaten), dan blijft er één over. Wat op de dubbele map was ingevuld
+  // (PD-nummer, afronding, planning, opmerkingen) gaat mee naar de map die blijft. Pas na de eerste
+  // volledige ophaal, zodat we niets samenvoegen op basis van een halve lijst.
+  useEffect(() => {
+    if (!hydrated || (supabaseAan && sbSessie && !syncKlaar)) return;
+    const groepen = new Map<string, SchouwMap[]>();
+    for (const m of schouwMappen) if (m.soort === "bodem") { const k = normPlaats(m.naam); groepen.set(k, [...(groepen.get(k) ?? []), m]); }
+    const dubbel = [...groepen.values()].filter((g) => g.length > 1);
+    if (!dubbel.length) return;
+    const nu = new Date().toISOString();
+    const weg: string[] = [];
+    const bijgewerkt = new Map<string, SchouwMap>();
+    for (const g of dubbel) {
+      const gewicht = (m: SchouwMap) => (m.boekhouding ? 4 : 0) + (m.pdNummer ? 2 : 0) + (m.opmerkingen?.length ? 1 : 0);
+      const [blijft, ...rest] = [...g].sort((a, b) => gewicht(b) - gewicht(a) || a.aangemaakt.localeCompare(b.aangemaakt));
+      const nieuwsteEerst = [...rest].sort((a, b) => (b.bijgewerktOp ?? "").localeCompare(a.bijgewerktOp ?? ""));
+      const samen: SchouwMap = { ...blijft, bijgewerktOp: nu };
+      for (const d of nieuwsteEerst) {
+        if (!samen.pdNummer && d.pdNummer) samen.pdNummer = d.pdNummer;
+        if (!samen.boekhouding && d.boekhouding) { samen.boekhouding = d.boekhouding; samen.afgerondOp = d.afgerondOp; samen.gefactureerdOp = d.gefactureerdOp; }
+        if (!samen.planning && d.planning) samen.planning = d.planning;
+        if (d.weken) samen.weken = { ...d.weken, ...(samen.weken ?? {}) };
+        if (d.verwijderdeDagen) samen.verwijderdeDagen = { ...d.verwijderdeDagen, ...(samen.verwijderdeDagen ?? {}) };
+        if (d.opmerkingen?.length) { const ids = new Set((samen.opmerkingen ?? []).map((o) => o.id)); samen.opmerkingen = [...(samen.opmerkingen ?? []), ...d.opmerkingen.filter((o) => !ids.has(o.id))]; }
+        weg.push(d.id);
+      }
+      bijgewerkt.set(blijft.id, samen);
+    }
+    setSchouwMappen((prev) => prev.filter((m) => !weg.includes(m.id)).map((m) => bijgewerkt.get(m.id) ?? m));
+    tomb("schouwMappen", ...weg);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, sbSessie, syncKlaar, schouwMappen]);
+
   // Schouwafspraken Den Haag is gesplitst (23-11-2026): de bestaande map heet nu "Den Haag Patrick" (met al
   // zijn afspraken) en er is een tweede map "Den Haag Anthony" in precies dezelfde opzet (zelfde planning en
   // tijdvakken, zonder afspraken). Draait opnieuw zodra er ergens weer een losse "Den Haag" opduikt (bv. van

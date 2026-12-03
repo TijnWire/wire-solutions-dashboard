@@ -193,8 +193,9 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
   const soortVeld = bodem ? ("bodem" as const) : undefined;
   // De vaste tijdvakken van Den Haag en Rotterdam gelden alleen voor schouwafspraken.
   const plaatsTijden = bodem ? "" : overzicht.naam;
-  const { users, currentUser, addSchouw, updateSchouw, deleteSchouw, addSchouwMap, updateSchouwMap, gasAdressen, updateGasAdressen } = useApp();
+  const { users, currentUser, addSchouw, updateSchouw, deleteSchouw, addSchouwMap, updateSchouwMap, gasAdressen, updateGasAdressen, schouwMappen: alleMappen } = useApp();
   const { record, afspraken } = overzicht;
+  const nieuweMapId = useRef("");
   // Bodemonderzoek: de adreslijst van deze plaats, met per huis de stand (brief / afgesproken / weigert).
   // "Afgesproken" volgt uit de planning: er staat een (niet geannuleerde) afspraak op dat adres.
   const [modus, setModus] = useState<Modus>("brieven");
@@ -412,8 +413,12 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
                   value={(record?.pdNummer ?? "").replace(/^PD/i, "")}
                   onChange={(e) => {
                     const cijfers = e.target.value.replace(/[^0-9]/g, "");
-                    const id = record?.id ?? addSchouwMap(overzicht.naam, "bodem");
-                    updateSchouwMap(id, { pdNummer: cijfers ? `PD${cijfers}` : undefined });
+                    // Nog geen map? Eén keer aanmaken (niet bij elke toets een nieuwe), en het nummer op álle
+                    // mappen van deze plaats zetten, zodat het nergens wegvalt als er een dubbele map bestaat.
+                    const id = record?.id ?? (nieuweMapId.current ||= addSchouwMap(overzicht.naam, "bodem"));
+                    const pdNummer = cijfers ? `PD${cijfers}` : undefined;
+                    const ids = new Set([id, ...alleMappen.filter((m) => m.soort === "bodem" && normPlaats(m.naam) === overzicht.sleutel).map((m) => m.id)]);
+                    for (const mid of ids) updateSchouwMap(mid, { pdNummer });
                   }}
                   inputMode="numeric"
                   placeholder="123456"
