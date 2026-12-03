@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type {
+import type { ProjectOpmerking,
   User,
   Project,
   Taak,
@@ -377,6 +377,8 @@ const VERWIJDERDE_NAMEN = ["nathalie kerdel"];
 // Alles van vóór dit moment is opgeruimd: fictieve brieven en Riedermorgen (zie de opruiming in AppProvider).
 const OPRUIM_GRENS = "2026-11-10T14:50:00.000Z";
 
+const OPM_STASH = "wire.opmStash-20261203";
+
 export function AppProvider({ children }: { children: ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const [users, setUsers] = useState<User[]>(SEED_USERS);
@@ -597,6 +599,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setVerlof(verl);
       setSchouwafspraken(sch ?? []);
       setSchouwMappen(schm ?? []);
+      // Opmerkingen van bodem-mappen zoals ze lokaal staan vóór de ophaal: voor het eenmalige herstel hieronder.
+      try {
+        if (!localStorage.getItem(OPM_STASH)) {
+          const stash: Record<string, { naam: string; opmerkingen: ProjectOpmerking[] }> = {};
+          for (const m of schm ?? []) if (m.soort === "bodem" && m.opmerkingen?.length) {
+            const k = normPlaats(m.naam), al = stash[k]?.opmerkingen ?? [];
+            stash[k] = { naam: m.naam, opmerkingen: [...al, ...m.opmerkingen.filter((o) => !al.some((x) => x.id === o.id))] };
+          }
+          localStorage.setItem(OPM_STASH, JSON.stringify(stash));
+        }
+      } catch { /* opslag niet beschikbaar */ }
       setGasProjecten(gp ?? []);
       setGasAdressen(ga ?? []);
       setSaneerChecklists(scl ?? []);
@@ -1780,39 +1793,34 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, sbSessie, syncKlaar, schouwMappen.length]);
 
-  // Dubbele bodem-mappen (03-12-2026): bestaan er twee mappen met dezelfde plaatsnaam (bv. twee keer
-  // "Lexmond", ontstaan op twee apparaten), dan blijft er één over. Wat op de dubbele map was ingevuld
-  // (PD-nummer, afronding, planning, opmerkingen) gaat mee naar de map die blijft. Pas na de eerste
-  // volledige ophaal, zodat we niets samenvoegen op basis van een halve lijst.
+  // Herstel opmerkingen bodem-mappen (03-12-2026). Het automatisch samenvoegen van dubbele bodem-mappen
+  // (V20.91) kon op twee toestellen tegelijk elk een andere map weggooien, waardoor de opmerkingen van
+  // Lexmond verdwenen. Dat samenvoegen is eruit. Elk toestel dat de opmerkingen nog lokaal had (bewaard bij
+  // het opstarten, vóór de ophaal), zet ze één keer terug op de map van die plaats; ontbreekt de map, dan
+  // komt er een nieuwe. Alleen opmerkingen die er nog niet staan (op id), dus nooit dubbel.
   useEffect(() => {
     if (!hydrated || (supabaseAan && sbSessie && !syncKlaar)) return;
-    const groepen = new Map<string, SchouwMap[]>();
-    for (const m of schouwMappen) if (m.soort === "bodem") { const k = normPlaats(m.naam); groepen.set(k, [...(groepen.get(k) ?? []), m]); }
-    const dubbel = [...groepen.values()].filter((g) => g.length > 1);
-    if (!dubbel.length) return;
+    const VLAG = "wire.opmHerstel-20261203";
+    let stash: Record<string, { naam: string; opmerkingen: ProjectOpmerking[] }> = {};
+    try { if (localStorage.getItem(VLAG)) return; stash = JSON.parse(localStorage.getItem(OPM_STASH) || "{}"); } catch { return; }
     const nu = new Date().toISOString();
-    const weg: string[] = [];
-    const bijgewerkt = new Map<string, SchouwMap>();
-    for (const g of dubbel) {
-      const gewicht = (m: SchouwMap) => (m.boekhouding ? 4 : 0) + (m.pdNummer ? 2 : 0) + (m.opmerkingen?.length ? 1 : 0);
-      const [blijft, ...rest] = [...g].sort((a, b) => gewicht(b) - gewicht(a) || a.aangemaakt.localeCompare(b.aangemaakt));
-      const nieuwsteEerst = [...rest].sort((a, b) => (b.bijgewerktOp ?? "").localeCompare(a.bijgewerktOp ?? ""));
-      const samen: SchouwMap = { ...blijft, bijgewerktOp: nu };
-      for (const d of nieuwsteEerst) {
-        if (!samen.pdNummer && d.pdNummer) samen.pdNummer = d.pdNummer;
-        if (!samen.boekhouding && d.boekhouding) { samen.boekhouding = d.boekhouding; samen.afgerondOp = d.afgerondOp; samen.gefactureerdOp = d.gefactureerdOp; }
-        if (!samen.planning && d.planning) samen.planning = d.planning;
-        if (d.weken) samen.weken = { ...d.weken, ...(samen.weken ?? {}) };
-        if (d.verwijderdeDagen) samen.verwijderdeDagen = { ...d.verwijderdeDagen, ...(samen.verwijderdeDagen ?? {}) };
-        if (d.opmerkingen?.length) { const ids = new Set((samen.opmerkingen ?? []).map((o) => o.id)); samen.opmerkingen = [...(samen.opmerkingen ?? []), ...d.opmerkingen.filter((o) => !ids.has(o.id))]; }
-        weg.push(d.id);
-      }
-      bijgewerkt.set(blijft.id, samen);
+    let veranderd = false;
+    let lijst = [...schouwMappen];
+    for (const [sleutel, { naam, opmerkingen }] of Object.entries(stash)) {
+      if (!opmerkingen?.length) continue;
+      const mappen = lijst.filter((m) => m.soort === "bodem" && normPlaats(m.naam) === sleutel);
+      const bekend = new Set(mappen.flatMap((m) => (m.opmerkingen ?? []).map((o) => o.id)));
+      const missend = opmerkingen.filter((o) => !bekend.has(o.id));
+      if (!missend.length) continue;
+      veranderd = true;
+      if (!mappen.length) { lijst = [...lijst, { id: `smap-herstel-${sleutel.replace(/[^a-z0-9]+/g, "-")}`, naam, soort: "bodem", aangemaakt: nu, bijgewerktOp: nu, opmerkingen: missend }]; continue; }
+      const ids = new Set(mappen.map((m) => m.id));
+      lijst = lijst.map((m) => (ids.has(m.id) ? { ...m, opmerkingen: [...(m.opmerkingen ?? []), ...missend.filter((o) => !(m.opmerkingen ?? []).some((x) => x.id === o.id))], bijgewerktOp: nu } : m));
     }
-    setSchouwMappen((prev) => prev.filter((m) => !weg.includes(m.id)).map((m) => bijgewerkt.get(m.id) ?? m));
-    tomb("schouwMappen", ...weg);
+    try { localStorage.setItem(VLAG, nu); } catch { /* */ }
+    if (veranderd) setSchouwMappen(lijst);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hydrated, sbSessie, syncKlaar, schouwMappen]);
+  }, [hydrated, sbSessie, syncKlaar]);
 
   // Schouwafspraken Den Haag is gesplitst (23-11-2026): de bestaande map heet nu "Den Haag Patrick" (met al
   // zijn afspraken) en er is een tweede map "Den Haag Anthony" in precies dezelfde opzet (zelfde planning en

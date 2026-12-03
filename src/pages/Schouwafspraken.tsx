@@ -196,6 +196,13 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
   const { users, currentUser, addSchouw, updateSchouw, deleteSchouw, addSchouwMap, updateSchouwMap, gasAdressen, updateGasAdressen, schouwMappen: alleMappen } = useApp();
   const { record, afspraken } = overzicht;
   const nieuweMapId = useRef("");
+  // Alle mappen met deze plaatsnaam (normaal één); opmerkingen van eventuele dubbele mappen samen tonen.
+  const mappenPlaats = useMemo(() => alleMappen.filter((m) => (m.soort === "bodem") === bodem && normPlaats(m.naam) === overzicht.sleutel), [alleMappen, bodem, overzicht.sleutel]);
+  const opmerkingenPlaats = useMemo(() => {
+    const uit = new Map<string, NonNullable<SchouwMap["opmerkingen"]>[number]>();
+    for (const m of [record, ...mappenPlaats]) for (const o of m?.opmerkingen ?? []) if (!uit.has(o.id)) uit.set(o.id, o);
+    return [...uit.values()];
+  }, [record, mappenPlaats]);
   // Bodemonderzoek: de adreslijst van deze plaats, met per huis de stand (brief / afgesproken / weigert).
   // "Afgesproken" volgt uit de planning: er staat een (niet geannuleerde) afspraak op dat adres.
   const [modus, setModus] = useState<Modus>("brieven");
@@ -462,8 +469,12 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
 
       {/* Bodemonderzoek: opmerkingen die belangrijk zijn binnen dit project */}
       {bodem && (
-        <ProjectOpmerkingen opmerkingen={record?.opmerkingen ?? []}
-          opslaan={(lijst) => { if (record) updateSchouwMap(record.id, { opmerkingen: lijst }); else { const id = addSchouwMap(overzicht.naam, "bodem"); updateSchouwMap(id, { opmerkingen: lijst }); } }} />
+        <ProjectOpmerkingen opmerkingen={opmerkingenPlaats}
+          opslaan={(lijst) => {
+            // Op álle mappen van deze plaats bewaren, zodat er bij een dubbele map niets wegvalt.
+            const id = record?.id ?? (nieuweMapId.current ||= addSchouwMap(overzicht.naam, "bodem"));
+            for (const mid of new Set([id, ...mappenPlaats.map((m) => m.id)])) updateSchouwMap(mid, { opmerkingen: lijst });
+          }} />
       )}
 
       {/* Bodemonderzoek: alle adressen uit de lijst — brieven afvinken en afspraken maken, net als bij Gasleidingen */}
