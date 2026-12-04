@@ -525,6 +525,8 @@ export type SchouwMap = {
   // Bodemonderzoek: PD-nummer van de opdracht en de koppeling met Facturen. Zodra het project als
   // afgerond wordt aangevinkt, staat het bij de boekhouding (Roxanne) klaar om te factureren.
   pdNummer?: string;
+  pdOp?: string;            // ISO — wanneer het PD-nummer is ingevuld/gewijzigd (het nieuwste wint bij samenvoegen)
+  opmerkingenWeg?: string[]; // id's van bewust verwijderde opmerkingen (zodat ze niet terugkomen)
   boekhouding?: BoekhoudStatus;
   afgerondOp?: string;
   gefactureerdOp?: string;

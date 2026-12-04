@@ -424,8 +424,9 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
                     // mappen van deze plaats zetten, zodat het nergens wegvalt als er een dubbele map bestaat.
                     const id = record?.id ?? (nieuweMapId.current ||= addSchouwMap(overzicht.naam, "bodem"));
                     const pdNummer = cijfers ? `PD${cijfers}` : undefined;
+                    const pdOp = new Date().toISOString(); // het nieuwste PD-nummer wint bij het samenvoegen
                     const ids = new Set([id, ...alleMappen.filter((m) => m.soort === "bodem" && normPlaats(m.naam) === overzicht.sleutel).map((m) => m.id)]);
-                    for (const mid of ids) updateSchouwMap(mid, { pdNummer });
+                    for (const mid of ids) updateSchouwMap(mid, { pdNummer, pdOp });
                   }}
                   inputMode="numeric"
                   placeholder="123456"
@@ -473,7 +474,13 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
           opslaan={(lijst) => {
             // Op álle mappen van deze plaats bewaren, zodat er bij een dubbele map niets wegvalt.
             const id = record?.id ?? (nieuweMapId.current ||= addSchouwMap(overzicht.naam, "bodem"));
-            for (const mid of new Set([id, ...mappenPlaats.map((m) => m.id)])) updateSchouwMap(mid, { opmerkingen: lijst });
+            // Bewust verwijderde opmerkingen onthouden, zodat het samenvoegen ze niet terugzet.
+            const nieuwIds = new Set(lijst.map((o) => o.id));
+            const weg = opmerkingenPlaats.filter((o) => !nieuwIds.has(o.id)).map((o) => o.id);
+            for (const mid of new Set([id, ...mappenPlaats.map((m) => m.id)])) {
+              const m = alleMappen.find((x) => x.id === mid);
+              updateSchouwMap(mid, { opmerkingen: lijst, ...(weg.length ? { opmerkingenWeg: [...new Set([...(m?.opmerkingenWeg ?? []), ...weg])] } : {}) });
+            }
           }} />
       )}
 

@@ -80,7 +80,7 @@ import {
   SEED_BUURTAANPAK,
 } from "../lib/seed";
 import { idbGet, idbSet } from "./db";
-import { mergeCollection, mergeTombstones, pasWijzigingenToe, type Tombstones } from "../lib/merge";
+import { combineerMap, mergeCollection, mergeTombstones, pasWijzigingenToe, type Tombstones } from "../lib/merge";
 import { supabaseAan, sbLeesAlles, sbSchrijf, sbVersies, sbLeesKeys, sbLogin, sbLoginUitkomst, sbRegistreer, sbLogout, sbSessieEmail, bewaarSyncCred, wisSyncCred, sbHerstelSessie, cloudWsUrl, wisSessieGeweigerd, sbMijnRechten, TABBLAD_ID, type LoginUitkomst, type SchrijfBody } from "../lib/supabase";
 
 // Uitkomst van een inlogpoging. Bewust géén kale boolean meer: de gebruiker moet het verschil zien tussen
@@ -380,6 +380,9 @@ const VERWIJDERDE_NAMEN = ["nathalie kerdel"];
 const OPRUIM_GRENS = "2026-11-10T14:50:00.000Z";
 
 const OPM_STASH = "wire.opmStash-20261203";
+// Vangnet per toestel: het laatst bekende PD-nummer en alle opmerkingen per bodem-plaats (zie hieronder).
+const BODEM_VEILIG = "wire.bodemVeilig";
+type BodemVeilig = Record<string, { naam: string; pd?: string; pdOp?: string; opm: Record<string, ProjectOpmerking>; weg: string[] }>;
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
@@ -825,11 +828,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // samenvoegen, dan legt het samenvoegen de nieuwe id's (ur-1-0) naast de oude (ur-1), ziet het
       // geen overlap en zet het dezelfde regels er elke ronde nóg een keer bij → dubbele uren.
       const binnen = key === "urenstaat" ? migreerUren(val) : val;
-      const merged = mergeCollection(
+      let merged = mergeCollection(
         waardenRef.current[key] as { id: string }[] | undefined,
         binnen as { id: string }[] | undefined,
         deletesRef.current[isVsShard(key) ? "voorschouwen" : key]
       );
+      // Mappen: PD-nummer en opmerkingen per veld samenvoegen (zie combineerMap), zodat een oudere kopie
+      // ze niet meer kan wissen. Wijkt het resultaat af van de server, dan stuurt dit toestel het terug.
+      if (key === "schouwMappen") {
+        const lokaal = new Map((waardenRef.current[key] as SchouwMap[] | undefined ?? []).map((m) => [m.id, m] as const));
+        const server = new Map(((binnen as SchouwMap[] | undefined) ?? []).map((m) => [m.id, m] as const));
+        merged = (merged as SchouwMap[]).map((m) => {
+          const l = lokaal.get(m.id), sv = server.get(m.id);
+          if (!l || !sv) return m;
+          const c = combineerMap(m, m === l ? sv : l);
+          return JSON.stringify(c) === JSON.stringify(m) ? m : { ...c, bijgewerktOp: [l.bijgewerktOp ?? "", sv.bijgewerktOp ?? ""].sort().pop() || m.bijgewerktOp };
+        });
+      }
       zetBasis(key, binnen);
       setters[key](merged);
     } else {
@@ -1817,6 +1832,51 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setSchouwMappen((prev) => (prev.some((m) => m.id === "smap-bodem-lexmond") ? prev : [...prev, { id: "smap-bodem-lexmond", naam: "Lexmond", soort: "bodem", aangemaakt: nu, bijgewerktOp: nu }]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, sbSessie, syncKlaar, schouwMappen.length]);
+
+  // Vangnet PD-nummer en opmerkingen bodem-mappen (04-12-2026). Elk toestel onthoudt lokaal wat het ooit
+  // aan PD-nummer en opmerkingen per plaats heeft gezien. Valt er na het ophalen iets weg (een ander toestel
+  // schreef een oudere kopie terug), dan zet dit toestel het terug. Bewust verwijderde opmerkingen
+  // (opmerkingenWeg) en een bewust gewijzigd PD-nummer (nieuwere pdOp) worden gerespecteerd.
+  useEffect(() => {
+    if (!hydrated) return;
+    let veilig: BodemVeilig = {};
+    try { veilig = JSON.parse(localStorage.getItem(BODEM_VEILIG) || "{}"); } catch { /* */ }
+    // Eenmalig: de opmerkingen uit de bewaarde stash van 03-12 ook meenemen.
+    try {
+      const stash = JSON.parse(localStorage.getItem(OPM_STASH) || "{}") as Record<string, { naam: string; opmerkingen: ProjectOpmerking[] }>;
+      for (const [k, v] of Object.entries(stash)) { const e = veilig[k] ?? { naam: v.naam, opm: {}, weg: [] }; for (const o of v.opmerkingen ?? []) if (!e.opm[o.id]) e.opm[o.id] = o; veilig[k] = e; }
+    } catch { /* */ }
+    // 1) Bijwerken met wat er nu staat
+    for (const m of schouwMappen) {
+      if (m.soort !== "bodem") continue;
+      const k = normPlaats(m.naam);
+      const e = veilig[k] ?? { naam: m.naam, opm: {}, weg: [] };
+      e.weg = [...new Set([...e.weg, ...(m.opmerkingenWeg ?? [])])];
+      for (const o of m.opmerkingen ?? []) if (!e.weg.includes(o.id)) e.opm[o.id] = o;
+      for (const id of e.weg) delete e.opm[id];
+      const mOp = m.pdOp ?? "";
+      if (mOp > (e.pdOp ?? "") || (!e.pd && !e.pdOp && m.pdNummer)) { e.pd = m.pdNummer; e.pdOp = m.pdOp; }
+      veilig[k] = e;
+    }
+    try { localStorage.setItem(BODEM_VEILIG, JSON.stringify(veilig)); } catch { /* */ }
+    // 2) Terugzetten wat ontbreekt — pas na de eerste volledige ophaal
+    if (supabaseAan && sbSessie && !syncKlaar) return;
+    const nu = new Date().toISOString();
+    const patch = new Map<string, Partial<SchouwMap>>();
+    for (const m of schouwMappen) {
+      if (m.soort !== "bodem") continue;
+      const e = veilig[normPlaats(m.naam)];
+      if (!e) continue;
+      const bekend = new Set((m.opmerkingen ?? []).map((o) => o.id));
+      const missend = Object.values(e.opm).filter((o) => !bekend.has(o.id) && !(m.opmerkingenWeg ?? []).includes(o.id));
+      const p: Partial<SchouwMap> = {};
+      if (missend.length) p.opmerkingen = [...(m.opmerkingen ?? []), ...missend].sort((a, b) => (a.op ?? "").localeCompare(b.op ?? ""));
+      if (e.pd && e.pd !== m.pdNummer && (!m.pdOp || (e.pdOp ?? "") > m.pdOp)) { p.pdNummer = e.pd; if (e.pdOp) p.pdOp = e.pdOp; }
+      if (Object.keys(p).length) patch.set(m.id, p);
+    }
+    if (patch.size) setSchouwMappen((prev) => prev.map((m) => (patch.has(m.id) ? { ...m, ...patch.get(m.id), bijgewerktOp: nu } : m)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, sbSessie, syncKlaar, schouwMappen]);
 
   // Herstel opmerkingen bodem-mappen (03-12-2026). Het automatisch samenvoegen van dubbele bodem-mappen
   // (V20.91) kon op twee toestellen tegelijk elk een andere map weggooien, waardoor de opmerkingen van

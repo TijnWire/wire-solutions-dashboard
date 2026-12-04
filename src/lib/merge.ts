@@ -90,6 +90,30 @@ export function mergeTombstones(a: Tombstones | undefined, b: Tombstones | undef
 const bestaandNieuwer = (bestaand: MetId, wijziging: MetId) =>
   !!(bestaand.bijgewerktOp && wijziging.bijgewerktOp && bestaand.bijgewerktOp > wijziging.bijgewerktOp);
 
+// ── Schouw-/bodemmappen: PD-nummer en opmerkingen per veld samenvoegen (03/04-12-2026) ──
+// Per record "nieuwste wint" liet het PD-nummer en de opmerkingen van Lexmond telkens verdwijnen zodra
+// een toestel met een oudere kopie van de map iets aan die map veranderde. Daarom:
+//  • opmerkingen: altijd de vereniging van beide kanten, behalve opmerkingen die bewust zijn verwijderd;
+//  • PD-nummer: het nummer met de nieuwste pdOp wint; een kopie zónder nummer wist het nummer nooit,
+//    tenzij het bewust is leeggemaakt (dan staat er een nieuwere pdOp bij).
+type MapVelden = MetId & { pdNummer?: string; pdOp?: string; opmerkingen?: { id: string }[]; opmerkingenWeg?: string[] };
+export function combineerMap<T extends MapVelden>(winnaar: T, ander: T): T {
+  const weg = [...new Set([...(winnaar.opmerkingenWeg ?? []), ...(ander.opmerkingenWeg ?? [])])];
+  const wegSet = new Set(weg);
+  const opm = new Map<string, { id: string }>();
+  for (const o of [...(winnaar.opmerkingen ?? []), ...(ander.opmerkingen ?? [])]) if (o?.id && !wegSet.has(o.id) && !opm.has(o.id)) opm.set(o.id, o);
+  const wOp = winnaar.pdOp ?? "", aOp = ander.pdOp ?? "";
+  let pdNummer = winnaar.pdNummer, pdOp = winnaar.pdOp;
+  if (aOp > wOp) { pdNummer = ander.pdNummer; pdOp = ander.pdOp; }
+  else if (!pdNummer && !wOp && ander.pdNummer) { pdNummer = ander.pdNummer; pdOp = ander.pdOp; }
+  const uit: T = { ...winnaar };
+  if (opm.size || winnaar.opmerkingen) uit.opmerkingen = [...opm.values()] as T["opmerkingen"];
+  if (weg.length) uit.opmerkingenWeg = weg;
+  if (pdNummer) uit.pdNummer = pdNummer; else delete uit.pdNummer;
+  if (pdOp) uit.pdOp = pdOp;
+  return uit;
+}
+
 // Een lijst waarin elk element een id heeft — alleen zulke lijsten voegen we per record samen.
 export const heeftIds = (v: unknown): v is MetId[] =>
   Array.isArray(v) && v.every((x) => !!x && typeof x === "object" && (x as MetId).id != null);
