@@ -10,7 +10,7 @@ import { useApp } from "../store/AppContext";
 import { Card } from "../components/ui";
 import { toISO, verschuifWeek, weekBereik, weekNummer, weekStartISO } from "../lib/week";
 import {
-  CONTENT, FORMATEN, GROEPEN, caption, type ContentGroep, type ContentItem, projectKeuzes, tekenPost, totalen, weekCijfers,
+  CONTENT, FORMATEN, GROEPEN, THEMAS, autoThema, caption, type ContentGroep, type ContentItem, projectKeuzes, tekenPost, totalen, weekCijfers,
   type Beelden, type Formaat, type PostInhoud, type Sjabloon, type Thema,
 } from "../lib/instagram";
 
@@ -31,7 +31,9 @@ export function Instagram() {
   const [iconen, setIconen] = useState<Record<string, HTMLImageElement>>({});
   useEffect(() => { laadIconen().then(setIconen); }, []);
   const [formaat, setFormaat] = useState<Formaat>("feed");
-  const [thema, setThema] = useState<Thema>("donker");
+  // Thema: afwisselend per post (standaard) of één vast thema; per post ook los te kiezen.
+  const [themaKeuze, setThemaKeuze] = useState<Thema | "auto">("auto");
+  const [themaPerPost, setThemaPerPost] = useState<Record<string, Thema>>({});
   const [maandag, setMaandag] = useState(() => weekStartISO(toISO(new Date())));
   const zondag = useMemo(() => { const d = new Date(maandag + "T12:00:00"); d.setDate(d.getDate() + 6); return toISO(d); }, [maandag]);
   const projecten = useMemo(() => projectKeuzes({ gasProjecten, gasAdressen, voornamen }), [gasProjecten, gasAdressen, voornamen]);
@@ -43,9 +45,11 @@ export function Instagram() {
   const tot = useMemo(() => totalen({ rondes, gasAdressen, schouwafspraken, saneringen, voornamen }), [rondes, gasAdressen, schouwafspraken, saneringen, voornamen]);
 
   // Standaardinhoud per sjabloon; titel, tekst en oproep zijn daarna aan te passen.
+  const themaVan = (c: ContentItem): Thema => themaPerPost[c.key] ?? (themaKeuze === "auto" ? autoThema(CONTENT.indexOf(c)) : themaKeuze);
+  const thema = themaVan(item);
   const itemInhoud = (c: ContentItem, teller?: string): PostInhoud => ({
     sjabloon: c.sjabloon, kicker: c.kicker, titel: c.titel, tekst: c.tekst, cijfers: [], chips: [], stappen: c.stappen, punten: c.punten, kop: c.kop,
-    icoon: iconen[c.icoon], oproep: teller && teller.startsWith("1/") && c.sjabloon === "cover" ? "Swipe →" : c.oproep, teller,
+    icoon: iconen[c.icoon + (themaVan(c) === "oranje" ? ":donker" : "")], oproep: teller && teller.startsWith("1/") && c.sjabloon === "cover" ? "Swipe →" : c.oproep, teller,
   });
   const standaard = useMemo<PostInhoud>(() => {
     if (sjabloon === "werk" || sjabloon === "cover" || sjabloon === "vacature") return itemInhoud(item);
@@ -76,7 +80,7 @@ export function Instagram() {
       oproep: "Stuur ons een DM",
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sjabloon, wc, project, tot, mijlpaal, item, iconen]);
+  }, [sjabloon, wc, project, tot, mijlpaal, item, iconen, themaKeuze, themaPerPost]);
 
   // Eigen teksten per sjabloon (leeg = standaard)
   const [eigen, setEigen] = useState<Record<string, Partial<PostInhoud> | undefined>>({});
@@ -90,15 +94,19 @@ export function Instagram() {
   const [beelden, setBeelden] = useState<Beelden>({});
   useEffect(() => {
     const laad = (src: string) => new Promise<HTMLImageElement>((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(i); i.src = src; });
-    Promise.all([laad("/wire-woordmerk-licht.svg"), laad("/wire-woordmerk.svg")]).then(([woordmerkLicht, woordmerkDonker]) => setBeelden({ woordmerkLicht, woordmerkDonker }));
+    // Op het oranje thema: het woordmerk met een donkere ondertitel (anders valt oranje op oranje weg).
+    const opOranje = fetch("/wire-woordmerk.svg").then((r) => r.text())
+      .then((t) => laad("data:image/svg+xml;charset=utf-8," + encodeURIComponent(t.replace(/#e08a33/gi, "#1f1205").replace(/#4f2a08/gi, "#1f1205"))))
+      .catch(() => undefined);
+    Promise.all([laad("/wire-woordmerk-licht.svg"), laad("/wire-woordmerk.svg"), opOranje]).then(([woordmerkLicht, woordmerkDonker, woordmerkOpOranje]) => setBeelden({ woordmerkLicht, woordmerkDonker, woordmerkOpOranje }));
   }, []);
 
   const doek = useRef<HTMLCanvasElement>(null);
   useEffect(() => { if (doek.current) tekenPost(doek.current, inhoud, formaat, thema, beelden); });
 
-  const bewaarPng = (post: PostInhoud, f: Formaat, naam: string) => {
+  const bewaarPng = (post: PostInhoud, f: Formaat, naam: string, th: Thema = thema) => {
     const c = document.createElement("canvas");
-    tekenPost(c, post, f, thema, beelden);
+    tekenPost(c, post, f, th, beelden);
     c.toBlob((b) => {
       if (!b) return;
       const a = document.createElement("a");
@@ -115,9 +123,19 @@ export function Instagram() {
     const lijst = inGroep.filter((c) => c.key !== "uitspraak");
     const posts = lijst.map((c, i) => ({ ...itemInhoud(c, `${i + 1}/${lijst.length}`), ...(eigen[`item:${c.key}`] ?? {}) }));
     const groepDeel = groep.toLowerCase().replace(/[^a-z]+/g, "_");
-    posts.forEach((p, i) => setTimeout(() => bewaarPng(p, formaat, `WIRE_${groepDeel}_${String(i + 1).padStart(2, "0")}_${formaat}.png`), i * 450));
+    posts.forEach((p, i) => setTimeout(() => bewaarPng(p, formaat, `WIRE_${groepDeel}_${String(i + 1).padStart(2, "0")}_${formaat}.png`, themaVan(lijst[i])), i * 450));
   };
   const tekstCaption = caption(inhoud, item.tags);
+
+  // Profielweergave: de posts van dit onderwerp als Instagram-raster (3 kolommen), elk in zijn eigen thema.
+  const raster = useMemo(() => inGroep.map((c) => {
+    const cv = document.createElement("canvas");
+    tekenPost(cv, { ...itemInhoud(c), ...(eigen[`item:${c.key}`] ?? {}) }, "feed", themaVan(c), beelden);
+    const klein = document.createElement("canvas"); klein.width = 270; klein.height = 338;
+    klein.getContext("2d")!.drawImage(cv, 0, 0, 270, 338);
+    return { key: c.key, src: klein.toDataURL("image/jpeg", 0.8) };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [inGroep, eigen, beelden, iconen, themaKeuze, themaPerPost]);
   const [gekopieerd, setGekopieerd] = useState(false);
   const kopieer = async () => { try { await navigator.clipboard.writeText(tekstCaption); setGekopieerd(true); setTimeout(() => setGekopieerd(false), 1800); } catch { /* */ } };
 
@@ -192,8 +210,12 @@ export function Instagram() {
             <div>
               <span className={label}>Thema</span>
               <div className="flex flex-col gap-2">
-                <button type="button" className={knop(thema === "donker")} onClick={() => setThema("donker")}>Donker</button>
-                <button type="button" className={knop(thema === "licht")} onClick={() => setThema("licht")}>Licht</button>
+                <button type="button" className={knop(themaKeuze === "auto")} onClick={() => { setThemaKeuze("auto"); setThemaPerPost({}); }}>Afwisselend</button>
+                {THEMAS.map((t) => (
+                  <button key={t.key} type="button" className={`${knop(themaKeuze === t.key)} flex items-center gap-2`} onClick={() => { setThemaKeuze(t.key); setThemaPerPost({}); }}>
+                    <span className="h-4 w-4 rounded-full border border-ink-300" style={{ background: t.kleur }} /> {t.label}
+                  </button>
+                ))}
               </div>
             </div>
           </div>
@@ -229,6 +251,27 @@ export function Instagram() {
               <Layers className="h-4 w-4" /> Carrousel {groep} ({inGroep.filter((c) => c.key !== "uitspraak").length} slides)
             </button>
           </div>
+          <div className="flex flex-wrap items-center gap-2 text-sm text-ink-600">
+            <span className="font-semibold">Thema van deze post:</span>
+            {THEMAS.map((t) => (
+              <button key={t.key} type="button" title={t.label} onClick={() => setThemaPerPost((m) => ({ ...m, [item.key]: t.key }))}
+                className={`h-8 w-8 rounded-full border-2 ${thema === t.key ? "border-brand-600 ring-2 ring-brand-200" : "border-ink-200"}`} style={{ background: t.kleur }} />
+            ))}
+          </div>
+          <Card className="p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <span className="text-sm font-bold text-ink-900">Zo ziet je profiel eruit · {groep}</span>
+              <span className="text-xs text-ink-500">Klik op een post om hem te bewerken</span>
+            </div>
+            <div className="grid grid-cols-3 gap-1 overflow-hidden rounded-xl">
+              {raster.map((r) => (
+                <button key={r.key} type="button" onClick={() => setItemKey(r.key)} className="relative">
+                  <img src={r.src} alt="" className="block aspect-[4/5] w-full object-cover" />
+                  {r.key === item.key && <span className="pointer-events-none absolute inset-0 ring-4 ring-inset ring-brand-500" />}
+                </button>
+              ))}
+            </div>
+          </Card>
           <Card className="p-4">
             <div className="mb-2 flex items-center justify-between">
               <span className="text-sm font-bold text-ink-900">Caption</span>

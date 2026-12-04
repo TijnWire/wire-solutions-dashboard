@@ -15,7 +15,24 @@ export const FORMATEN: Record<Formaat, { w: number; h: number; label: string }> 
   vierkant: { w: 1080, h: 1080, label: "Vierkant 1:1" },
   story: { w: 1080, h: 1920, label: "Story 9:16" },
 };
-export type Thema = "donker" | "licht";
+export type Thema = "donker" | "licht" | "oranje" | "bruin";
+export const THEMAS: { key: Thema; label: string; kleur: string }[] = [
+  { key: "donker", label: "Donker", kleur: "#1f1205" },
+  { key: "bruin", label: "Bruin", kleur: "#4f2a08" },
+  { key: "oranje", label: "Oranje", kleur: "#e08a33" },
+  { key: "licht", label: "Crème", kleur: "#fff4e6" },
+];
+// Afwisselend thema per post, zodat het Instagram-raster niet overal hetzelfde is.
+const PATROON: Thema[] = ["donker", "oranje", "licht", "bruin", "licht", "donker", "bruin", "oranje", "donker"];
+export const autoThema = (index: number): Thema => PATROON[index % PATROON.length];
+
+type Palet = { bg: [string, string]; verticaal?: boolean; tekst: string; zacht: string; kaart: string; rand: string; accent: string; opAccent: string; merk: string; merkAlpha: number; woordmerk: "licht" | "donker" | "opOranje"; gloed: string };
+const PALET: Record<Thema, Palet> = {
+  donker: { bg: ["#2a1606", "#1f1205"], tekst: "#fff4e6", zacht: "rgba(255,244,230,.68)", kaart: "rgba(255,244,230,.06)", rand: "rgba(255,244,230,.14)", accent: "#e08a33", opAccent: "#1f1205", merk: "#e08a33", merkAlpha: 0.1, woordmerk: "licht", gloed: "rgba(224,138,51,.28)" },
+  bruin: { bg: ["#5c3412", "#3a1e06"], tekst: "#fff4e6", zacht: "rgba(255,244,230,.74)", kaart: "rgba(255,244,230,.08)", rand: "rgba(255,244,230,.18)", accent: "#f0a04b", opAccent: "#2a1606", merk: "#f0a04b", merkAlpha: 0.13, woordmerk: "licht", gloed: "rgba(240,160,75,.3)" },
+  oranje: { bg: ["#eb9a4c", "#d9782a"], tekst: "#1f1205", zacht: "rgba(31,18,5,.74)", kaart: "rgba(255,244,230,.2)", rand: "rgba(31,18,5,.18)", accent: "#1f1205", opAccent: "#fff4e6", merk: "#fff4e6", merkAlpha: 0.22, woordmerk: "opOranje", gloed: "rgba(255,244,230,.35)" },
+  licht: { bg: ["#fff4e6", "#f6e6d2"], verticaal: true, tekst: "#4f2a08", zacht: "rgba(79,42,8,.68)", kaart: "rgba(79,42,8,.05)", rand: "rgba(79,42,8,.12)", accent: "#e08a33", opAccent: "#1f1205", merk: "#e08a33", merkAlpha: 0.12, woordmerk: "donker", gloed: "rgba(224,138,51,.22)" },
+};
 export type Sjabloon = "werk" | "cover" | "week" | "project" | "mijlpaal" | "vacature";
 
 // ── Wat wij doen: de werkzaamheden als content (los van de cijfers) ──────────
@@ -227,37 +244,34 @@ function beeldmerk(g: CanvasRenderingContext2D, cx: number, cy: number, breedte:
   g.restore();
 }
 
-export type Beelden = { woordmerkLicht?: HTMLImageElement; woordmerkDonker?: HTMLImageElement };
+export type Beelden = { woordmerkLicht?: HTMLImageElement; woordmerkDonker?: HTMLImageElement; woordmerkOpOranje?: HTMLImageElement };
 
 export function tekenPost(doek: HTMLCanvasElement, inhoud: PostInhoud, formaat: Formaat, thema: Thema, beelden: Beelden) {
   const { w: W, h: H } = FORMATEN[formaat];
   doek.width = W; doek.height = H;
   const g = doek.getContext("2d")!;
-  const donker = thema === "donker";
-  const tekst = donker ? MERK.creme : MERK.bruin;
-  const zacht = donker ? "rgba(255,244,230,.68)" : "rgba(79,42,8,.68)";
-  const kaart = donker ? "rgba(255,244,230,.06)" : "rgba(79,42,8,.05)";
-  const rand = donker ? "rgba(255,244,230,.14)" : "rgba(79,42,8,.12)";
+  const P = PALET[thema] ?? PALET.donker;
+  const { tekst, zacht, kaart, rand } = P;
+  const A = P.accent, OA = P.opAccent;
   const M = 88; // marge
   const story = formaat === "story", vierkant = formaat === "vierkant";
   const kopY = story ? 170 : M;
   const voetY = H - (story ? 200 : M + 10);
 
   const achtergrondEnKop = () => {
-    if (donker) { const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, "#2a1606"); gr.addColorStop(1, MERK.diep); g.fillStyle = gr; }
-    else { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, MERK.creme); gr.addColorStop(1, MERK.zand); g.fillStyle = gr; }
+    { const gr = P.verticaal ? g.createLinearGradient(0, 0, 0, H) : g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, P.bg[0]); gr.addColorStop(1, P.bg[1]); g.fillStyle = gr; }
     g.fillRect(0, 0, W, H);
-    g.save(); g.globalAlpha = donker ? 0.1 : 0.12; beeldmerk(g, W * 0.78, H - W * 0.3, W * 1.05, MERK.oranje, 14); g.restore();
-    const wm = donker ? beelden.woordmerkLicht : beelden.woordmerkDonker;
+    g.save(); g.globalAlpha = P.merkAlpha; beeldmerk(g, W * 0.78, H - W * 0.3, W * 1.05, P.merk, 14); g.restore();
+    const wm = P.woordmerk === "licht" ? beelden.woordmerkLicht : P.woordmerk === "opOranje" ? beelden.woordmerkOpOranje ?? beelden.woordmerkDonker : beelden.woordmerkDonker;
     if (wm?.complete && wm.naturalWidth) { const bw = 380, bh = bw * (wm.naturalHeight / wm.naturalWidth); g.drawImage(wm, M, kopY, bw, bh); }
     else { g.font = F(900, 44); g.fillStyle = tekst; g.fillText("WIRE SOLUTIONS", M, kopY + 44); }
     if (inhoud.teller) { g.font = F(800, 30); g.fillStyle = tekst; g.textAlign = "right"; g.fillText(inhoud.teller, W - M, kopY + 42); g.textAlign = "left"; }
-    else { g.fillStyle = MERK.oranje; rr(g, W - M - 120, kopY + 30, 120, 8, 4); g.fill(); }
+    else { g.fillStyle = A; rr(g, W - M - 120, kopY + 30, 120, 8, 4); g.fill(); }
   };
 
   // De inhoud vanaf y; geeft de onderkant terug.
   const lichaam = (y: number): number => {
-    g.font = F(800, 30); g.fillStyle = MERK.oranje;
+    g.font = F(800, 30); g.fillStyle = A;
     g.fillText(inhoud.kicker.toUpperCase().split("").join(" "), M, y + 30);
     y += 58;
     // Werkzaamheid: icoon-tegel rechts naast titel en tekst
@@ -267,9 +281,9 @@ export function tekenPost(doek: HTMLCanvasElement, inhoud: PostInhoud, formaat: 
     if (metIcoon) {
       const tx = W - M - t;
       const gl = g.createRadialGradient(tx + t / 2, y + t / 2, 10, tx + t / 2, y + t / 2, t);
-      gl.addColorStop(0, donker ? "rgba(224,138,51,.28)" : "rgba(224,138,51,.22)"); gl.addColorStop(1, "rgba(224,138,51,0)");
+      gl.addColorStop(0, P.gloed); gl.addColorStop(1, "rgba(0,0,0,0)");
       g.fillStyle = gl; g.fillRect(tx - t / 2, y - t / 2, t * 2, t * 2);
-      g.fillStyle = kaart; rr(g, tx, y, t, t, 40); g.fill(); g.strokeStyle = MERK.oranje; g.lineWidth = 3; g.stroke();
+      g.fillStyle = kaart; rr(g, tx, y, t, t, 40); g.fill(); g.strokeStyle = A; g.lineWidth = 3; g.stroke();
       if (inhoud.icoon?.complete && inhoud.icoon.naturalWidth) g.drawImage(inhoud.icoon, tx + t * 0.2, y + t * 0.2, t * 0.6, t * 0.6);
     }
     const tb = W - 2 * M - (metIcoon ? t + 40 : 0);
@@ -280,7 +294,7 @@ export function tekenPost(doek: HTMLCanvasElement, inhoud: PostInhoud, formaat: 
 
     if (metIcoon) {
       if (inhoud.stappen?.length) {
-        g.font = F(800, 24); g.fillStyle = MERK.oranje; g.fillText((inhoud.kop ?? "Zo gaat het").toUpperCase().split("").join("\u2009"), M, y + 24);
+        g.font = F(800, 24); g.fillStyle = A; g.fillText((inhoud.kop ?? "Zo gaat het").toUpperCase().split("").join("\u2009"), M, y + 24);
         y += vierkant ? 46 : 58;
         const tijdlijn = inhoud.stappen.some((st) => st.includes("|"));
         const veel = inhoud.stappen.length > 3;
@@ -291,13 +305,13 @@ export function tekenPost(doek: HTMLCanvasElement, inhoud: PostInhoud, formaat: 
             // Tijd als oranje pil, met een lijntje naar de volgende
             const [tijd, wat] = st.split("|");
             const pw = bol * 2.3;
-            if (i < inhoud.stappen!.length - 1) { g.fillStyle = MERK.oranje; g.globalAlpha = 0.35; g.fillRect(M + pw / 2 - 1.5, y + bol, 3, (vierkant ? 14 : story ? 34 : 20)); g.globalAlpha = 1; }
-            g.fillStyle = MERK.oranje; rr(g, M, y, pw, bol, bol / 2); g.fill();
-            g.fillStyle = MERK.diep; g.font = F(800, bol * 0.42); g.textAlign = "center"; g.fillText(tijd, M + pw / 2, y + bol * 0.64); g.textAlign = "left";
+            if (i < inhoud.stappen!.length - 1) { g.fillStyle = A; g.globalAlpha = 0.35; g.fillRect(M + pw / 2 - 1.5, y + bol, 3, (vierkant ? 14 : story ? 34 : 20)); g.globalAlpha = 1; }
+            g.fillStyle = A; rr(g, M, y, pw, bol, bol / 2); g.fill();
+            g.fillStyle = OA; g.font = F(800, bol * 0.42); g.textAlign = "center"; g.fillText(tijd, M + pw / 2, y + bol * 0.64); g.textAlign = "left";
             tekstX = M + pw + 24; regel = wat ?? "";
           } else {
-            g.fillStyle = MERK.oranje; g.beginPath(); g.arc(M + bol / 2, y + bol / 2, bol / 2, 0, Math.PI * 2); g.fill();
-            g.fillStyle = MERK.diep; g.font = F(900, bol * 0.48); g.textAlign = "center"; g.fillText(String(i + 1), M + bol / 2, y + bol * 0.67); g.textAlign = "left";
+            g.fillStyle = A; g.beginPath(); g.arc(M + bol / 2, y + bol / 2, bol / 2, 0, Math.PI * 2); g.fill();
+            g.fillStyle = OA; g.font = F(900, bol * 0.48); g.textAlign = "center"; g.fillText(String(i + 1), M + bol / 2, y + bol * 0.67); g.textAlign = "left";
           }
           const eind = blok(g, regel, tekstX, y + (bol - px) / 2 - px * 0.12, W - M - tekstX, 600, px, tekst, 1.2, 2);
           y = Math.max(y + bol, eind) + (vierkant ? 14 : story ? 34 : 20);
@@ -307,7 +321,7 @@ export function tekenPost(doek: HTMLCanvasElement, inhoud: PostInhoud, formaat: 
       const R = vierkant ? 150 : story ? 230 : 190, cx = M + R + 18, cy = y + R + 18;
       g.lineWidth = 34; g.lineCap = "round";
       g.strokeStyle = rand; g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.stroke();
-      g.strokeStyle = MERK.oranje; g.beginPath(); g.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.001, inhoud.voortgang)); g.stroke();
+      g.strokeStyle = A; g.beginPath(); g.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.001, inhoud.voortgang)); g.stroke();
       g.textAlign = "center"; g.fillStyle = tekst; g.font = F(900, R * 0.6); g.fillText(`${Math.round(inhoud.voortgang * 100)}%`, cx, cy + R * 0.18);
       g.font = F(700, 24); g.fillStyle = zacht; g.fillText((inhoud.voortgangLabel ?? "").toUpperCase(), cx, cy + R * 0.18 + 48); g.textAlign = "left";
       const x0 = cx + R + 76, bw = W - M - x0, n = Math.max(1, inhoud.cijfers.length), stap = (2 * R + 36) / n;
@@ -322,15 +336,15 @@ export function tekenPost(doek: HTMLCanvasElement, inhoud: PostInhoud, formaat: 
       const c = inhoud.cijfers[0];
       if (c) {
         let px = vierkant ? 240 : 300; g.font = F(900, px); while (g.measureText(c.waarde).width > W - 2 * M && px > 120) { px -= 10; g.font = F(900, px); }
-        g.fillStyle = MERK.oranje; g.fillText(c.waarde, M - 6, y + px * 0.8);
+        g.fillStyle = A; g.fillText(c.waarde, M - 6, y + px * 0.8);
         y += px * 0.8 + 34;
         y = blok(g, c.label, M, y, W - 2 * M, 800, vierkant ? 42 : 50, tekst, 1.1, 2) + 20;
       }
     } else if (inhoud.sjabloon === "vacature") {
       (inhoud.punten ?? []).filter(Boolean).forEach((p) => {
         const px = vierkant ? 34 : 38;
-        g.fillStyle = MERK.oranje; rr(g, M, y + 4, 44, 44, 12); g.fill();
-        g.strokeStyle = donker ? MERK.diep : "#fff"; g.lineWidth = 6; g.lineCap = "round"; g.lineJoin = "round";
+        g.fillStyle = A; rr(g, M, y + 4, 44, 44, 12); g.fill();
+        g.strokeStyle = OA; g.lineWidth = 6; g.lineCap = "round"; g.lineJoin = "round";
         g.beginPath(); g.moveTo(M + 12, y + 27); g.lineTo(M + 20, y + 35); g.lineTo(M + 33, y + 17); g.stroke();
         y = blok(g, p, M + 72, y, W - 2 * M - 72, 600, px, tekst, 1.25, 2) + (vierkant ? 14 : 22);
       });
@@ -341,7 +355,7 @@ export function tekenPost(doek: HTMLCanvasElement, inhoud: PostInhoud, formaat: 
       inhoud.cijfers.forEach((c, i) => {
         const x = M + (i % cols) * (bw + gap), yy = y + Math.floor(i / cols) * (bh + gap);
         g.fillStyle = kaart; rr(g, x, yy, bw, bh, 28); g.fill(); g.strokeStyle = rand; g.lineWidth = 2; g.stroke();
-        g.fillStyle = MERK.oranje; rr(g, x + 32, yy, 56, 6, 3); g.fill();
+        g.fillStyle = A; rr(g, x + 32, yy, 56, 6, 3); g.fill();
         let px = cols === 3 ? (vierkant ? 84 : 96) : 120; g.font = F(900, px); while (g.measureText(c.waarde).width > bw - 64 && px > 48) { px -= 6; g.font = F(900, px); }
         g.fillStyle = tekst; g.fillText(c.waarde, x + 32, yy + 36 + px * 0.8);
         const lp = vierkant ? 24 : 28; g.font = F(600, lp); g.fillStyle = zacht;
@@ -371,8 +385,8 @@ export function tekenPost(doek: HTMLCanvasElement, inhoud: PostInhoud, formaat: 
     g.fillStyle = rand; g.fillRect(M, voetY - 40, W - 2 * M, 2);
     if (inhoud.oproep) {
       g.font = F(800, 30); const bw = g.measureText(inhoud.oproep).width + 56;
-      g.fillStyle = MERK.oranje; rr(g, M, voetY - 6, bw, 60, 30); g.fill();
-      g.fillStyle = MERK.diep; g.fillText(inhoud.oproep, M + 28, voetY + 34);
+      g.fillStyle = A; rr(g, M, voetY - 6, bw, 60, 30); g.fill();
+      g.fillStyle = OA; g.fillText(inhoud.oproep, M + 28, voetY + 34);
     } else { g.font = F(700, 26); g.fillStyle = zacht; g.fillText("Detachering & Payrolling", M, voetY + 32); }
     g.font = F(800, 26); g.fillStyle = tekst; g.textAlign = "right"; g.fillText("WIRE SOLUTIONS", W - M, voetY + 32); g.textAlign = "left";
   };
@@ -405,6 +419,6 @@ export function caption(inhoud: PostInhoud, extraTags = ""): string {
     inhoud.sjabloon === "vacature" ? "Interesse? Stuur ons een DM of reageer hieronder 👇"
       : inhoud.sjabloon === "werk" || inhoud.sjabloon === "cover" ? "Zin om mee te bouwen aan de energietransitie? Stuur ons een DM 👇"
       : "Elke dag in het veld voor een betrouwbaar netwerk. 🔧⚡",
-    "", `${tags[inhoud.sjabloon]} ${extraTags} ${plaatsTags}`.replace(/\s+/g, " ").trim(),
+    "", [...new Set(`${tags[inhoud.sjabloon]} ${extraTags} ${plaatsTags}`.split(/\s+/).filter(Boolean))].join(" "),
   ].filter((r, i, a) => !(r === "" && a[i - 1] === "")).join("\n").trim();
 }

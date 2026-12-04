@@ -8,9 +8,11 @@ const ICONEN: Record<string, LucideIcon> = {
   verzetten: CalendarClock, herkennen: BadgeCheck, waarom: Zap, bieden: HeartHandshake, solliciteren: Send, dashboard: LayoutDashboard, digitaal: Smartphone, uitspraak: Quote,
 };
 
+// Per icoon twee kleuren: oranje (standaard) en donker ("<naam>:donker", voor het oranje thema).
 export function laadIconen(): Promise<Record<string, HTMLImageElement>> {
-  return Promise.all(Object.entries(ICONEN).map(([k, Icoon]) => new Promise<[string, HTMLImageElement]>((ok) => {
-    const svg = renderToStaticMarkup(<Icoon size={512} color={MERK.oranje} strokeWidth={1.6} />).replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"');
+  const varianten = Object.entries(ICONEN).flatMap(([k, I]) => [[k, I, MERK.oranje] as const, [`${k}:donker`, I, MERK.diep] as const]);
+  return Promise.all(varianten.map(([k, Icoon, kleur]) => new Promise<[string, HTMLImageElement]>((ok) => {
+    const svg = renderToStaticMarkup(<Icoon size={512} color={kleur} strokeWidth={1.6} />).replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"');
     const img = new Image();
     img.onload = () => ok([k, img]); img.onerror = () => ok([k, img]);
     img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
