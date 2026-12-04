@@ -10,17 +10,12 @@ import { useApp } from "../store/AppContext";
 import { Card } from "../components/ui";
 import { toISO, verschuifWeek, weekBereik, weekNummer, weekStartISO } from "../lib/week";
 import {
-  FORMATEN, WERKZAAMHEDEN, caption, projectKeuzes, tekenPost, totalen, weekCijfers,
+  CONTENT, FORMATEN, GROEPEN, caption, type ContentGroep, type ContentItem, projectKeuzes, tekenPost, totalen, weekCijfers,
   type Beelden, type Formaat, type PostInhoud, type Sjabloon, type Thema,
 } from "../lib/instagram";
 
 // De sjablonen met cijfers (week, project, mijlpaal) komen terug zodra het team het dashboard gebruikt;
-// voorlopig gaat de content over de werkzaamheden zelf.
-const SJABLONEN: { key: Sjabloon; label: string; uitleg: string }[] = [
-  { key: "werk", label: "Werkzaamheid", uitleg: "Eén onderdeel van ons werk uitgelegd" },
-  { key: "cover", label: "Carrousel-opening", uitleg: "Eerste slide: dit doen wij" },
-  { key: "vacature", label: "Vacature", uitleg: "Nieuwe collega's werven" },
-];
+// voorlopig gaat de content over het werk zelf (zie CONTENT in lib/instagram).
 
 const fmt = (n: number) => n.toLocaleString("nl-NL");
 
@@ -28,9 +23,11 @@ export function Instagram() {
   const { rondes, gasAdressen, gasProjecten, schouwafspraken, saneringen, users } = useApp();
   const voornamen = useMemo(() => users.map((u) => u.naam.split(" ")[0]).filter(Boolean), [users]);
 
-  const [sjabloon, setSjabloon] = useState<Sjabloon>("werk");
-  const [werkKey, setWerkKey] = useState(WERKZAAMHEDEN[0].key);
-  const werk = WERKZAAMHEDEN.find((w) => w.key === werkKey) ?? WERKZAAMHEDEN[0];
+  const [groep, setGroep] = useState<ContentGroep>(GROEPEN[0]);
+  const [itemKey, setItemKey] = useState(CONTENT[0].key);
+  const item = CONTENT.find((c) => c.key === itemKey) ?? CONTENT[0];
+  const sjabloon = item.sjabloon as Sjabloon;
+  const inGroep = CONTENT.filter((c) => c.groep === groep);
   const [iconen, setIconen] = useState<Record<string, HTMLImageElement>>({});
   useEffect(() => { laadIconen().then(setIconen); }, []);
   const [formaat, setFormaat] = useState<Formaat>("feed");
@@ -46,19 +43,12 @@ export function Instagram() {
   const tot = useMemo(() => totalen({ rondes, gasAdressen, schouwafspraken, saneringen, voornamen }), [rondes, gasAdressen, schouwafspraken, saneringen, voornamen]);
 
   // Standaardinhoud per sjabloon; titel, tekst en oproep zijn daarna aan te passen.
-  const werkInhoud = (w: typeof werk, teller?: string): PostInhoud => ({
-    sjabloon: "werk", kicker: `Wat wij doen · ${String(WERKZAAMHEDEN.indexOf(w) + 1).padStart(2, "0")}`, titel: w.titel, tekst: w.tekst,
-    cijfers: [], chips: [], stappen: w.stappen, icoon: iconen[w.icoon], oproep: "Meer weten? Stuur een DM", teller,
-  });
-  const coverInhoud = (teller?: string): PostInhoud => ({
-    sjabloon: "cover", kicker: "Wat wij doen", titel: "Elke dag in de wijk voor de energietransitie",
-    tekst: "Van de eerste brief tot de afspraak aan de deur: dit is ons werk in het veld.",
-    cijfers: [], chips: [], stappen: ["Bewoners informeren", "Afspraken plannen", "De wijk voorbereiden op het werk"], icoon: iconen.cover,
-    oproep: teller ? "Swipe →" : "Meer weten? Stuur een DM", teller,
+  const itemInhoud = (c: ContentItem, teller?: string): PostInhoud => ({
+    sjabloon: c.sjabloon, kicker: c.kicker, titel: c.titel, tekst: c.tekst, cijfers: [], chips: [], stappen: c.stappen, punten: c.punten, kop: c.kop,
+    icoon: iconen[c.icoon], oproep: teller && teller.startsWith("1/") && c.sjabloon === "cover" ? "Swipe →" : c.oproep, teller,
   });
   const standaard = useMemo<PostInhoud>(() => {
-    if (sjabloon === "werk") return werkInhoud(werk);
-    if (sjabloon === "cover") return coverInhoud();
+    if (sjabloon === "werk" || sjabloon === "cover" || sjabloon === "vacature") return itemInhoud(item);
     if (sjabloon === "week") return {
       sjabloon, kicker: `Week ${wc.week} · In het veld`, titel: "Zo zag onze week eruit",
       tekst: "Brieven in de bus, afspraken met bewoners en schouwen in de wijk — samen werken we aan een betrouwbaar energienet.",
@@ -86,11 +76,11 @@ export function Instagram() {
       oproep: "Stuur ons een DM",
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sjabloon, wc, project, tot, mijlpaal, werk, iconen]);
+  }, [sjabloon, wc, project, tot, mijlpaal, item, iconen]);
 
   // Eigen teksten per sjabloon (leeg = standaard)
   const [eigen, setEigen] = useState<Record<string, Partial<PostInhoud> | undefined>>({});
-  const sleutel = sjabloon === "werk" ? `werk:${werk.key}` : sjabloon;
+  const sleutel = `item:${item.key}`;
   const inhoud: PostInhoud = { ...standaard, ...(eigen[sleutel] ?? {}) };
   const zet = (veld: "titel" | "tekst" | "oproep" | "kicker", waarde: string) => setEigen((e) => ({ ...e, [sleutel]: { ...(e[sleutel] ?? {}), [veld]: waarde } }));
   const lijstVeld = sjabloon === "vacature" ? "punten" : "stappen";
@@ -118,15 +108,16 @@ export function Instagram() {
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     }, "image/png");
   };
-  const naamDeel = sjabloon === "werk" ? `werk_${werk.key}` : sjabloon === "week" ? `week${wc.week}` : sjabloon;
+  const naamDeel = item.key;
   const download = (f: Formaat = formaat) => bewaarPng(inhoud, f, `WIRE_${naamDeel}_${f}.png`);
-  // Carrousel: opening + alle werkzaamheden, met teller (1/7 …) — in het gekozen formaat.
+  // Carrousel: alle posts van de gekozen groep achter elkaar, met teller (1/7 …) — in het gekozen formaat.
   const carrousel = () => {
-    const totaal = WERKZAAMHEDEN.length + 1;
-    const posts = [coverInhoud(`1/${totaal}`), ...WERKZAAMHEDEN.map((w, i) => ({ ...werkInhoud(w, `${i + 2}/${totaal}`), ...(eigen[`werk:${w.key}`] ?? {}) }))];
-    posts.forEach((p, i) => setTimeout(() => bewaarPng(p, formaat, `WIRE_carrousel_${String(i + 1).padStart(2, "0")}_${formaat}.png`), i * 450));
+    const lijst = inGroep.filter((c) => c.key !== "uitspraak");
+    const posts = lijst.map((c, i) => ({ ...itemInhoud(c, `${i + 1}/${lijst.length}`), ...(eigen[`item:${c.key}`] ?? {}) }));
+    const groepDeel = groep.toLowerCase().replace(/[^a-z]+/g, "_");
+    posts.forEach((p, i) => setTimeout(() => bewaarPng(p, formaat, `WIRE_${groepDeel}_${String(i + 1).padStart(2, "0")}_${formaat}.png`), i * 450));
   };
-  const tekstCaption = caption(inhoud, sjabloon === "werk" ? werk.tags : "");
+  const tekstCaption = caption(inhoud, item.tags);
   const [gekopieerd, setGekopieerd] = useState(false);
   const kopieer = async () => { try { await navigator.clipboard.writeText(tekstCaption); setGekopieerd(true); setTimeout(() => setGekopieerd(false), 1800); } catch { /* */ } };
 
@@ -144,24 +135,22 @@ export function Instagram() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
         <Card className="space-y-5 p-5">
           <div>
-            <span className={label}>Sjabloon</span>
-            <div className="grid grid-cols-2 gap-2">
-              {SJABLONEN.map((s) => (
-                <button key={s.key} type="button" onClick={() => setSjabloon(s.key)} className={`${knop(sjabloon === s.key)} text-left`}>
-                  <div>{s.label}</div><div className="text-xs font-normal text-ink-500">{s.uitleg}</div>
+            <span className={label}>Onderwerp</span>
+            <div className="flex flex-wrap gap-2">
+              {GROEPEN.map((gr) => (
+                <button key={gr} type="button" className={knop(groep === gr)} onClick={() => { setGroep(gr); setItemKey(CONTENT.find((c) => c.groep === gr)!.key); }}>
+                  {gr} <span className="text-xs font-normal text-ink-400">{CONTENT.filter((c) => c.groep === gr).length}</span>
                 </button>
               ))}
             </div>
           </div>
-
-          {sjabloon === "werk" && (
-            <div>
-              <span className={label}>Werkzaamheid</span>
-              <div className="grid grid-cols-2 gap-2">
-                {WERKZAAMHEDEN.map((w) => <button key={w.key} type="button" className={knop(werkKey === w.key)} onClick={() => setWerkKey(w.key)}>{w.titel}</button>)}
-              </div>
+          <div>
+            <span className={label}>Post</span>
+            <div className="grid grid-cols-2 gap-2">
+              {inGroep.map((c) => <button key={c.key} type="button" className={`${knop(itemKey === c.key)} text-left`} onClick={() => setItemKey(c.key)}>{c.sjabloon === "cover" && c.key === "cover" ? "Opening: wat wij doen" : c.titel.replace(/[“”]/g, "").slice(0, 40)}</button>)}
             </div>
-          )}
+            {item.controleer && <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">Controleer: {item.controleer}</p>}
+          </div>
           {sjabloon === "week" && (
             <div>
               <span className={label}>Week</span>
@@ -215,7 +204,7 @@ export function Instagram() {
             <input className={veld} value={inhoud.titel} onChange={(e) => zet("titel", e.target.value)} placeholder="Titel" />
             {sjabloon !== "mijlpaal" && <textarea className={veld} rows={3} value={inhoud.tekst} onChange={(e) => zet("tekst", e.target.value)} placeholder="Korte tekst" />}
             {(inhoud[lijstVeld] ?? []).map((p, i) => <input key={i} className={veld} value={p} onChange={(e) => zetPunt(i, e.target.value)} placeholder={`${sjabloon === "vacature" ? "Punt" : "Stap"} ${i + 1}`} />)}
-            {(sjabloon === "vacature" || sjabloon === "mijlpaal" || sjabloon === "werk" || sjabloon === "cover") && <input className={veld} value={inhoud.oproep ?? ""} onChange={(e) => zet("oproep", e.target.value)} placeholder="Knoptekst onderaan" />}
+            {<input className={veld} value={inhoud.oproep ?? ""} onChange={(e) => zet("oproep", e.target.value)} placeholder="Knoptekst onderaan" />}
             {eigen[sleutel] && <button type="button" className="text-xs font-semibold text-brand-600 hover:underline" onClick={() => setEigen((e) => ({ ...e, [sleutel]: undefined }))}>Standaardteksten terugzetten</button>}
           </div>
 
@@ -237,7 +226,7 @@ export function Instagram() {
               <Download className="h-4 w-4" /> Alle drie de formaten
             </button>
             <button type="button" onClick={carrousel} className="inline-flex items-center gap-2 rounded-xl border border-ink-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 hover:bg-ink-50">
-              <Layers className="h-4 w-4" /> Hele carrousel ({WERKZAAMHEDEN.length + 1} slides)
+              <Layers className="h-4 w-4" /> Carrousel {groep} ({inGroep.filter((c) => c.key !== "uitspraak").length} slides)
             </button>
           </div>
           <Card className="p-4">

@@ -1,10 +1,11 @@
 // Iconen voor de Instagram-posts: lucide-lijntekeningen in WIRE-oranje, als <img> voor het canvas.
 import { renderToStaticMarkup } from "react-dom/server";
-import { Building2, CalendarCheck, ClipboardCheck, Flame, HardHat, Mail, Shovel, type LucideIcon } from "lucide-react";
+import { BadgeCheck, Building2, CalendarCheck, CalendarClock, ClipboardCheck, Flame, HardHat, HeartHandshake, LayoutDashboard, Mail, Quote, Send, Shovel, Smartphone, Zap, type LucideIcon } from "lucide-react";
 import { MERK } from "./instagram";
 
 const ICONEN: Record<string, LucideIcon> = {
   brieven: Mail, schouw: CalendarCheck, bodem: Shovel, gas: Flame, saneren: Building2, voorschouw: ClipboardCheck, cover: HardHat,
+  verzetten: CalendarClock, herkennen: BadgeCheck, waarom: Zap, bieden: HeartHandshake, solliciteren: Send, dashboard: LayoutDashboard, digitaal: Smartphone, uitspraak: Quote,
 };
 
 export function laadIconen(): Promise<Record<string, HTMLImageElement>> {

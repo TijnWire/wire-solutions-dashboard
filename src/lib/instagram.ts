@@ -41,6 +41,66 @@ export const WERKZAAMHEDEN: Werk[] = [
     stappen: ["Wijk lopen met een vaste lijst", "Situatie per adres vastgelegd", "Klaar voor de uitvoering"], tags: "#voorschouw #inspectie #voorbereiding" },
 ];
 
+// ── Contentbibliotheek: alle posts, per groep ──────────────────────────────
+export type ContentGroep = "Wat wij doen" | "Voor bewoners" | "Werken bij WIRE" | "Achter de schermen";
+export const GROEPEN: ContentGroep[] = ["Wat wij doen", "Voor bewoners", "Werken bij WIRE", "Achter de schermen"];
+export type ContentItem = {
+  key: string; groep: ContentGroep; sjabloon: "werk" | "cover" | "vacature"; kicker: string; titel: string; tekst: string;
+  stappen?: string[]; punten?: string[]; kop?: string; icoon: string; tags: string; oproep?: string; controleer?: string;
+};
+const DM = "Meer weten? Stuur een DM";
+export const CONTENT: ContentItem[] = [
+  // Wat wij doen
+  { key: "cover", groep: "Wat wij doen", sjabloon: "cover", icoon: "cover", kicker: "Wat wij doen", titel: "Elke dag in de wijk voor de energietransitie",
+    tekst: "Van de eerste brief tot de afspraak aan de deur: dit is ons werk in het veld.", kop: "Dit doen wij",
+    stappen: ["Bewoners informeren", "Afspraken plannen", "De wijk voorbereiden op het werk"], tags: "#watwijdoen", oproep: DM },
+  ...WERKZAAMHEDEN.map((w, i): ContentItem => ({ key: w.key, groep: "Wat wij doen", sjabloon: "werk", icoon: w.icoon, kicker: `Wat wij doen · ${String(i + 1).padStart(2, "0")}`,
+    titel: w.titel, tekst: w.tekst, stappen: w.stappen, kop: "Zo gaat het", tags: w.tags, oproep: DM })),
+  // Voor bewoners
+  { key: "brief-gekregen", groep: "Voor bewoners", sjabloon: "werk", icoon: "brieven", kicker: "Voor bewoners", titel: "Brief van ons gekregen?",
+    tekst: "Dan wordt er binnenkort in jouw straat gewerkt aan het energienet.", kop: "Zo werkt het",
+    stappen: ["In de brief staat wat er gaat gebeuren", "Maak een afspraak via het nummer in de brief", "Op het afgesproken moment staan we voor de deur"], tags: "#bewoners #informatie #inmijnstraat", oproep: "Vragen? Bel het nummer op de brief" },
+  { key: "verzetten", groep: "Voor bewoners", sjabloon: "werk", icoon: "verzetten", kicker: "Voor bewoners", titel: "Past het tijdstip niet?",
+    tekst: "Geen probleem. Laat het ons zo snel mogelijk weten, dan zoeken we samen een ander moment.", kop: "Zo regel je het",
+    stappen: ["Bel het nummer dat in de brief staat", "Kies samen een nieuw moment", "Wij zetten de afspraak direct om"], tags: "#bewoners #afspraak #service", oproep: "Bel het nummer op de brief" },
+  { key: "herkennen", groep: "Voor bewoners", sjabloon: "werk", icoon: "herkennen", kicker: "Voor bewoners", titel: "Zo herken je ons",
+    tekst: "Staan we bij je aan de deur? Zo weet je zeker dat wij het zijn.", kop: "Let op",
+    stappen: ["Je hebt vooraf een brief van ons gehad", "Vraag gerust om legitimatie", "Twijfel? Bel het nummer op de brief"], tags: "#veiligheid #bewoners #aandedeur", oproep: DM,
+    controleer: "Klopt het dat jullie medewerkers zich kunnen legitimeren?" },
+  { key: "waarom", groep: "Voor bewoners", sjabloon: "werk", icoon: "waarom", kicker: "Voor bewoners", titel: "Waarom dit werk in jouw straat?",
+    tekst: "Het energienet wordt vernieuwd, zodat iedereen ook in de toekomst betrouwbaar energie heeft.", kop: "Wat er gebeurt",
+    stappen: ["Oude leidingen worden vervangen", "Het net wordt klaargemaakt voor de toekomst", "Bewoners worden vooraf goed geïnformeerd"], tags: "#energietransitie #netwerk #toekomst", oproep: DM },
+  // Werken bij WIRE
+  { key: "dag-afspraakmaker", groep: "Werken bij WIRE", sjabloon: "werk", icoon: "schouw", kicker: "Werken bij WIRE", titel: "Een dag als afspraakmaker",
+    tekst: "Contact met bewoners, een strakke planning en elke dag resultaat zien.", kop: "Zo ziet je dag eruit",
+    stappen: ["09:00|Je planning voor vandaag", "09:30|Bewoners bellen en langs de deur", "12:00|Lunchpauze", "13:00|Afspraken inplannen", "15:30|Planning afronden"], tags: "#werkenbij #afspraakmaker #vacature", oproep: "Interesse? Stuur een DM",
+    controleer: "De tijden zijn een voorbeeld; pas ze aan als jullie dag anders loopt." },
+  { key: "dag-bezorger", groep: "Werken bij WIRE", sjabloon: "werk", icoon: "brieven", kicker: "Werken bij WIRE", titel: "Een dag als bezorger",
+    tekst: "Buiten werken, in je eigen tempo, met een vaste route door de wijk.", kop: "Zo ziet je dag eruit",
+    stappen: ["09:00|Route en brieven klaar", "09:30|Straat voor straat bezorgen", "12:00|Pauze", "13:00|Verder met je route", "15:30|Straten klaarmelden in de app"], tags: "#werkenbij #bezorger #bijbaan", oproep: "Interesse? Stuur een DM",
+    controleer: "De tijden zijn een voorbeeld; pas ze aan als jullie dag anders loopt." },
+  { key: "bieden", groep: "Werken bij WIRE", sjabloon: "werk", icoon: "bieden", kicker: "Werken bij WIRE", titel: "Wat wij je bieden",
+    tekst: "Bij WIRE werk je mee aan iets dat ertoe doet: het energienet van morgen.", kop: "Waarom WIRE",
+    stappen: ["Werk in je eigen regio", "Flexibele uren", "Een team dat je op weg helpt"], tags: "#werkenbij #team #energietransitie", oproep: "Stuur ons een DM" },
+  { key: "solliciteren", groep: "Werken bij WIRE", sjabloon: "werk", icoon: "solliciteren", kicker: "Werken bij WIRE", titel: "Zo word je collega",
+    tekst: "Geen lange sollicitatieprocedure: gewoon kennismaken en aan de slag.", kop: "In drie stappen",
+    stappen: ["Stuur ons een DM met je naam en regio", "We bellen je voor een kennismaking", "Je loopt eerst mee met een collega"], tags: "#solliciteren #werkenbij #vacature", oproep: "Stuur ons een DM",
+    controleer: "Klopt deze sollicitatieprocedure?" },
+  { key: "vacature", groep: "Werken bij WIRE", sjabloon: "vacature", icoon: "cover", kicker: "Wij zoeken jou", titel: "Afspraakmakers & bezorgers",
+    tekst: "Help mee aan de energietransitie, gewoon in je eigen regio.", punten: ["Werken in je eigen regio", "Flexibele uren, ook naast je studie", "Direct aan de slag, wij leren je het vak"],
+    tags: "", oproep: "Stuur ons een DM" },
+  // Achter de schermen
+  { key: "dashboard", groep: "Achter de schermen", sjabloon: "werk", icoon: "dashboard", kicker: "Achter de schermen", titel: "Ons eigen dashboard",
+    tekst: "Alles wat we in het veld doen, komt direct samen in ons eigen dashboard.", kop: "Wat het oplevert",
+    stappen: ["Planning en adressen altijd actueel", "Kantoor ziet direct wat klaar is", "Minder papier, minder fouten"], tags: "#achterdeschermen #digitaal #innovatie", oproep: DM },
+  { key: "digitaal", groep: "Achter de schermen", sjabloon: "werk", icoon: "digitaal", kicker: "Achter de schermen", titel: "Van papier naar telefoon",
+    tekst: "Waar vroeger lijsten op papier rondgingen, werkt ons team nu met de telefoon.", kop: "Zo werken we nu",
+    stappen: ["De planning staat op je telefoon", "Per adres afvinken wat er gedaan is", "De planning voor de opdrachtgever in één klik"], tags: "#achterdeschermen #digitalisering #slimwerken", oproep: DM },
+  { key: "uitspraak", groep: "Achter de schermen", sjabloon: "cover", icoon: "uitspraak", kicker: "Uit het team", titel: "“Zet hier een echte uitspraak van een collega.”",
+    tekst: "— Naam, functie", tags: "#team #collega #werkenbij", oproep: DM,
+    controleer: "Vul een echte uitspraak in, met toestemming van de collega." },
+];
+
 // ── Cijfers ──────────────────────────────────────────────────────────────────
 
 // "Rotterdam (1) Rene" → "Rotterdam", "Den Haag Patrick" blijft niet hangen op de naam van een collega.
@@ -120,6 +180,7 @@ export type PostInhoud = {
   stappen?: string[]; // werkzaamheid: "zo gaat het"
   icoon?: HTMLImageElement;
   teller?: string;    // carrousel, bv. "2/7"
+  kop?: string;       // kopje boven de stappen
 };
 
 const F = (gewicht: number, px: number) => `${gewicht} ${px}px Inter, "Segoe UI", system-ui, -apple-system, sans-serif`;
@@ -219,13 +280,26 @@ export function tekenPost(doek: HTMLCanvasElement, inhoud: PostInhoud, formaat: 
 
     if (metIcoon) {
       if (inhoud.stappen?.length) {
-        g.font = F(800, 24); g.fillStyle = MERK.oranje; g.fillText(inhoud.sjabloon === "cover" ? "D I T   D O E N   W I J" : "Z O   G A A T   H E T", M, y + 24);
+        g.font = F(800, 24); g.fillStyle = MERK.oranje; g.fillText((inhoud.kop ?? "Zo gaat het").toUpperCase().split("").join("\u2009"), M, y + 24);
         y += vierkant ? 46 : 58;
+        const tijdlijn = inhoud.stappen.some((st) => st.includes("|"));
+        const veel = inhoud.stappen.length > 3;
         inhoud.stappen.forEach((st, i) => {
-          const px = vierkant ? 32 : story ? 46 : 36, bol = vierkant ? 44 : story ? 66 : 52;
-          g.fillStyle = MERK.oranje; g.beginPath(); g.arc(M + bol / 2, y + bol / 2, bol / 2, 0, Math.PI * 2); g.fill();
-          g.fillStyle = MERK.diep; g.font = F(900, bol * 0.48); g.textAlign = "center"; g.fillText(String(i + 1), M + bol / 2, y + bol * 0.67); g.textAlign = "left";
-          const eind = blok(g, st, M + bol + 24, y + (bol - px) / 2 - px * 0.12, W - 2 * M - bol - 24, 600, px, tekst, 1.2, 2);
+          const px = (vierkant ? 32 : story ? 46 : 36) - (veel ? 4 : 0), bol = (vierkant ? 44 : story ? 66 : 52) - (veel ? 6 : 0);
+          let tekstX = M + bol + 24, regel = st;
+          if (tijdlijn) {
+            // Tijd als oranje pil, met een lijntje naar de volgende
+            const [tijd, wat] = st.split("|");
+            const pw = bol * 2.3;
+            if (i < inhoud.stappen!.length - 1) { g.fillStyle = MERK.oranje; g.globalAlpha = 0.35; g.fillRect(M + pw / 2 - 1.5, y + bol, 3, (vierkant ? 14 : story ? 34 : 20)); g.globalAlpha = 1; }
+            g.fillStyle = MERK.oranje; rr(g, M, y, pw, bol, bol / 2); g.fill();
+            g.fillStyle = MERK.diep; g.font = F(800, bol * 0.42); g.textAlign = "center"; g.fillText(tijd, M + pw / 2, y + bol * 0.64); g.textAlign = "left";
+            tekstX = M + pw + 24; regel = wat ?? "";
+          } else {
+            g.fillStyle = MERK.oranje; g.beginPath(); g.arc(M + bol / 2, y + bol / 2, bol / 2, 0, Math.PI * 2); g.fill();
+            g.fillStyle = MERK.diep; g.font = F(900, bol * 0.48); g.textAlign = "center"; g.fillText(String(i + 1), M + bol / 2, y + bol * 0.67); g.textAlign = "left";
+          }
+          const eind = blok(g, regel, tekstX, y + (bol - px) / 2 - px * 0.12, W - M - tekstX, 600, px, tekst, 1.2, 2);
           y = Math.max(y + bol, eind) + (vierkant ? 14 : story ? 34 : 20);
         });
       }
