@@ -8,6 +8,7 @@ import { DevSwitcher } from "./components/DevSwitcher";
 import { Login } from "./pages/Login";
 import { WachtwoordWijzigen } from "./pages/WachtwoordWijzigen";
 import { Overzicht } from "./pages/Overzicht";
+import { Instagram } from "./pages/Instagram";
 import { MijnWerk } from "./pages/MijnWerk";
 import { Team } from "./pages/Team";
 import { Projecten } from "./pages/Projecten";
@@ -135,6 +136,8 @@ export default function App() {
         return <MijnWerk initieelProject={target?.project} />;
       case "team":
         return <Team />;
+      case "instagram":
+        return <Instagram />;
       case "projecten":
         return <Projecten key={target?.project ?? "lijst"} initieelProject={target?.project} />;
       case "projectbeheer":

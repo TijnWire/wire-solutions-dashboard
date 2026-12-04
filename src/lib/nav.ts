@@ -25,6 +25,7 @@ import {
   Flame,
   // Cable, — hoort bij Buurtaanpak; terug zodra die weer in het menu staat
   Briefcase,
+  Camera,
   type LucideIcon,
 } from "lucide-react";
 import type { Role } from "./types";
@@ -97,6 +98,8 @@ export const NAV: NavItem[] = [
 
   { key: "overzicht", label: "Dashboard", icon: LayoutDashboard, group: "Bedrijfsdata", roles: LEIDING },
   { key: "team", label: "Team", icon: Users, group: "Bedrijfsdata", roles: LEIDING },
+  // Instagram-studio: posts maken met de cijfers uit het dashboard (alleen leiding).
+  { key: "instagram", label: "Instagram", icon: Camera, group: "Bedrijfsdata", roles: LEIDING },
   { key: "beheer", label: "Gebruikers & toegang", icon: UserCog, group: "Systeem", roles: LEIDING },
   // Bij de werknemer staat hier alleen het tabblad Sync & back-up: kan mijn telefoon bij de gegevens
   // van het team? Dat wil je zelf kunnen nakijken zonder eerst iemand te moeten bellen.
