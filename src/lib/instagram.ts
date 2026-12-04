@@ -16,7 +16,30 @@ export const FORMATEN: Record<Formaat, { w: number; h: number; label: string }> 
   story: { w: 1080, h: 1920, label: "Story 9:16" },
 };
 export type Thema = "donker" | "licht";
-export type Sjabloon = "week" | "project" | "mijlpaal" | "vacature";
+export type Sjabloon = "werk" | "cover" | "week" | "project" | "mijlpaal" | "vacature";
+
+// ── Wat wij doen: de werkzaamheden als content (los van de cijfers) ──────────
+export type Werk = { key: string; titel: string; tekst: string; stappen: string[]; icoon: string; tags: string };
+export const WERKZAAMHEDEN: Werk[] = [
+  { key: "brieven", icoon: "brieven", titel: "Brieven bezorgen",
+    tekst: "Voordat er in een wijk gewerkt wordt, weten bewoners het van ons. Wij bezorgen de aankondigingsbrieven huis voor huis.",
+    stappen: ["Per straat een vaste looproute", "Elke brief wordt afgevinkt", "Straat klaar? Direct teruggemeld"], tags: "#brievenbezorgen #bezorger #wijkwerk" },
+  { key: "schouw", icoon: "schouw", titel: "Schouwafspraken",
+    tekst: "Wij plannen de afspraken met bewoners, zodat de monteur de situatie in huis kan bekijken voordat het werk begint.",
+    stappen: ["Bewoners bellen of aan de deur", "Vast tijdvak dat de bewoner past", "Weekplanning klaar voor de monteurs"], tags: "#schouw #afspraakmaker #planning" },
+  { key: "bodem", icoon: "bodem", titel: "Bodemonderzoek",
+    tekst: "Voor er gegraven wordt, moet de bodem onderzocht worden. Wij informeren de buurt en maken de afspraken voor het onderzoek.",
+    stappen: ["Brieven in de hele straat", "Afspraak per adres, met contactgegevens", "Opmerkingen direct gedeeld met het team"], tags: "#bodemonderzoek #grondwerk #infra" },
+  { key: "gas", icoon: "gas", titel: "Vervangen gasleidingen",
+    tekst: "Oude gasleidingen maken plaats voor nieuwe. Wij zorgen dat elke bewoner weet wanneer de ploeg langskomt.",
+    stappen: ["Brief bij elk huis", "Afspraak in een blok: 08–12 of 12–16", "Ploegen werken huis voor huis volgens plan"], tags: "#gasleidingen #veiligheid #netbeheer" },
+  { key: "saneren", icoon: "saneren", titel: "Saneren",
+    tekst: "Bij het saneren van aansluitingen gaan we portiek voor portiek. Iedere voordeur, iedere bewoner krijgt persoonlijke aandacht.",
+    stappen: ["Aan de deur: datum en telefoonnummer", "Dag vooraf bellen en een SMS", "Na afloop de checklist ingescand"], tags: "#saneren #portiek #bewonerscontact" },
+  { key: "voorschouw", icoon: "voorschouw", titel: "Voorschouwen",
+    tekst: "Wij brengen vooraf in kaart hoe de situatie in de wijk is, zodat het werk daarna soepel en veilig verloopt.",
+    stappen: ["Wijk lopen met een vaste lijst", "Situatie per adres vastgelegd", "Klaar voor de uitvoering"], tags: "#voorschouw #inspectie #voorbereiding" },
+];
 
 // ── Cijfers ──────────────────────────────────────────────────────────────────
 
@@ -94,6 +117,9 @@ export type PostInhoud = {
   voortgangLabel?: string;
   punten?: string[];  // vacature
   oproep?: string;    // vacature / afsluiter
+  stappen?: string[]; // werkzaamheid: "zo gaat het"
+  icoon?: HTMLImageElement;
+  teller?: string;    // carrousel, bv. "2/7"
 };
 
 const F = (gewicht: number, px: number) => `${gewicht} ${px}px Inter, "Segoe UI", system-ui, -apple-system, sans-serif`;
@@ -113,7 +139,8 @@ function regels(g: CanvasRenderingContext2D, tekst: string, breedte: number): st
 // Tekst met afbreken; geeft de y onder het blok terug. Krimpt de letter tot het in maxRegels past.
 function blok(g: CanvasRenderingContext2D, tekst: string, x: number, y: number, breedte: number, gewicht: number, px: number, kleur: string, lh = 1.12, maxRegels = 99): number {
   let grootte = px, lijst: string[];
-  do { g.font = F(gewicht, grootte); lijst = regels(g, tekst, breedte); grootte -= 4; } while (lijst.length > maxRegels && grootte > 24);
+  // Kleiner tot het in maxRegels past én geen enkel woord breder is dan het vak (lange woorden als "Voorschouwen").
+  do { g.font = F(gewicht, grootte); lijst = regels(g, tekst, breedte); grootte -= 4; } while ((lijst.length > maxRegels || lijst.some((r) => g.measureText(r).width > breedte)) && grootte > 24);
   grootte += 4;
   g.fillStyle = kleur; g.textBaseline = "alphabetic";
   lijst.forEach((r, i) => g.fillText(r, x, y + grootte + i * grootte * lh));
@@ -163,7 +190,8 @@ export function tekenPost(doek: HTMLCanvasElement, inhoud: PostInhoud, formaat: 
     const wm = donker ? beelden.woordmerkLicht : beelden.woordmerkDonker;
     if (wm?.complete && wm.naturalWidth) { const bw = 380, bh = bw * (wm.naturalHeight / wm.naturalWidth); g.drawImage(wm, M, kopY, bw, bh); }
     else { g.font = F(900, 44); g.fillStyle = tekst; g.fillText("WIRE SOLUTIONS", M, kopY + 44); }
-    g.fillStyle = MERK.oranje; rr(g, W - M - 120, kopY + 30, 120, 8, 4); g.fill();
+    if (inhoud.teller) { g.font = F(800, 30); g.fillStyle = tekst; g.textAlign = "right"; g.fillText(inhoud.teller, W - M, kopY + 42); g.textAlign = "left"; }
+    else { g.fillStyle = MERK.oranje; rr(g, W - M - 120, kopY + 30, 120, 8, 4); g.fill(); }
   };
 
   // De inhoud vanaf y; geeft de onderkant terug.
@@ -171,11 +199,37 @@ export function tekenPost(doek: HTMLCanvasElement, inhoud: PostInhoud, formaat: 
     g.font = F(800, 30); g.fillStyle = MERK.oranje;
     g.fillText(inhoud.kicker.toUpperCase().split("").join(" "), M, y + 30);
     y += 58;
-    y = blok(g, inhoud.titel, M, y, W - 2 * M, 900, vierkant ? 80 : story ? 112 : 100, tekst, 1.04, 3) + 18;
-    if (inhoud.tekst) y = blok(g, inhoud.tekst, M, y, W - 2 * M, 500, vierkant ? 32 : story ? 40 : 36, zacht, 1.35, vierkant ? 2 : 4) + 10;
+    // Werkzaamheid: icoon-tegel rechts naast titel en tekst
+    const metIcoon = inhoud.sjabloon === "werk" || inhoud.sjabloon === "cover";
+    const t = vierkant ? 170 : story ? 300 : 220;
+    const tegelOnder = y + t;
+    if (metIcoon) {
+      const tx = W - M - t;
+      const gl = g.createRadialGradient(tx + t / 2, y + t / 2, 10, tx + t / 2, y + t / 2, t);
+      gl.addColorStop(0, donker ? "rgba(224,138,51,.28)" : "rgba(224,138,51,.22)"); gl.addColorStop(1, "rgba(224,138,51,0)");
+      g.fillStyle = gl; g.fillRect(tx - t / 2, y - t / 2, t * 2, t * 2);
+      g.fillStyle = kaart; rr(g, tx, y, t, t, 40); g.fill(); g.strokeStyle = MERK.oranje; g.lineWidth = 3; g.stroke();
+      if (inhoud.icoon?.complete && inhoud.icoon.naturalWidth) g.drawImage(inhoud.icoon, tx + t * 0.2, y + t * 0.2, t * 0.6, t * 0.6);
+    }
+    const tb = W - 2 * M - (metIcoon ? t + 40 : 0);
+    y = blok(g, inhoud.titel, M, y, tb, 900, vierkant ? 76 : story ? 104 : 92, tekst, 1.04, 3) + 18;
+    if (inhoud.tekst) y = blok(g, inhoud.tekst, M, y, metIcoon && y < tegelOnder ? tb : W - 2 * M, 500, vierkant ? 30 : story ? 44 : 34, zacht, 1.35, vierkant ? 3 : 5) + 10;
+    if (metIcoon) y = Math.max(y, tegelOnder + 10);
     y += vierkant ? 26 : story ? 60 : 46;
 
-    if (inhoud.sjabloon === "project" && inhoud.voortgang !== undefined) {
+    if (metIcoon) {
+      if (inhoud.stappen?.length) {
+        g.font = F(800, 24); g.fillStyle = MERK.oranje; g.fillText(inhoud.sjabloon === "cover" ? "D I T   D O E N   W I J" : "Z O   G A A T   H E T", M, y + 24);
+        y += vierkant ? 46 : 58;
+        inhoud.stappen.forEach((st, i) => {
+          const px = vierkant ? 32 : story ? 46 : 36, bol = vierkant ? 44 : story ? 66 : 52;
+          g.fillStyle = MERK.oranje; g.beginPath(); g.arc(M + bol / 2, y + bol / 2, bol / 2, 0, Math.PI * 2); g.fill();
+          g.fillStyle = MERK.diep; g.font = F(900, bol * 0.48); g.textAlign = "center"; g.fillText(String(i + 1), M + bol / 2, y + bol * 0.67); g.textAlign = "left";
+          const eind = blok(g, st, M + bol + 24, y + (bol - px) / 2 - px * 0.12, W - 2 * M - bol - 24, 600, px, tekst, 1.2, 2);
+          y = Math.max(y + bol, eind) + (vierkant ? 14 : story ? 34 : 20);
+        });
+      }
+    } else if (inhoud.sjabloon === "project" && inhoud.voortgang !== undefined) {
       const R = vierkant ? 150 : story ? 230 : 190, cx = M + R + 18, cy = y + R + 18;
       g.lineWidth = 34; g.lineCap = "round";
       g.strokeStyle = rand; g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.stroke();
@@ -259,18 +313,24 @@ export function tekenPost(doek: HTMLCanvasElement, inhoud: PostInhoud, formaat: 
 }
 
 // ── Caption ──────────────────────────────────────────────────────────────────
-export function caption(inhoud: PostInhoud): string {
+export function caption(inhoud: PostInhoud, extraTags = ""): string {
   const tags: Record<Sjabloon, string> = {
+    werk: "#wiresolutions #watwijdoen #energietransitie #netbeheer #inhetveld #detachering",
+    cover: "#wiresolutions #watwijdoen #energietransitie #netbeheer #inhetveld #detachering #werkenbij",
     week: "#wiresolutions #inhetveld #energietransitie #netbeheer #teamwork #detachering",
     project: "#wiresolutions #energietransitie #netbeheer #infra #projecten #detachering",
     mijlpaal: "#wiresolutions #mijlpaal #energietransitie #trots #teamwork",
     vacature: "#vacature #werkenbij #wiresolutions #afspraakmaker #bezorger #bijbaan #energietransitie",
   };
   const plaatsTags = inhoud.chips.slice(0, 4).map((c) => "#" + c.toLowerCase().replace(/[^a-z0-9]/g, "")).join(" ");
-  const regelsCijfers = inhoud.sjabloon === "vacature" ? (inhoud.punten ?? []).map((p) => `✔️ ${p}`) : inhoud.cijfers.map((c) => `▪️ ${c.waarde} ${c.label}`);
+  const regelsCijfers = inhoud.sjabloon === "vacature" ? (inhoud.punten ?? []).map((p) => `✔️ ${p}`)
+    : inhoud.stappen?.length ? inhoud.stappen.map((p, i) => `${i + 1}️⃣ ${p}`)
+    : inhoud.cijfers.map((c) => `▪️ ${c.waarde} ${c.label}`);
   return [
     inhoud.titel, "", inhoud.tekst, "", ...regelsCijfers, "",
-    inhoud.sjabloon === "vacature" ? "Interesse? Stuur ons een DM of reageer hieronder 👇" : "Elke dag in het veld voor een betrouwbaar netwerk. 🔧⚡",
-    "", `${tags[inhoud.sjabloon]} ${plaatsTags}`.trim(),
+    inhoud.sjabloon === "vacature" ? "Interesse? Stuur ons een DM of reageer hieronder 👇"
+      : inhoud.sjabloon === "werk" || inhoud.sjabloon === "cover" ? "Zin om mee te bouwen aan de energietransitie? Stuur ons een DM 👇"
+      : "Elke dag in het veld voor een betrouwbaar netwerk. 🔧⚡",
+    "", `${tags[inhoud.sjabloon]} ${extraTags} ${plaatsTags}`.replace(/\s+/g, " ").trim(),
   ].filter((r, i, a) => !(r === "" && a[i - 1] === "")).join("\n").trim();
 }
