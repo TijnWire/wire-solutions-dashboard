@@ -353,6 +353,20 @@ export type Factuur = {
   btwPercentage: number;
   status: FactuurStatus;
   notitie: string;
+  pv?: PvStaat; // PV-staat: goedkeuring door de projectleider (Stedin) vóórdat de factuur naar de administratie gaat
+};
+
+// PV-staat bij een factuur (05-12-2026). De factuur gaat eerst naar de projectleider; die laat hem binnen
+// Stedin goedkeuren en stuurt een goedkeuringscode terug. Pas met die code kan de factuur naar de
+// financiële administratie. Elke 2 weken zonder code: herinnering aan de projectleider.
+export type PvStaat = {
+  projectleider: string;      // naam
+  email: string;              // e-mailadres van de projectleider
+  verstuurdOp: string;        // ISO-datum waarop de PV-staat naar de projectleider ging
+  herinneringen?: string[];   // ISO-datums van verstuurde herinneringen
+  code?: string;              // goedkeuringscode van Stedin
+  goedgekeurdOp?: string;     // ISO-datum waarop de code binnenkwam
+  naarAdministratieOp?: string; // ISO-datum waarop de factuur (met code) naar de financiële administratie ging
 };
 
 // Vaste opdrachtgever-gegevens — per factuur te kiezen zodat de klantvelden automatisch invullen.

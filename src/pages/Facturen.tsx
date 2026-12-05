@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Plus, ArrowLeft, Download, Pencil, Trash2, Receipt, X, Users, Search, Mail, Clock, ArrowDownToLine, SlidersHorizontal, Save, Eye, Undo2, CheckCircle2, Hash } from "lucide-react";
+import { Plus, ArrowLeft, Download, Pencil, Trash2, Receipt, X, Users, Search, Mail, Clock, ArrowDownToLine, SlidersHorizontal, Save, Eye, Undo2, CheckCircle2, Hash, ClipboardCheck } from "lucide-react";
 import { useApp } from "../store/AppContext";
 import { useNav } from "../store/NavContext";
 import { DatumKiezer } from "../components/DatumKiezer";
@@ -10,6 +10,8 @@ import { weekStartISO, weekLabel, isISODatum } from "../lib/week";
 import { PeriodeNavigator, periodeRange, type Periode } from "../components/PeriodeNavigator";
 import { STANDAARD_OPDRACHTGEVERS } from "../lib/opdrachtgeversData";
 import { bodemTeFactureren, normPlaats as normPlaatsNaam, type BodemFactuurGroep } from "../lib/schouw";
+import { PvOverzicht, PvStartModal, PvLabel } from "../components/PvStaten";
+import { pvFase, herinneringNodig } from "../lib/pvStaten";
 import type { Factuur, FactuurRegel, FactuurStatus, Project, Opdrachtgever, Buurtaanpak, Brievenronde, Bedrijf, FactuurPreset, SchouwMap } from "../lib/types";
 
 // Concept = blauw, Goedgekeurd = groen, Verstuurd = oranje/geel, Betaald = groen — status in één oogopslag.
@@ -673,7 +675,10 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
     }));
   })();
   const inkomendAantal = teFactureren.length + teFacturerenBuurt.length + teFacturerenMappen.length + teFacturerenBodem.length;
-  const [tab, setTab] = useState<"facturen" | "inkomend">("facturen");
+  const [tab, setTab] = useState<"facturen" | "inkomend" | "pv">("facturen");
+  const [pvStart, setPvStart] = useState<Factuur | null>(null);
+  const pvOpen = facturen.filter((f) => pvFase(f) === "wacht").length;
+  const pvHerinner = facturen.filter((f) => herinneringNodig(f)).length;
   const [bron, setBron] = useState<null | (() => void)>(null); // markeert de bron als gefactureerd zodra de factuur is opgeslagen
   const [modus, setModus] = useState<"lijst" | "formulier" | "opdrachtgevers" | "uren" | "tarieven" | "nummering">("lijst");
   const [bewerk, setBewerk] = useState<Factuur | undefined>(undefined);
@@ -870,6 +875,10 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
           <ArrowDownToLine className="h-4 w-4" /> Te factureren
           {inkomendAantal > 0 && <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold text-white">{inkomendAantal}</span>}
         </button>
+        <button type="button" onClick={() => setTab("pv")} className={`-mb-px inline-flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-semibold ${tab === "pv" ? "border-brand-600 text-brand-700" : "border-transparent text-ink-500 hover:text-ink-800"}`}>
+          <ClipboardCheck className="h-4 w-4" /> PV-staten
+          {pvOpen > 0 && <span className={`inline-flex min-w-[18px] items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold text-white ${pvHerinner > 0 ? "bg-red-500" : "bg-amber-500"}`}>{pvOpen}</span>}
+        </button>
       </div>
 
       {tab === "inkomend" && inkomendAantal === 0 && (
@@ -959,6 +968,8 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
         </Card>
       )}
 
+      {tab === "pv" && <PvOverzicht facturen={facturen} bedrijf={bedrijf} updateFactuur={updateFactuur} onStart={setPvStart} />}
+
       {tab === "facturen" && (facturen.length === 0 ? (
         <Card className="p-10 text-center">
           <Receipt className="mx-auto h-10 w-10 text-ink-300" />
@@ -1008,6 +1019,7 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
                             <div className="flex items-center gap-2">
                               <span className="font-semibold text-ink-900">{f.nummer}</span>
                               <Badge tone={statusTone[f.status]}>{f.status}</Badge>
+                              <PvLabel f={f} />
                             </div>
                             <div className="truncate text-xs text-ink-500">
                               {f.klantNaam}{f.tav ? ` · t.a.v. ${f.tav}` : ""} · {new Date(f.datum + "T00:00:00").toLocaleDateString("nl-NL")}
@@ -1027,6 +1039,11 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
                                 <Undo2 className="h-3.5 w-3.5" /> Naar concept
                               </button>
                             ) : null}
+                            {!f.pv && f.status !== "Concept" && f.status !== "Betaald" && (
+                              <button type="button" onClick={() => setPvStart(f)} className="inline-flex items-center gap-1.5 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-100 sm:py-1.5" title="PV-staat naar de projectleider sturen ter goedkeuring">
+                                <ClipboardCheck className="h-3.5 w-3.5" /> PV-staat
+                              </button>
+                            )}
                             <button type="button" onClick={() => void downloadFactuurPdf(f, bedrijf)} className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 px-3 py-2 text-xs font-medium text-ink-700 hover:bg-ink-50 sm:py-1.5">
                               <Download className="h-3.5 w-3.5" /> PDF
                             </button>
@@ -1050,6 +1067,8 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
           )}
         </div>
       ))}
+
+      {pvStart && <PvStartModal f={pvStart} facturen={facturen} bedrijf={bedrijf} onSluit={() => setPvStart(null)} onOpslaan={(pv) => updateFactuur(pvStart.id, { pv, status: pvStart.status === "Goedgekeurd" ? "Verstuurd" : pvStart.status })} />}
 
       <Bevestig
         open={!!verwijder}

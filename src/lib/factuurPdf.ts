@@ -90,6 +90,11 @@ async function maakFactuurPdfBytes(f: Factuur): Promise<Uint8Array> {
     tekst(f.pdNummer, xL, yTop, { bold: true });
     yTop = 384.5;
   }
+  // Goedkeuringscode van de PV-staat (Stedin) — nodig voor de financiële administratie.
+  if (f.pv?.code) {
+    tekst(`Goedkeuringscode: ${f.pv.code}`, xL, yTop, { bold: true });
+    yTop += 26.6;
+  }
 
   // ── Regels: omschrijving · aantal · tarief · bedrag ──
   const wrap = (s: string, maxW: number): string[] => {

@@ -2,6 +2,8 @@ import type { Bedrijf, Instellingen, Verlof, Taak, Brievenronde, Afspraak, Voors
 import { supabaseAan } from "./supabase";
 import { bodemTeFactureren } from "./schouw";
 import { isToegewezen } from "./toewijzing";
+import type { Factuur } from "./types";
+import { herinneringNodig, dagenTussen, vandaagISO, vervaldatum, pvFase } from "./pvStaten";
 
 const isISODatum = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d);
 const dezeISO = (offset = 0) => { const t = new Date(); t.setDate(t.getDate() + offset); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
@@ -46,6 +48,7 @@ type MeldingData = {
   instellingen: Instellingen;
   verlof: Verlof[];
   schouwMappen?: SchouwMap[];
+  facturen?: Factuur[];
 };
 
 // Persoonlijke meldingen per gebruiker — wat moet deze persoon oppakken?
@@ -144,6 +147,17 @@ export function meldingenVoor(user: User, data: MeldingData): Melding[] {
       const namen = g.mappen.map((b) => b.naam).join(", ");
       m.push({ id: "bodem-fact-" + g.sleutel + "-" + g.mappen.length, ernst: "info", titel: `Bodemonderzoek afgerond: ${g.pd ? `${g.pd} · ` : ""}${namen}`, tekst: `Klaar om te factureren${g.pd ? ` op ${g.pd}` : ""}${g.mappen.length > 1 ? " (samen op één factuur)" : ""} — maak de factuur bij Facturen.`, navKey: "facturen" });
     }
+  }
+
+  // PV-staten: elke 14 dagen zonder goedkeuringscode → herinnering naar de projectleider sturen.
+  if (user.boekhouder || isLeiding) {
+    const vandaag = vandaagISO();
+    for (const f of (data.facturen ?? []).filter((f) => herinneringNodig(f, vandaag))) {
+      const dgn = dagenTussen(f.pv!.verstuurdOp, vandaag);
+      m.push({ id: `pv-herinner-${f.id}-${(f.pv!.herinneringen ?? []).length}`, ernst: "waarschuwing", titel: `PV-staat ${dgn} dagen open: ${[f.pdNummer, f.nummer].filter(Boolean).join(" · ")}`, tekst: `Nog geen goedkeuringscode van ${f.pv!.projectleider || "de projectleider"} — stuur een herinnering bij Facturen → PV-staten.`, navKey: "facturen" });
+    }
+    const teLaat = (data.facturen ?? []).filter((f) => pvFase(f) === "administratie" && vervaldatum(f) < vandaag);
+    if (teLaat.length) m.push({ id: `pv-vervallen-${teLaat.length}`, ernst: "waarschuwing", titel: `${teLaat.length} ${teLaat.length === 1 ? "factuur" : "facturen"} over de betaaltermijn`, tekst: "Ingediend bij de financiële administratie maar nog niet betaald.", navKey: "facturen" });
   }
 
   // Afgeronde brievenrondes die klaarstaan voor de boekhouding (facturatie)
