@@ -50,7 +50,7 @@ const CHIP_KLEUR: Record<string, string> = {
   Klant: "bg-emerald-50 text-emerald-700",
   Factuur: "bg-rose-50 text-rose-600",
   Medewerker: "bg-ink-100 text-ink-600",
-  Kennisbank: "bg-teal-50 text-teal-700",
+  "Veelgestelde vragen": "bg-teal-50 text-teal-700",
 };
 
 const resultaatLabel = (n: number, q: string) =>

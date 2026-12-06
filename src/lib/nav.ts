@@ -76,7 +76,7 @@ export const NAV: NavItem[] = [
   { key: "afspraken", label: "Afspraken", icon: CalendarCheck, group: "Operatie", roles: LEIDING, verborgen: true },
   // Documenten staat nu als tabblad in Klanten & Documenten; de losse pagina blijft bereikbaar.
   { key: "documenten", label: "Documenten", icon: FileText, group: "Operatie", roles: LEIDING, verborgen: true },
-  { key: "kennisbank", label: "Kennisbank", icon: BookOpen, group: "Operatie", roles: ALLE },
+  { key: "kennisbank", label: "Veelgestelde vragen", icon: BookOpen, group: "Operatie", roles: ALLE },
   { key: "klanten", label: "Klanten & Documenten", icon: Database, group: "Operatie", roles: LEIDING },
 
   { key: "projectbeheer", label: "Projectbeheer", icon: Briefcase, group: "Boekhouding", roles: LEIDING },

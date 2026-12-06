@@ -78,7 +78,7 @@ export function Kennisbank() {
         <div className="flex items-center gap-2">
           <div className="rounded-xl bg-brand-50 p-2 text-brand-600"><BookOpen className="h-5 w-5" /></div>
           <div>
-            <h2 className="text-xl font-bold text-ink-900">Kennisbank</h2>
+            <h2 className="text-xl font-bold text-ink-900">Veelgestelde vragen</h2>
             <p className="text-sm text-ink-500">Antwoorden op standaardvragen en werkinstructies voor in het veld.</p>
           </div>
         </div>

@@ -242,7 +242,7 @@ export function zoekResultaten(query: string, data: ZoekData, user: User | null)
         id: "kb-" + a.id,
         titel: a.titel,
         sub: a.categorie,
-        categorie: "Kennisbank",
+        categorie: "Veelgestelde vragen",
         navKey: "kennisbank",
         projectId: null,
       })
