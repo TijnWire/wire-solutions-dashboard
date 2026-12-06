@@ -1142,7 +1142,6 @@ function MapDetail({ naam, rondes, isLeiding, onOpenRonde, onTerug }: { naam: st
               <span className="text-xs font-semibold text-ink-600">Tik-modus:</span>
               <button type="button" onClick={() => kiesTikModus(null)} className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${tikModus === null ? "bg-brand-600 text-white" : "border border-ink-200 bg-white text-ink-600 hover:bg-ink-50"}`}>Selecteren</button>
               <button type="button" onClick={() => kiesTikModus("Gegooid")} className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${tikModus === "Gegooid" ? "bg-green-600 text-white" : "border border-ink-200 bg-white text-green-700 hover:bg-green-50"}`}><span className={`h-2 w-2 rounded-full ${tikModus === "Gegooid" ? "bg-white" : "bg-green-500"}`} /> Afgooien</button>
-              <button type="button" onClick={() => kiesTikModus("Blanco")} className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${tikModus === "Blanco" ? "bg-sky-600 text-white" : "border border-ink-200 bg-white text-sky-700 hover:bg-sky-50"}`}><span className={`h-2 w-2 rounded-full ${tikModus === "Blanco" ? "bg-white" : "bg-sky-500"}`} /> Blanco</button>
               {tikModus && <button type="button" onClick={() => kiesTikModus(null)} className="ml-auto rounded-lg px-2.5 py-1.5 text-xs font-semibold text-ink-500 hover:bg-ink-100 hover:text-ink-800">Klaar</button>}
             </div>
 
@@ -1150,7 +1149,7 @@ function MapDetail({ naam, rondes, isLeiding, onOpenRonde, onTerug }: { naam: st
                 rustige regel met uitleg, mét selectie oranje met het aantal erin. Dan zie je meteen
                 dat de knoppen ernaast op die selectie slaan en niet op de hele straat. */}
             {tikModus ? (
-              <p className="px-1 text-xs text-ink-500">Tik een adres aan om het op <b className="text-ink-700">{tikModusLabel}</b> te zetten (of tik een straatnaam voor de hele straat). Nog een keer tikken zet het terug op te doen.</p>
+              <p className="px-1 text-xs text-ink-500">Tik een adres aan om het op <b className="text-ink-700">{tikModusLabel}</b> te zetten, of tik <b className="text-ink-700">Hele straat</b> om alle adressen van die straat in één keer te zetten. Nog een keer tikken zet het terug op te doen.</p>
             ) : (
               <div className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border px-3 py-2.5 transition-colors ${
                 sel.size > 0 ? "border-brand-200 bg-brand-50" : "border-ink-200 bg-white"}`}>
@@ -1167,7 +1166,6 @@ function MapDetail({ naam, rondes, isLeiding, onOpenRonde, onTerug }: { naam: st
                     </span>
                     <div className="ml-auto flex flex-wrap items-center gap-2">
                       <button type="button" onClick={() => markeer("Gegooid")} className="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-green-700"><Check className="h-3.5 w-3.5" /> Afgegooid ({sel.size})</button>
-                      <button type="button" onClick={() => markeer("Blanco")} className="rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-sky-700" title="Bezorgd, maar een blanco papiertje gegeven">Blanco ({sel.size})</button>
                       <button type="button" onClick={() => markeer("Te doen")} className="rounded-lg border border-ink-200 bg-white px-3 py-1.5 text-xs font-semibold text-ink-600 hover:bg-ink-50">Terug naar te doen</button>
                       <button type="button" onClick={() => setSel(new Set())} className="rounded-lg px-2 py-1.5 text-xs font-medium text-ink-400 hover:text-ink-700">Wis</button>
                     </div>
@@ -1192,6 +1190,18 @@ function MapDetail({ naam, rondes, isLeiding, onOpenRonde, onTerug }: { naam: st
                         : straatVol ? <CheckSquare className="h-4 w-4 shrink-0 text-brand-600" /> : <Square className="h-4 w-4 shrink-0 text-ink-300" />}
                       <span className="truncate">{r.straat} <span className="font-normal text-ink-400">· {r.plaats} · {straatIds.length}</span></span>
                     </button>
+                    {(() => {
+                      const echte = r.adressen.filter((a) => !a.ontbreekt);
+                      const aan = tikModus ? echte.length > 0 && echte.every((a) => a.status === tikModus) : straatVol;
+                      return (
+                        <button type="button" onClick={() => tikStraat(r)} disabled={echte.length === 0}
+                          className={`ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold transition-colors disabled:opacity-40 ${
+                            aan ? (tikModus ? "bg-green-600 text-white" : "bg-brand-600 text-white") : (tikModus ? "border border-green-200 bg-green-50 text-green-700 hover:bg-green-100" : "border border-ink-200 bg-white text-ink-700 hover:bg-ink-50")}`}
+                          title={tikModus ? (aan ? "Hele straat terug naar te doen" : "Hele straat op afgegooid") : (aan ? "Selectie van deze straat opheffen" : "Hele straat selecteren")}>
+                          {aan ? <CheckSquare className="h-3.5 w-3.5" /> : <Square className="h-3.5 w-3.5" />} Hele straat
+                        </button>
+                      );
+                    })()}
                     <button type="button" onClick={() => onOpenRonde(r.id)} title="Open ronde" className="shrink-0 rounded p-1 text-ink-300 hover:bg-ink-100 hover:text-ink-600"><ChevronRight className="h-4 w-4" /></button>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -1220,7 +1230,6 @@ function MapDetail({ naam, rondes, isLeiding, onOpenRonde, onTerug }: { naam: st
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink-500">
               <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded bg-ink-200" /> Te doen</span>
               <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded bg-green-500" /> Afgegooid</span>
-              <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded bg-sky-500" /> Blanco</span>
               <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded bg-amber-300" /> Geen nummer</span>
             </div>
             <button type="button" onClick={openToevoegen} className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 bg-white px-3 py-1.5 text-xs font-semibold text-ink-700 hover:bg-ink-50"><Plus className="h-3.5 w-3.5" /> Adres toevoegen</button>

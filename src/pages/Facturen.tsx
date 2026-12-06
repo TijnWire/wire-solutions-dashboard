@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Plus, ArrowLeft, Download, Pencil, Trash2, Receipt, X, Users, Search, Mail, Clock, ArrowDownToLine, SlidersHorizontal, Save, Eye, Undo2, CheckCircle2, Hash, ClipboardCheck } from "lucide-react";
+import { Plus, ArrowLeft, Download, Pencil, Trash2, Receipt, X, Users, Search, Mail, ArrowDownToLine, SlidersHorizontal, Save, Eye, Undo2, CheckCircle2, Hash, ClipboardCheck } from "lucide-react";
 import { useApp } from "../store/AppContext";
 import { useNav } from "../store/NavContext";
 import { DatumKiezer } from "../components/DatumKiezer";
@@ -850,9 +850,6 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => setModus("opdrachtgevers")} className="inline-flex items-center gap-2 rounded-xl border border-ink-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 hover:bg-ink-50">
             <Users className="h-4 w-4 text-ink-500" /> Opdrachtgevers
-          </button>
-          <button type="button" onClick={() => setModus("uren")} className="inline-flex items-center gap-2 rounded-xl border border-ink-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 hover:bg-ink-50">
-            <Clock className="h-4 w-4 text-ink-500" /> Factuur op uren
           </button>
           <button type="button" onClick={() => setModus("tarieven")} className="inline-flex items-center gap-2 rounded-xl border border-ink-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 hover:bg-ink-50">
             <SlidersHorizontal className="h-4 w-4 text-ink-500" /> Tarieven
