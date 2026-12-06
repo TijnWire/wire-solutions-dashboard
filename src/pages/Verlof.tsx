@@ -80,7 +80,7 @@ export function Verlof() {
 
       {/* Aanvragen */}
       <Card className="space-y-3 p-4">
-        <h3 className="flex items-center gap-2 text-sm font-bold text-ink-900"><Plane className="h-4 w-4 text-brand-600" /> Verlof aanvragen</h3>
+        <h3 className="flex items-center gap-2 text-sm font-bold text-ink-900"><Plane className="h-4 w-4 text-brand-600" /> {vType === "Ziek" ? "Ziekmelding invullen" : "Verlof aanvragen"}</h3>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label className={labelCls}>Medewerker</label>
@@ -101,8 +101,8 @@ export function Verlof() {
           <div><label className={labelCls}>Tot en met</label><DatumKiezer value={vTot} onChange={setVTot} /></div>
         </div>
         <div><label className={labelCls}>Notitie (optioneel)</label><input value={vNotitie} onChange={(e) => setVNotitie(e.target.value)} placeholder="Bijv. reden of bijzonderheid" className={veld} /></div>
-        <button type="button" onClick={opslaanVerlof} className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700"><Plus className="h-4 w-4" /> Aanvragen</button>
-        <p className="text-xs text-ink-400">Je aanvraag komt binnen bij Tijn en Roxanne. Je ziet hieronder of hij is goedgekeurd.</p>
+        <button type="button" onClick={opslaanVerlof} className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700"><Plus className="h-4 w-4" /> {vType === "Ziek" ? "Invullen" : "Aanvragen"}</button>
+        <p className="text-xs text-ink-400">{vType === "Ziek" ? "Je ziekmelding komt binnen bij Tijn en Roxanne." : "Je aanvraag komt binnen bij Tijn en Roxanne. Je ziet hieronder of hij is goedgekeurd."}</p>
       </Card>
 
       {fout && <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{fout}</div>}

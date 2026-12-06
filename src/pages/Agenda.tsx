@@ -187,7 +187,7 @@ export function Agenda() {
       type: vType,
       van: vVan <= vTot ? vVan : vTot,
       tot: vTot >= vVan ? vTot : vVan,
-      status: isLeiding ? "Goedgekeurd" : "Aangevraagd",
+      status: "Aangevraagd", // altijd een aanvraag/melding → komt binnen bij Tijn en Roxanne
       notitie: vNotitie.trim(),
     });
     setFormOpen(false);
@@ -236,7 +236,10 @@ export function Agenda() {
           <p className="text-sm text-ink-500">Verlof, meetings, mededelingen, verjaardagen en feestdagen.</p>
         </div>
         <div className="flex items-center gap-2">
-          <button type="button" onClick={() => { setFormOpen(true); setVMedewerker(currentUser.id); }} className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-700">
+          <button type="button" onClick={() => { setFormOpen(true); setVMedewerker(currentUser.id); setVType("Ziek"); }} className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-bold text-red-700 hover:bg-red-100">
+            Ziek melden
+          </button>
+          <button type="button" onClick={() => { setFormOpen(true); setVMedewerker(currentUser.id); if (vType === "Ziek") setVType("Vakantie"); }} className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-700">
             Verlof aanvragen
           </button>
         </div>
@@ -246,7 +249,7 @@ export function Agenda() {
       {formOpen && (
         <Card id="verlof-form" className={`space-y-3 p-4 transition-all duration-500 ${netGeopend ? "ring-4 ring-brand-400" : "ring-2 ring-brand-200"}`}>
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-ink-900">Verlof aanvragen</h3>
+            <h3 className="text-sm font-bold text-ink-900">{vType === "Ziek" ? "Ziekmelding invullen" : "Verlof aanvragen"}</h3>
             <button type="button" onClick={() => setFormOpen(false)} className="text-ink-400 hover:text-ink-600" title="Sluiten"><X className="h-5 w-5" /></button>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -262,7 +265,8 @@ export function Agenda() {
             <div><label className={labelCls}>Tot en met</label><DatumKiezer value={vTot} onChange={setVTot} /></div>
           </div>
           <div><label className={labelCls}>Notitie (optioneel)</label><input value={vNotitie} onChange={(e) => setVNotitie(e.target.value)} placeholder="Bijv. reden of bijzonderheid" className={veld} /></div>
-          <button type="button" onClick={opslaanVerlof} className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700"><Plus className="h-4 w-4" /> {isLeiding ? "Inplannen" : "Aanvragen"}</button>
+          <button type="button" onClick={opslaanVerlof} className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700"><Plus className="h-4 w-4" /> {vType === "Ziek" ? "Invullen" : "Aanvragen"}</button>
+          <p className="text-xs text-ink-400">{vType === "Ziek" ? "Je ziekmelding komt binnen bij Tijn en Roxanne." : "Je aanvraag komt binnen bij Tijn en Roxanne om goed te keuren."}</p>
         </Card>
       )}
 

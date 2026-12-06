@@ -114,7 +114,7 @@ export function meldingenVoor(user: User, data: MeldingData): Melding[] {
   if (magVerlofBeoordelen(user)) {
     for (const v of verlof.filter((v) => v.status === "Aangevraagd")) {
       const naam = users.find((u) => u.id === v.medewerkerId)?.naam ?? "Medewerker";
-      m.push({ id: "verlof-aanvraag-" + v.id, ernst: "waarschuwing", titel: `Verlofaanvraag: ${naam}`, tekst: `${v.type} ${v.van === v.tot ? v.van.split("-").reverse().join("-") : `${v.van.split("-").reverse().join("-")} t/m ${v.tot.split("-").reverse().join("-")}`} — keur goed of af bij Verlof.`, navKey: "verlof" });
+      m.push({ id: "verlof-aanvraag-" + v.id, ernst: "waarschuwing", titel: v.type === "Ziek" ? `Ziekmelding: ${naam}` : `Verlofaanvraag: ${naam}`, tekst: `${v.type} ${v.van === v.tot ? v.van.split("-").reverse().join("-") : `${v.van.split("-").reverse().join("-")} t/m ${v.tot.split("-").reverse().join("-")}`} — keur goed of af bij Verlof.`, navKey: "verlof" });
     }
   }
 
