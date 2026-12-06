@@ -21,6 +21,8 @@ import { supabaseAan } from "../lib/supabase";
 import type { Factuur } from "../lib/types";
 import { bodemAdressen, bodemCijfers, type BodemCijfers } from "../lib/bodemStand";
 import { normPlaats } from "../lib/schouw";
+import { Rapportage } from "./Rapportage";
+import { BarChart3, LayoutGrid } from "lucide-react";
 
 const euro = (n: number) =>
   n.toLocaleString("nl-NL", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
@@ -121,7 +123,7 @@ function OperatieKaart({ icon: Icon, label, waarde, sub, onClick }: { icon: Comp
   );
 }
 
-export function Overzicht() {
+function Operaties() {
   const { afspraken, rondes, voorschouwen, voorschouwMappen, facturen, taken, users, saneringen, tauwOpdrachten, verlof, projects, projectPosts, buurtaanpak, schouwafspraken, currentUser, instellingen, gasAdressen, gasProjecten } = useApp();
   // Saneerdossiers staan op de server; die halen we op voor het tellen van de lopende projecten.
   const [dossiers, setDossiers] = useState<DossierLicht[]>([]);
@@ -399,6 +401,28 @@ export function Overzicht() {
           ) : null}
         </div>
       </Card>
+    </div>
+  );
+}
+
+// Dashboard: twee tabbladen — de operaties van vandaag en de rapportage (BI) met trends en geldstromen.
+export function Overzicht() {
+  const [tab, setTab] = useState<"operaties" | "rapportage">(() => {
+    try { return localStorage.getItem("wire.dashboardTab") === "rapportage" ? "rapportage" : "operaties"; } catch { return "operaties"; }
+  });
+  const kies = (t: "operaties" | "rapportage") => { setTab(t); try { localStorage.setItem("wire.dashboardTab", t); } catch { /* */ } };
+  const knop = (t: "operaties" | "rapportage", label: string, Icon: typeof BarChart3) => (
+    <button type="button" onClick={() => kies(t)} className={`-mb-px inline-flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-semibold ${tab === t ? "border-brand-600 text-brand-700" : "border-transparent text-ink-500 hover:text-ink-800"}`}>
+      <Icon className="h-4 w-4" /> {label}
+    </button>
+  );
+  return (
+    <div className="space-y-5">
+      <div className="flex gap-2 border-b border-ink-200">
+        {knop("operaties", "Operaties", LayoutGrid)}
+        {knop("rapportage", "Rapportage", BarChart3)}
+      </div>
+      {tab === "operaties" ? <Operaties /> : <Rapportage />}
     </div>
   );
 }
