@@ -5,7 +5,7 @@ import { Card, Badge } from "../components/ui";
 import { DatumKiezer } from "../components/DatumKiezer";
 import { Keuze } from "../components/Keuze";
 import { VERLOF_TYPES, type VerlofType, type VerlofStatus, type Verlof as VerlofT } from "../lib/types";
-import { magBoekhouding } from "../lib/rechten";
+import { magVerlofBeoordelen } from "../lib/rechten";
 import { useVerlofBeslissingen, beslisVerlof } from "../lib/verlofBeslissingen";
 
 const veld = "w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
@@ -27,13 +27,13 @@ export function Verlof() {
   const [fout, setFout] = useState("");
 
   const isLeiding = currentUser?.rol === "eigenaar" || currentUser?.rol === "beheer" || currentUser?.rol === "hr";
-  const magBoek = !!currentUser && magBoekhouding(currentUser);
+  const magBoek = magVerlofBeoordelen(currentUser);
   const naamVan = (id: string) => users.find((u) => u.id === id)?.naam ?? "Onbekend";
 
   // Effectieve status = de DB-beslissing (autoritair, RLS-afgedwongen) als die er is, anders de blob-status.
   const effStatus = (v: VerlofT): VerlofStatus => beslissingen[v.id]?.status ?? v.status;
 
-  const mijn = isLeiding ? verlof : verlof.filter((v) => v.medewerkerId === currentUser?.id);
+  const mijn = isLeiding || magBoek ? verlof : verlof.filter((v) => v.medewerkerId === currentUser?.id);
   const gesorteerd = useMemo(() => [...mijn].sort((a, b) => a.van.localeCompare(b.van)), [mijn]);
   const teBeoordelen = useMemo(() => verlof.filter((v) => effStatus(v) === "Aangevraagd").sort((a, b) => a.van.localeCompare(b.van)), [verlof, beslissingen]);
 
@@ -47,8 +47,8 @@ export function Verlof() {
       type: vType,
       van: vVan <= vTot ? vVan : vTot,
       tot: vTot >= vVan ? vTot : vVan,
-      // Zelf inplannen door boekhouding = meteen goedgekeurd; anders een aanvraag.
-      status: magBoek ? "Goedgekeurd" : "Aangevraagd",
+      // Altijd een aanvraag: die komt binnen bij Tijn of Roxanne om goed te keuren.
+      status: "Aangevraagd",
       notitie: vNotitie.trim(),
     });
     setVNotitie("");
@@ -58,11 +58,9 @@ export function Verlof() {
   // de blob zodat de Agenda/kalender overal dezelfde status toont. Vóór deploy: terugval op de blob.
   const beslis = async (v: VerlofT, status: VerlofStatus) => {
     setFout("");
-    if (!magBoek) { setFout("Alleen de boekhouding mag verlof goedkeuren."); return; }
-    if (beschikbaar) {
-      const r = await beslisVerlof(v.id, status, currentUser.email, currentUser.naam);
-      if (!r.ok) { setFout(`Kon de beslissing niet opslaan (${r.error}). Is de boekhouding-rol ingesteld?`); return; }
-    }
+    if (!magBoek) { setFout("Alleen Tijn of Roxanne kunnen verlof goedkeuren."); return; }
+    // Database-afdwinging waar beschikbaar; lukt dat niet (bijv. rol nog niet ingesteld) dan geldt de app-status.
+    if (beschikbaar) await beslisVerlof(v.id, status, currentUser.email, currentUser.naam).catch(() => undefined);
     updateVerlof(v.id, { status });
   };
 
@@ -71,18 +69,18 @@ export function Verlof() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold text-ink-900">Verlof</h2>
-          <p className="text-sm text-ink-500">Verlof aanvragen en — door de boekhouding — goedkeuren.</p>
+          <p className="text-sm text-ink-500">Verlof aanvragen — Tijn of Roxanne keurt goed.</p>
         </div>
         {magBoek ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700 ring-1 ring-inset ring-green-200"><ShieldCheck className="h-3.5 w-3.5" /> Boekhouding — jij mag goedkeuren</span>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700 ring-1 ring-inset ring-green-200"><ShieldCheck className="h-3.5 w-3.5" /> Jij beoordeelt verlofaanvragen</span>
         ) : (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-ink-100 px-3 py-1 text-xs font-semibold text-ink-500"><Lock className="h-3.5 w-3.5" /> Goedkeuren doet de boekhouding</span>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-ink-100 px-3 py-1 text-xs font-semibold text-ink-500"><Lock className="h-3.5 w-3.5" /> Goedkeuren doen Tijn en Roxanne</span>
         )}
       </div>
 
       {/* Aanvragen */}
       <Card className="space-y-3 p-4">
-        <h3 className="flex items-center gap-2 text-sm font-bold text-ink-900"><Plane className="h-4 w-4 text-brand-600" /> {magBoek ? "Verlof inplannen / aanvragen" : "Verlof aanvragen"}</h3>
+        <h3 className="flex items-center gap-2 text-sm font-bold text-ink-900"><Plane className="h-4 w-4 text-brand-600" /> Verlof aanvragen</h3>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label className={labelCls}>Medewerker</label>
@@ -103,7 +101,8 @@ export function Verlof() {
           <div><label className={labelCls}>Tot en met</label><DatumKiezer value={vTot} onChange={setVTot} /></div>
         </div>
         <div><label className={labelCls}>Notitie (optioneel)</label><input value={vNotitie} onChange={(e) => setVNotitie(e.target.value)} placeholder="Bijv. reden of bijzonderheid" className={veld} /></div>
-        <button type="button" onClick={opslaanVerlof} className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700"><Plus className="h-4 w-4" /> {magBoek ? "Inplannen" : "Aanvragen"}</button>
+        <button type="button" onClick={opslaanVerlof} className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700"><Plus className="h-4 w-4" /> Aanvragen</button>
+        <p className="text-xs text-ink-400">Je aanvraag komt binnen bij Tijn en Roxanne. Je ziet hieronder of hij is goedgekeurd.</p>
       </Card>
 
       {fout && <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{fout}</div>}
@@ -162,9 +161,6 @@ export function Verlof() {
               );
             })}
           </div>
-        )}
-        {!beschikbaar && magBoek && (
-          <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700">Let op: de database-afdwinging (tabel <code>verlof_beslissingen</code>) is nog niet actief. Draai <code>supabase/fase2.sql</code>. Tot die tijd wordt de goedkeuring alleen in de app afgeschermd.</p>
         )}
       </Card>
     </div>

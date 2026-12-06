@@ -26,3 +26,9 @@ export function magBoekhouding(user: { rol: Role; beheerRechten?: string[] } | n
   }
   return false;
 }
+
+// Verlofaanvragen komen binnen bij Tijn (eigenaar) en Roxanne (boekhouding); zij keuren goed of af.
+export const VERLOF_BEOORDELAARS = ["u-tijn", "u-roxanne"];
+export function magVerlofBeoordelen(user: { id: string; boekhouder?: boolean } | null | undefined): boolean {
+  return !!user && (VERLOF_BEOORDELAARS.includes(user.id) || !!user.boekhouder);
+}

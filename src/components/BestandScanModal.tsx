@@ -273,6 +273,16 @@ export function BestandScanModal({ open, projectId, projectNaam, onSluit }: { op
         )}
 
         {fase === "review" && (
+          <div className="flex flex-wrap items-center gap-2 border-b border-ink-100 bg-ink-50/60 px-5 py-3">
+            <span className="text-xs font-semibold text-ink-600">PD-nummer</span>
+            <div className="flex items-stretch overflow-hidden rounded-lg border border-ink-200 bg-white focus-within:border-brand-400">
+              <span className="flex items-center bg-ink-50 px-2.5 font-mono text-sm font-bold text-ink-500">PD</span>
+              <input value={(pdNummer ?? "").replace(/^PD/i, "")} onChange={(e) => { const c = e.target.value.replace(/\D/g, "").slice(0, 12); setPdNummer(c ? "PD" + c : undefined); }} inputMode="numeric" placeholder="123456" className="w-28 px-2.5 py-1.5 font-mono text-sm outline-none" />
+            </div>
+            <span className={`text-xs ${pdNummer ? "font-semibold text-green-700" : "text-ink-400"}`}>{pdNummer ? "✓ Uit de brieven gehaald — wordt meteen bij de map ingevuld" : "Niet gevonden in de brieven — vul het hier in"}</span>
+          </div>
+        )}
+        {fase === "review" && (
           <ScanReview rijen={rijen} setRijen={setRijen} doel={doel} setDoel={setDoel} onBevestig={bevestig} onOpnieuw={reset} />
         )}
 

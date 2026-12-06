@@ -2,7 +2,7 @@ import type { Adres, Afspraak, Brievenronde, Klant } from "../types";
 import type { ImportDoel, ScanRij } from "./types";
 import { leesExcel } from "./excel";
 import { leesPdfViaClaude } from "./claude";
-import { leesPdfTekst } from "./pdfTekst";
+import { leesPdfTekst, zoekPdNummer } from "./pdfTekst";
 import { maakAdresId, markeerDuplicaten, normaliseerRij, valideer } from "./normaliseer";
 
 export type Bestandsoort = "excel" | "pdf" | "onbekend";
@@ -64,6 +64,7 @@ export async function verwerkBestand(
     }
   }
 
+  if (!pdNummer) pdNummer = zoekPdNummer("", file.name);
   const rijen = markeerDuplicaten(genormaliseerd, rondes, klanten);
   return { ok: true, rijen, herkend, onherkend, pdNummer };
 }

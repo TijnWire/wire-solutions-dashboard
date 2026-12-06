@@ -2,6 +2,7 @@ import type { Bedrijf, Instellingen, Verlof, Taak, Brievenronde, Afspraak, Voors
 import { supabaseAan } from "./supabase";
 import { bodemTeFactureren } from "./schouw";
 import { isToegewezen } from "./toewijzing";
+import { magVerlofBeoordelen } from "./rechten";
 import type { Factuur } from "./types";
 import { herinneringNodig, dagenTussen, vandaagISO, vervaldatum, pvFase } from "./pvStaten";
 
@@ -18,7 +19,7 @@ export type Melding = {
 };
 
 // Systeemmeldingen voor de leiding (incomplete gegevens, integraties, openstaande aanvragen).
-export function berekenMeldingen(bedrijf: Bedrijf, inst: Instellingen, verlof: Verlof[], projects: Project[]): Melding[] {
+export function berekenMeldingen(bedrijf: Bedrijf, inst: Instellingen, _verlof: Verlof[], projects: Project[]): Melding[] {
   const m: Melding[] = [];
   // Afgeronde projecten die nog naar de boekhouding gestuurd moeten worden.
   for (const p of projects.filter((p) => p.afgerondOp && !p.boekhouding)) {
@@ -27,8 +28,6 @@ export function berekenMeldingen(bedrijf: Bedrijf, inst: Instellingen, verlof: V
   if (!supabaseAan && !inst.supabaseUrl) m.push({ id: "db", ernst: "info", titel: "Geen centrale database", tekst: "Gegevens staan nu lokaal op elk apparaat. Koppel Supabase om alles te delen.", navKey: "instellingen" });
   if (!bedrijf.btw) m.push({ id: "btw", ernst: "waarschuwing", titel: "BTW-nummer ontbreekt", tekst: "Vul je BTW-nummer in bij Instellingen voor volledige facturen.", navKey: "instellingen" });
   if (!bedrijf.iban) m.push({ id: "iban", ernst: "waarschuwing", titel: "IBAN ontbreekt", tekst: "Vul je IBAN in zodat klanten weten waarheen te betalen.", navKey: "instellingen" });
-  const open = verlof.filter((v) => v.status === "Aangevraagd").length;
-  if (open > 0) m.push({ id: "verlof", ernst: "info", titel: `${open} verlofaanvraag${open > 1 ? "en" : ""} open`, tekst: "Beoordeel de openstaande verlofaanvragen in de Agenda.", navKey: "agenda" });
   return m;
 }
 
@@ -110,6 +109,14 @@ export function meldingenVoor(user: User, data: MeldingData): Melding[] {
     .filter((v) => !v.mapId || !afgehandeldeMappen.has(v.mapId));
   const zonderFoto = eigenOfAlleVs.filter((v) => v.status === "Ingediend" && (!v.fotos || v.fotos.length === 0)).length;
   if (zonderFoto > 0) m.push({ id: "vs-foto", ernst: "waarschuwing", titel: `${zonderFoto} voorschouw${zonderFoto === 1 ? "" : "en"} zonder foto`, tekst: "Foto's zijn verplicht — open Voorschouwen en vul de ontbrekende foto's aan.", navKey: "voorschouwen" });
+
+  // Nieuwe verlofaanvragen → bij Tijn en Roxanne
+  if (magVerlofBeoordelen(user)) {
+    for (const v of verlof.filter((v) => v.status === "Aangevraagd")) {
+      const naam = users.find((u) => u.id === v.medewerkerId)?.naam ?? "Medewerker";
+      m.push({ id: "verlof-aanvraag-" + v.id, ernst: "waarschuwing", titel: `Verlofaanvraag: ${naam}`, tekst: `${v.type} ${v.van === v.tot ? v.van.split("-").reverse().join("-") : `${v.van.split("-").reverse().join("-")} t/m ${v.tot.split("-").reverse().join("-")}`} — keur goed of af bij Verlof.`, navKey: "verlof" });
+    }
+  }
 
   // Eigen verlof afgewezen
   const afgewezen = verlof.filter((v) => v.medewerkerId === user.id && v.status === "Afgewezen");
