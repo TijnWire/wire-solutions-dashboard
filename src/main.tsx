@@ -1,3 +1,4 @@
+import { leesTekstgrootte, pasTekstgrootteToe } from "./lib/tekstgrootte";
 import "./lib/polyfills";
 import React from "react";
 import ReactDOM from "react-dom/client";
@@ -9,6 +10,7 @@ import "./index.css";
 // Cijfervelden bij focus/klik meteen volledig selecteren (hele dashboard).
 installSelectOnFocus();
 
+pasTekstgrootteToe(leesTekstgrootte()); // vóór de eerste render, zodat er niets verspringt
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <AppProvider>

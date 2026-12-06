@@ -1,3 +1,4 @@
+import { leesTekstgrootte, pasTekstgrootteToe } from "./lib/tekstgrootte";
 import { bodemTeFactureren } from "./lib/schouw";
 import { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import { X } from "lucide-react";
@@ -70,6 +71,7 @@ export default function App() {
   // niet, dan val je terug op "Mijn werk". Het onthouden zelf gebeurt in navigeer().
   useEffect(() => {
     if (!currentUser) return;
+    pasTekstgrootteToe(leesTekstgrootte(currentUser.id));
     let laatste = "";
     try { laatste = localStorage.getItem(LAATSTE_PAGINA) ?? ""; } catch { /* opslag niet beschikbaar */ }
     const item = NAV.find((n) => n.key === laatste);

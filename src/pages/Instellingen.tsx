@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Building2, Activity, CheckCircle2, Info, AlertTriangle, Database, Pencil, Save, Lock, Plug, RefreshCw, Upload, Eye, ChevronRight, RotateCcw } from "lucide-react";
+import { Building2, Activity, CheckCircle2, Info, AlertTriangle, Database, Pencil, Save, Lock, Plug, RefreshCw, Upload, Eye, ChevronRight, RotateCcw, Type, Check } from "lucide-react";
 import { useApp } from "../store/AppContext";
 import { Card } from "../components/ui";
 import { berekenMeldingen } from "../lib/meldingen";
@@ -7,9 +7,41 @@ import { APP_VERSIE } from "../lib/versie";
 import { logoSrc, logoNaarDataUrl } from "../lib/logo";
 import { ApiSleutels } from "./ApiSleutels";
 import { SyncBackup } from "./SyncBackup";
+import { TEKSTGROOTTES, leesTekstgrootte, zetTekstgrootte, type Tekstgrootte } from "../lib/tekstgrootte";
 
 const veld = "w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
 const labelCls = "mb-1 block text-xs font-semibold text-ink-600";
+
+// ── Weergave: tekstgrootte per gebruiker (voor wie minder goed ziet). ──
+function WeergaveTab({ userId }: { userId: string }) {
+  const [g, setG] = useState<Tekstgrootte>(() => leesTekstgrootte(userId));
+  const kies = (k: Tekstgrootte) => { setG(k); zetTekstgrootte(userId, k); };
+  return (
+    <Card className="space-y-4 p-5">
+      <div>
+        <h3 className="flex items-center gap-2 text-sm font-bold text-ink-900"><Type className="h-4 w-4 text-brand-600" /> Tekstgrootte</h3>
+        <p className="mt-1 text-sm text-ink-500">Maak alle tekst en knoppen groter, zodat alles beter leesbaar is. De keuze geldt voor jouw account op dit apparaat.</p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {TEKSTGROOTTES.map((t) => {
+          const aan = g === t.key;
+          return (
+            <button key={t.key} type="button" onClick={() => kies(t.key)} aria-pressed={aan}
+              className={`flex items-center gap-4 rounded-2xl border-2 p-4 text-left transition ${aan ? "border-brand-600 bg-brand-50" : "border-ink-200 bg-white hover:border-brand-300"}`}>
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-white font-bold text-ink-900 ring-1 ring-ink-200" style={{ fontSize: `${20 * t.schaal}px` }}>{t.voorbeeld}</span>
+              <span className="flex-1">
+                <span className="block font-bold text-ink-900">{t.label}</span>
+                <span className="block text-xs text-ink-500">{Math.round(t.schaal * 100)}%</span>
+              </span>
+              {aan && <Check className="h-5 w-5 text-brand-600" />}
+            </button>
+          );
+        })}
+      </div>
+      <p className="rounded-xl bg-ink-50 p-4 text-ink-700">Voorbeeld: zo ziet een zin eruit met de gekozen tekstgrootte.</p>
+    </Card>
+  );
+}
 
 // ── Logo-kaart: toont het huidige logo en laat de leiding het vervangen (of terugzetten). ──
 function LogoKaart({ isLeiding }: { isLeiding: boolean }) {
@@ -216,7 +248,7 @@ function SysteemTab() {
 
 export function Instellingen() {
   const { currentUser } = useApp();
-  const [tab, setTab] = useState<"bedrijf" | "api" | "sync" | "systeem">("bedrijf");
+  const [tab, setTab] = useState<"weergave" | "bedrijf" | "api" | "sync" | "systeem">("weergave");
   if (!currentUser) return null;
   const isLeiding = currentUser.rol === "eigenaar" || currentUser.rol === "beheer" || currentUser.rol === "hr";
 
@@ -224,6 +256,7 @@ export function Instellingen() {
   // wil je zelf kunnen nakijken, aan een deur, zonder eerst iemand te bellen. De rest blijft dicht —
   // daar staan bedrijfsgegevens en API-sleutels, en dat gaat hem niet aan.
   const tabs = ([
+    { key: "weergave", label: "Weergave", icon: Type, leiding: false },
     { key: "bedrijf", label: "Bedrijf & logo", icon: Building2, leiding: true },
     { key: "api", label: "API-sleutels", icon: Plug, leiding: true },
     { key: "sync", label: "Sync & back-up", icon: RefreshCw, leiding: false },
@@ -239,7 +272,7 @@ export function Instellingen() {
       <div>
         <h2 className="text-xl font-bold text-ink-900">Instellingen</h2>
         <p className="text-sm text-ink-500">
-          {isLeiding ? "Bedrijfsgegevens, API-sleutels, sync & back-up en de systeemstatus van de app." : "Of dit apparaat meeloopt met de rest van het team."}
+          {isLeiding ? "Weergave, bedrijfsgegevens, API-sleutels, sync & back-up en de systeemstatus van de app." : "Tekstgrootte en of dit apparaat meeloopt met de rest van het team."}
         </p>
       </div>
 
@@ -254,6 +287,7 @@ export function Instellingen() {
         })}
       </div>
 
+      {tabNu === "weergave" && <WeergaveTab userId={currentUser.id} />}
       {tabNu === "bedrijf" && <BedrijfTab isLeiding={isLeiding} />}
       {tabNu === "api" && <ApiSleutels />}
       {tabNu === "sync" && <SyncBackup />}
