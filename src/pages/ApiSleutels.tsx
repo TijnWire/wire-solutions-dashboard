@@ -47,7 +47,7 @@ export function ApiSleutels() {
   const integraties: Integratie[] = [
     { id: "idb", naam: "Lokale opslag (IndexedDB)", beschr: "Alles wordt veilig op dit apparaat bewaard.", status: "actief" },
     { id: "supabase", naam: "Centrale database (Supabase)", beschr: "Deelt en synchroniseert gegevens tussen alle apparaten en het hele team.", status: instellingen.supabaseUrl ? "ingesteld" : "niet", velden: [["supabaseUrl", "Project-URL"], ["supabaseKey", "Anon key"]] },
-    { id: "ai", naam: "AI (OpenRouter, server-side)", beschr: "Slimme scan van PDF's/formulieren en de assistent. De sleutel staat veilig op de server (OpenRouter); er hoeft niets op dit apparaat te worden ingevuld.", status: "actief" },
+    { id: "ai", naam: "AI (OpenRouter, server-side)", beschr: "Slimme scan van PDF's/formulieren. De sleutel staat veilig op de server (OpenRouter); er hoeft niets op dit apparaat te worden ingevuld.", status: "actief" },
     { id: "speech", naam: "Spraakherkenning (browser)", beschr: "Voor de live vertaling aan de deur. Werkt het best in Chrome/Edge.", status: speechOK ? "actief" : "niet" },
   ];
 

@@ -41,7 +41,6 @@ import { meldingenVoor, type Melding } from "./lib/meldingen";
 import { zoekResultaten, type ZoekItem } from "./lib/zoeken";
 import { GebruikersToegang } from "./pages/GebruikersToegang";
 import { Module } from "./pages/Module";
-import { AiAssistent } from "./components/AiAssistent";
 import { OfflineBanner } from "./components/OfflineBanner";
 import { NAV, magZien } from "./lib/nav";
 import { HOOFDINHOUD_ID } from "./lib/scroll";
@@ -243,7 +242,6 @@ export default function App() {
         </main>
       </div>
 
-      <AiAssistent />
       <DevSwitcher />
     </div>
     </NavContext.Provider>
