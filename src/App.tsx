@@ -111,10 +111,25 @@ export default function App() {
     [projects, buurtaanpak, rondes, schouwMappen]
   );
   const sidebarBadges = useMemo<Record<string, number>>(() => ({ facturen: teFactureren }), [teFactureren]);
-  const meldingen = useMemo(
+  // Weggeklikte meldingen (per gebruiker, op dit apparaat). Komt dezelfde situatie later opnieuw voor
+  // (bijv. een volgende PV-herinnering), dan heeft die melding een nieuw id en verschijnt hij weer.
+  const wegSleutel = currentUser ? `wire.meldingWeg.${currentUser.id}` : "";
+  const [meldingWeg, setMeldingWeg] = useState<string[]>([]);
+  useEffect(() => {
+    try { setMeldingWeg(wegSleutel ? JSON.parse(localStorage.getItem(wegSleutel) || "[]") : []); } catch { setMeldingWeg([]); }
+  }, [wegSleutel]);
+  const onMeldingWeg = useCallback((ids: string[]) => {
+    setMeldingWeg((oud) => {
+      const nieuw = [...new Set([...oud, ...ids])].slice(-300);
+      try { if (wegSleutel) localStorage.setItem(wegSleutel, JSON.stringify(nieuw)); } catch { /* */ }
+      return nieuw;
+    });
+  }, [wegSleutel]);
+  const alleMeldingen = useMemo(
     () => (currentUser ? meldingenVoor(currentUser, { taken, rondes, afspraken, voorschouwen, voorschouwMappen, projects, projectPosts, tauwOpdrachten, saneringen, buurtaanpak, users, bedrijf, instellingen, verlof, schouwMappen, facturen }) : []),
     [currentUser, taken, rondes, afspraken, voorschouwen, voorschouwMappen, projects, projectPosts, tauwOpdrachten, saneringen, buurtaanpak, users, bedrijf, instellingen, verlof, schouwMappen, facturen]
   );
+  const meldingen = useMemo(() => { const w = new Set(meldingWeg); return alleMeldingen.filter((m) => !w.has(m.id)); }, [alleMeldingen, meldingWeg]);
 
   if (!hydrated) return <Splash />;
   if (!currentUser) return <><Login /><DevSwitcher /></>;
@@ -231,6 +246,7 @@ export default function App() {
           onMenu={onMenu}
           meldingen={meldingen}
           onMelding={onMelding}
+          onMeldingWeg={onMeldingWeg}
           onZoek={onZoek}
           onResultaat={onResultaat}
           synced={synced}

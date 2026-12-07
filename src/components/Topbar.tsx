@@ -111,6 +111,7 @@ export const Topbar = memo(function Topbar({
   onMenu,
   meldingen = [],
   onMelding,
+  onMeldingWeg,
   onZoek,
   onResultaat,
   synced,
@@ -120,6 +121,7 @@ export const Topbar = memo(function Topbar({
   onMenu?: () => void;
   meldingen?: Melding[];
   onMelding?: (m: Melding) => void;
+  onMeldingWeg?: (ids: string[]) => void;
   onZoek?: (q: string) => ZoekGroep[];
   onResultaat?: (item: ZoekItem) => void;
   synced?: boolean;
@@ -243,7 +245,12 @@ export const Topbar = memo(function Topbar({
                     <span className="text-sm font-bold text-ink-900">Meldingen</span>
                     {aantalBelangrijk > 0 && <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 ring-1 ring-amber-200"><AlertTriangle className="h-3 w-3" /> {aantalBelangrijk} belangrijk</span>}
                   </div>
-                  {aantal > 0 && <span className="shrink-0 rounded-full bg-red-500 px-2 py-0.5 text-xs font-bold text-white">{aantal}</span>}
+                  {aantal > 0 && (
+                    <div className="flex shrink-0 items-center gap-2">
+                      {onMeldingWeg && <button type="button" onClick={() => onMeldingWeg(meldingen.map((m) => m.id))} className="rounded-lg px-2 py-1 text-xs font-semibold text-ink-500 hover:bg-ink-100 hover:text-ink-800">Alles wissen</button>}
+                      <span className="rounded-full bg-red-500 px-2 py-0.5 text-xs font-bold text-white">{aantal}</span>
+                    </div>
+                  )}
                 </div>
                 <div className="scrollbar-thin max-h-[min(34rem,72vh)] overflow-y-auto overscroll-contain">
                   {aantal === 0 ? (
@@ -257,11 +264,11 @@ export const Topbar = memo(function Topbar({
                           <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-ink-500 ring-1 ring-ink-200">{g.items.length}</span>
                         </div>
                         {g.items.map((m) => (
+                          <div key={m.id} className={`group flex items-stretch border-t border-ink-50 ${m.ernst === "waarschuwing" ? "bg-amber-50/40" : ""}`}>
                           <button
-                            key={m.id}
                             type="button"
                             onClick={() => { onMelding?.(m); setOpen(false); }}
-                            className={`flex w-full items-start gap-3 border-t border-ink-50 px-4 py-2.5 text-left transition-colors hover:bg-ink-50 ${m.ernst === "waarschuwing" ? "bg-amber-50/40" : ""}`}
+                            className="flex min-w-0 flex-1 items-start gap-3 py-2.5 pl-4 pr-1 text-left transition-colors hover:bg-ink-50"
                           >
                             {m.ernst === "waarschuwing"
                               ? <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-amber-100 text-amber-600"><AlertTriangle className="h-3.5 w-3.5" /></span>
@@ -272,6 +279,13 @@ export const Topbar = memo(function Topbar({
                             </div>
                             {m.navKey && <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-ink-300" />}
                           </button>
+                          {onMeldingWeg && (
+                            <button type="button" onClick={() => onMeldingWeg([m.id])} title="Melding wissen" aria-label="Melding wissen"
+                              className="flex w-10 shrink-0 items-center justify-center text-ink-300 transition-colors hover:bg-ink-100 hover:text-ink-700">
+                              <X className="h-4 w-4" />
+                            </button>
+                          )}
+                          </div>
                         ))}
                       </section>
                     ))

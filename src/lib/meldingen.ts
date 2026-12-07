@@ -156,12 +156,14 @@ export function meldingenVoor(user: User, data: MeldingData): Melding[] {
     }
   }
 
-  // PV-staten: elke 14 dagen zonder goedkeuringscode → herinnering naar de projectleider sturen.
-  if (user.boekhouder || isLeiding) {
+  // PV-staten: elke 14 dagen zonder goedkeuringscode → de boekhouding (Roxanne) krijgt een melding om de
+  // projectleider een herinnering te sturen. Alleen als er geen boekhouder is, gaat de melding naar de leiding.
+  const erIsBoekhouder = users.some((u) => u.boekhouder && !(u as { inactief?: boolean }).inactief);
+  if (user.boekhouder || (isLeiding && !erIsBoekhouder)) {
     const vandaag = vandaagISO();
     for (const f of (data.facturen ?? []).filter((f) => herinneringNodig(f, vandaag))) {
       const dgn = dagenTussen(f.pv!.verstuurdOp, vandaag);
-      m.push({ id: `pv-herinner-${f.id}-${(f.pv!.herinneringen ?? []).length}`, ernst: "waarschuwing", titel: `PV-staat ${dgn} dagen open: ${[f.pdNummer, f.nummer].filter(Boolean).join(" · ")}`, tekst: `Nog geen goedkeuringscode van ${f.pv!.projectleider || "de projectleider"} — stuur een herinnering bij Facturen → PV-staten.`, navKey: "facturen" });
+      m.push({ id: `pv-herinner-${f.id}-${(f.pv!.herinneringen ?? []).length}`, ernst: "waarschuwing", titel: `Herinnering sturen: PV-staat ${[f.pdNummer, f.nummer].filter(Boolean).join(" · ")}`, tekst: `${dgn} dagen geen goedkeuring van ${f.pv!.projectleider || "de projectleider"} — stuur een herinnering via Facturen → PV-staten.`, navKey: "facturen" });
     }
     const teLaat = (data.facturen ?? []).filter((f) => pvFase(f) === "administratie" && vervaldatum(f) < vandaag);
     if (teLaat.length) m.push({ id: `pv-vervallen-${teLaat.length}`, ernst: "waarschuwing", titel: `${teLaat.length} ${teLaat.length === 1 ? "factuur" : "facturen"} over de betaaltermijn`, tekst: "Ingediend bij de financiële administratie maar nog niet betaald.", navKey: "facturen" });
