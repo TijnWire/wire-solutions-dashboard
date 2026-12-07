@@ -67,7 +67,7 @@ function werkdagenPerMaand(v: Verlof): Map<string, number> {
   return uit;
 }
 
-const FASE_LABEL: Record<string, string> = { wacht: "Wacht op PV-goedkeuring", goedgekeurd: "Code binnen", administratie: "Bij administratie", geen: "Verstuurd" };
+const FASE_LABEL: Record<string, string> = { wacht: "Wacht op PV-goedkeuring", goedgekeurd: "PV-staat retour", administratie: "Bij administratie", geen: "Verstuurd" };
 
 function Tegel({ icon: Icon, label, waarde, sub, kleur, onClick }: { icon: typeof Euro; label: string; waarde: string; sub?: string; kleur: string; onClick?: () => void }) {
   return (
@@ -133,7 +133,7 @@ export function Rapportage() {
       maand: m.label,
       Betaald: som((f) => f.status === "Betaald"),
       "Bij administratie": som((f) => f.status !== "Betaald" && pvFase(f) !== "wacht" && pvFase(f) !== "goedgekeurd"),
-      "Code binnen": som((f) => pvFase(f) === "goedgekeurd"),
+      "PV-staat retour": som((f) => pvFase(f) === "goedgekeurd"),
       "Wacht op PV": som((f) => pvFase(f) === "wacht"),
     };
   }), [fac, maanden]);
@@ -145,7 +145,7 @@ export function Rapportage() {
     const adm = open.filter((f) => pvFase(f) === "administratie");
     return [
       { naam: "Wacht op PV-goedkeuring", bedrag: som(open.filter((f) => pvFase(f) === "wacht")), kleur: KLEUR.amber },
-      { naam: "Code binnen, nog indienen", bedrag: som(open.filter((f) => pvFase(f) === "goedgekeurd")), kleur: KLEUR.groen },
+      { naam: "PV-staat retour", bedrag: som(open.filter((f) => pvFase(f) === "goedgekeurd")), kleur: KLEUR.groen },
       { naam: "Bij administratie — op tijd", bedrag: som(adm.filter((f) => vervaldatum(f) >= vandaag)), kleur: KLEUR.blauw },
       { naam: "Bij administratie — te laat", bedrag: som(adm.filter((f) => vervaldatum(f) < vandaag)), kleur: KLEUR.rood },
       { naam: "Verstuurd zonder PV-staat", bedrag: som(open.filter((f) => pvFase(f) === "geen")), kleur: KLEUR.grijs },
@@ -220,7 +220,7 @@ export function Rapportage() {
 
   const periodeLabel = PERIODES.find((p) => p.key === periode)!.label.toLowerCase();
   const leeg = (t: string) => <div className="flex h-[220px] items-center justify-center text-sm text-ink-400">{t}</div>;
-  const heeftOmzet = omzetMaand.some((m) => m.Betaald + m["Bij administratie"] + m["Code binnen"] + m["Wacht op PV"] > 0);
+  const heeftOmzet = omzetMaand.some((m) => m.Betaald + m["Bij administratie"] + m["PV-staat retour"] + m["Wacht op PV"] > 0);
 
   return (
     <div className="space-y-5">
@@ -268,7 +268,7 @@ export function Rapportage() {
                   <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
                   <Bar isAnimationActive={false} maxBarSize={44} dataKey="Betaald" stackId="a" fill={KLEUR.groen} />
                   <Bar isAnimationActive={false} maxBarSize={44} dataKey="Bij administratie" stackId="a" fill={KLEUR.blauw} />
-                  <Bar isAnimationActive={false} maxBarSize={44} dataKey="Code binnen" stackId="a" fill="#86efac" />
+                  <Bar isAnimationActive={false} maxBarSize={44} dataKey="PV-staat retour" stackId="a" fill="#86efac" />
                   <Bar isAnimationActive={false} maxBarSize={44} dataKey="Wacht op PV" stackId="a" fill={KLEUR.amber} radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>

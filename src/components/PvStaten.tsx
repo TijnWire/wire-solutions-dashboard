@@ -143,7 +143,7 @@ export function PvOverzicht({ facturen, bedrijf, updateFactuur, onStart }: { fac
     <div className="space-y-5">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Tegel icon={<Hourglass className="h-4 w-4" />} kleur="bg-amber-100 text-amber-700" titel="PV-staat wacht op goedkeuring" aantal={wacht.length} bedrag={som(wacht)} sub={herinner.length ? `${herinner.length} herinnering${herinner.length > 1 ? "en" : ""} nodig` : undefined} />
-        <Tegel icon={<KeyRound className="h-4 w-4" />} kleur="bg-emerald-100 text-emerald-700" titel="Code binnen — nog indienen" aantal={goedgekeurd.length} bedrag={som(goedgekeurd)} />
+        <Tegel icon={<KeyRound className="h-4 w-4" />} kleur="bg-emerald-100 text-emerald-700" titel="PV-staat retour" aantal={goedgekeurd.length} bedrag={som(goedgekeurd)} />
         <Tegel icon={<Landmark className="h-4 w-4" />} kleur="bg-sky-100 text-sky-700" titel="Open bij financiële administratie" aantal={admin.length} bedrag={som(admin)} sub={teLaat.length ? `${teLaat.length} over de betaaltermijn` : undefined} />
         <Tegel icon={<FileCheck2 className="h-4 w-4" />} kleur="bg-ink-100 text-ink-700" titel="Totaal nog te ontvangen" aantal={wacht.length + goedgekeurd.length + admin.length} bedrag={som([...wacht, ...goedgekeurd, ...admin])} />
       </div>
@@ -191,7 +191,7 @@ export function PvOverzicht({ facturen, bedrijf, updateFactuur, onStart }: { fac
         <Card className="overflow-hidden">
           <div className="flex items-center gap-2 border-b border-ink-100 bg-emerald-50/60 px-5 py-3">
             <KeyRound className="h-4 w-4 text-emerald-600" />
-            <h3 className="text-sm font-bold text-ink-900">Goedgekeurd — klaar voor de financiële administratie</h3>
+            <h3 className="text-sm font-bold text-ink-900">PV-staat retour — klaar voor de financiële administratie</h3>
           </div>
           <div className="divide-y divide-ink-100">
             {goedgekeurd.map((f) => (
