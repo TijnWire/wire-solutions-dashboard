@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Plus, ArrowLeft, Download, Pencil, Trash2, Upload, Wallet, Car, AlertTriangle, Clock, Wand2, Check, CheckSquare, Square, ClipboardList } from "lucide-react";
+import { Plus, ArrowLeft, Download, Pencil, Trash2, Upload, Wallet, Car, AlertTriangle, Wand2, Check, CheckSquare, Square, ClipboardList } from "lucide-react";
 import { useApp } from "../store/AppContext";
 import { useNav } from "../store/NavContext";
 import { DatumKiezer } from "../components/DatumKiezer";
@@ -425,14 +425,15 @@ export function Loonstroken({ loonWeek }: { loonWeek?: string }) {
   const [vraagSelectieWeg, setVraagSelectieWeg] = useState(false); // bevestiging vóór meerdere tegelijk verwijderen
 
   // Deep-link vanuit de Urenstaat: open meteen de generator (voorgevuld op de meegegeven week).
-  useEffect(() => { if (loonWeek) setModus("genereer"); }, [loonWeek]);
+  // De urenstaat staat voorlopig uit (07-12-2026): geen generator meer vanuit de uren.
+  void loonWeek;
 
   if (!currentUser) return null;
   const isLeiding = currentUser.rol === "eigenaar" || currentUser.rol === "beheer" || currentUser.rol === "hr";
   const naamVan = (id: string) => users.find((u) => u.id === id)?.naam ?? "Onbekend";
 
   if (modus === "formulier") return <LoonstrookForm bestaande={bewerk} onKlaar={() => setModus("lijst")} />;
-  if (modus === "genereer") return <LoonstrookGenerator startWeek={loonWeek} onKlaar={() => setModus("lijst")} />;
+  if (modus === "genereer") return <LoonstrookGenerator onKlaar={() => setModus("lijst")} />;
 
   let zichtbaar = isLeiding ? loonstroken : loonstroken.filter((l) => l.medewerkerId === currentUser.id);
   if (filter !== "Alle") zichtbaar = zichtbaar.filter((l) => l.periodeType === filter);
@@ -458,9 +459,6 @@ export function Loonstroken({ loonWeek }: { loonWeek?: string }) {
         </div>
         {isLeiding && (
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={() => setModus("genereer")} className="inline-flex items-center gap-2 rounded-xl border border-ink-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 hover:bg-ink-50">
-              <Clock className="h-4 w-4 text-ink-500" /> Uit urenstaat
-            </button>
             <button type="button" onClick={() => { setBewerk(undefined); setModus("formulier"); }} className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-700">
               <Plus className="h-4 w-4" /> Nieuwe loonstrook
             </button>

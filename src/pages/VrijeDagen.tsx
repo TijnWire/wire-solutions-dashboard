@@ -18,10 +18,10 @@ const contractUren = (u: User) => (u.contract?.uren != null ? u.contract.uren : 
 const basisDagen = (u: User) => u.verlofDagenPerJaar ?? STANDAARD_VRIJE_DAGEN;
 const ziekDitJaar = (verlof: Verlof[], userId: string, jaar: number) =>
   verlof.some((v) => v.medewerkerId === userId && v.type === "Ziek" && v.status !== "Afgewezen" && v.van <= `${jaar}-12-31` && v.tot >= `${jaar}-01-01`);
-const vrijeDagen = (u: User, verlof: Verlof[], jaar: number) => basisDagen(u) + (ziekDitJaar(verlof, u.id, jaar) ? 0 : BONUS_GEEN_ZIEKTE);
+export const vrijeDagen = (u: User, verlof: Verlof[], jaar: number) => basisDagen(u) + (ziekDitJaar(verlof, u.id, jaar) ? 0 : BONUS_GEEN_ZIEKTE);
 
 // Opgenomen vakantie/verlof (werkdagen) binnen een periode; ziekte telt niet mee tegen de vrije dagen.
-function opgenomenDagen(verlof: Verlof[], userId: string, van: string, tot: string): number {
+export function opgenomenDagen(verlof: Verlof[], userId: string, van: string, tot: string): number {
   return verlof
     .filter((v) => v.medewerkerId === userId && v.status === "Goedgekeurd" && (v.type === "Vakantie" || v.type === "Verlof"))
     .reduce((s, v) => {

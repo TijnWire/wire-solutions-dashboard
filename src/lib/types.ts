@@ -353,8 +353,12 @@ export type Factuur = {
   btwPercentage: number;
   status: FactuurStatus;
   notitie: string;
+  fase?: FactuurFase; // handmatig gekozen fase (zie lib/factuurFase) — zonder: afgeleid uit status en PV-staat
   pv?: PvStaat; // PV-staat: goedkeuring door de projectleider (Stedin) vóórdat de factuur naar de administratie gaat
 };
+
+// Fase van een factuur in de boekhouding (07-12-2026): van concept tot betaald.
+export type FactuurFase = "Concept" | "Goedgekeurd" | "Verstuurd" | "PV-staat bij projectleider" | "PV-staat retour" | "Bij administratie" | "Betaald";
 
 // PV-staat bij een factuur (05-12-2026). De factuur gaat eerst naar de projectleider; die laat hem binnen
 // Stedin goedkeuren en stuurt een goedkeuringscode terug. Pas met die code kan de factuur naar de
@@ -737,7 +741,7 @@ export function legeSaneerAdres(id: string): SaneerAdres {
   return { id, straat: "", huisnummer: "", postcode: "", plaats: "", naam: "", telefoon: "", datum: "", tijd: "", bevestigd: false, notitie: "" };
 }
 
-// ── Buurtaanpak (Stedin/FUES wijkplanning): Excel-planning → afspraken per straat,
+// ── Buurtaanpak (Stedin-wijkplanning): Excel-planning → afspraken per straat,
 //    hele-dag vs. korte werkzaamheden, SMS-herinnering bewoner + WhatsApp-bevestiging opdrachtgever ──
 export type BuurtSoort = "heledag" | "kort";
 export const BUURT_SOORTEN: BuurtSoort[] = ["heledag", "kort"];
@@ -771,7 +775,7 @@ export type Buurtaanpak = {
   aangemaakt: string; // ISO
   naam: string; // wijk/buurt
   regio: string;
-  opdrachtgever: string; // bv. "Stedin / FUES"
+  opdrachtgever: string; // bv. "Stedin"
   toegewezenAan?: string; // user id
   extraToegewezen?: string[]; // overige medewerkers naast toegewezenAan (zie lib/toewijzing.ts)
   adressen: BuurtAdres[];

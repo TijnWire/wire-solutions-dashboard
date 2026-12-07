@@ -91,7 +91,7 @@ export const NAV: NavItem[] = [
   { key: "vrijedagen", label: "Vrije dagen", icon: Sun, group: "Boekhouding", roles: ALLE },
   { key: "verlof", label: "Verlof", icon: Plane, group: "Boekhouding", roles: ALLE },
   { key: "boetes", label: "Boetes", icon: AlertTriangle, group: "Boekhouding", roles: ALLE },
-  { key: "medewerkers", label: "Medewerkers", icon: Users, group: "Boekhouding", roles: LEIDING },
+  { key: "medewerkers", label: "Medewerkers", icon: Users, group: "Boekhouding", roles: LEIDING, verborgen: true },
 
   { key: "overzicht", label: "Dashboard", icon: LayoutDashboard, group: "Bedrijfsdata", roles: LEIDING },
   { key: "team", label: "Team", icon: Users, group: "Bedrijfsdata", roles: LEIDING },

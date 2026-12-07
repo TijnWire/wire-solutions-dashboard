@@ -1712,6 +1712,39 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, schouwMappen, schouwafspraken]);
 
+  // Opschonen (07-12-2026, op verzoek van de eigenaar):
+  //  • concept-facturen gaan weg (de omzet begint op 0); latere nieuwe concepten blijven staan, want dit
+  //    draait per apparaat maar één keer (vlag in localStorage) en pas na de eerste volledige ophaal;
+  //  • opdrachtgever FUES verdwijnt uit het systeem (er wordt niet meer mee samengewerkt).
+  useEffect(() => {
+    if (!hydrated || (supabaseAan && sbSessie && !syncKlaar)) return;
+    const VLAG = "wire.opruim-20261207";
+    const isFues = (t?: string) => /\bfues\b/i.test(t ?? "");
+    let gedaan = false;
+    try { gedaan = localStorage.getItem(VLAG) === "1"; } catch { /* */ }
+    if (!gedaan) {
+      const concepten = facturen.filter((f) => f.status === "Concept").map((f) => f.id);
+      if (concepten.length) {
+        setFacturen((prev) => prev.filter((f) => !concepten.includes(f.id)));
+        tomb("facturen", ...concepten);
+        // Brievenrondes die naar zo'n concept wezen, verliezen die koppeling.
+        const nu = new Date().toISOString();
+        setRondes((prev) => prev.map((r) => (r.factuurId && concepten.includes(r.factuurId) ? { ...r, factuurId: undefined, bijgewerktOp: nu } : r)));
+      }
+      try { localStorage.setItem(VLAG, "1"); } catch { /* */ }
+    }
+    // FUES: altijd weg (ook als iemand 'm later opnieuw zou importeren uit een oude lijst).
+    const fuesOg = opdrachtgevers.filter((o) => isFues(o.naam) || isFues(o.afdeling)).map((o) => o.id);
+    if (fuesOg.length) { setOpdrachtgevers((prev) => prev.filter((o) => !fuesOg.includes(o.id))); tomb("opdrachtgevers", ...fuesOg); }
+    const fuesKlant = klanten.filter((k) => isFues(k.naam)).map((k) => k.id);
+    if (fuesKlant.length) { setKlanten((prev) => prev.filter((k) => !fuesKlant.includes(k.id))); tomb("klanten", ...fuesKlant); }
+    if (buurtaanpak.some((b) => isFues(b.opdrachtgever))) {
+      const nu = new Date().toISOString();
+      setBuurtaanpak((prev) => prev.map((b) => (isFues(b.opdrachtgever) ? { ...b, opdrachtgever: b.opdrachtgever.replace(/\s*[/,&+-]?\s*fues\b/gi, "").trim() || "Stedin", bijgewerktOp: nu } : b)));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, syncKlaar, sbSessie, facturen, opdrachtgevers, buurtaanpak, klanten]);
+
   // Schouwafspraken Rotterdam (26-11-2026): de map heet voortaan "Rotterdam Rene" (afspraken verhuizen mee)
   // en de handgeschreven planning van week 49 wordt ingelezen. Vaste id's: geen dubbele afspraken op
   // meerdere apparaten; een afspraak die iemand weggooit, komt niet terug. Pas na de eerste volledige
@@ -1949,7 +1982,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!hydrated) return;
     for (const s of saneringen) {
       const enigAdres = s.adressen?.length === 1 ? `${s.adressen[0].straat} ${s.adressen[0].huisnummer}` : "";
-      if (WEG_UIT_SANEREN.test(`${s.naam} ${s.regio} ${enigAdres}`)) deleteSanering(s.id);
+      // Ook eerder "verwijderde" projecten (de oude prullenbak) gaan nu echt uit de database (07-12-2026).
+      if (s.verwijderd || WEG_UIT_SANEREN.test(`${s.naam} ${s.regio} ${enigAdres}`)) deleteSanering(s.id);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, saneringen]);

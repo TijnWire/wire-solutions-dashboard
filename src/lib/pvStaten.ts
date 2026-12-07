@@ -21,7 +21,7 @@ export const datumNL = (iso?: string) => (iso ? dag(iso).toLocaleDateString("nl-
 export function pvFase(f: Factuur): PvFase {
   if (!f.pv) return "geen";
   if (f.status === "Betaald") return "betaald";
-  if (!f.pv.code) return "wacht";
+  if (!f.pv.code && !f.pv.goedgekeurdOp) return "wacht";
   if (!f.pv.naarAdministratieOp) return "goedgekeurd";
   return "administratie";
 }

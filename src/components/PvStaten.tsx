@@ -126,14 +126,19 @@ export function PvOverzicht({ facturen, bedrijf, updateFactuur, onStart }: { fac
   // Facturen die nog geen PV-staat hebben en nog niet betaald zijn (kandidaten om te starten).
   const zonderPv = facturen.filter((f) => !f.pv && f.status !== "Betaald" && f.status !== "Concept");
 
-  const zetPv = (f: Factuur, patch: Partial<PvStaat>) => updateFactuur(f.id, { pv: { ...f.pv!, ...patch } });
+  const zetPv = (f: Factuur, patch: Partial<PvStaat>) => {
+    const pv = { ...f.pv!, ...patch };
+    // De fase loopt mee met de PV-stand, zodat de factuurlijst dezelfde fase toont.
+    const fase = pv.naarAdministratieOp ? "Bij administratie" as const : (pv.code || pv.goedgekeurdOp) ? "PV-staat retour" as const : "PV-staat bij projectleider" as const;
+    updateFactuur(f.id, { pv, fase });
+  };
   const herinnering = (f: Factuur) => {
     window.location.href = pvHerinneringMail(f);
     zetPv(f, { herinneringen: [...(f.pv!.herinneringen ?? []), vandaag] });
   };
   const naarAdministratie = async (f: Factuur) => {
     if (f.email) await mailFactuur(f); else await downloadFactuurPdf(f, bedrijf);
-    updateFactuur(f.id, { status: "Verstuurd", pv: { ...f.pv!, naarAdministratieOp: vandaag } });
+    updateFactuur(f.id, { status: "Verstuurd", fase: "Bij administratie", pv: { ...f.pv!, naarAdministratieOp: vandaag } });
   };
 
   const rij = "flex flex-wrap items-center gap-3 px-5 py-3";
@@ -201,7 +206,7 @@ export function PvOverzicht({ facturen, bedrijf, updateFactuur, onStart }: { fac
                     {f.pdNummer && <span className="rounded-md bg-ink-900 px-2 py-0.5 text-xs font-bold tracking-wide text-white">{f.pdNummer}</span>}
                     <span className="text-sm font-semibold text-ink-900">Factuur {f.nummer}</span>
                     <span className="text-sm font-semibold text-ink-700">{euro(factuurTotalen(f).totaal)}</span>
-                    <span className="rounded-md bg-emerald-100 px-2 py-0.5 font-mono text-xs font-bold text-emerald-800">{f.pv!.code}</span>
+                    <span className="rounded-md bg-emerald-100 px-2 py-0.5 font-mono text-xs font-bold text-emerald-800">{f.pv!.code || "zonder code"}</span>
                   </div>
                   <div className="mt-0.5 text-xs text-ink-500">Code ontvangen {datumNL(f.pv!.goedgekeurdOp)} · {dagenTussen(f.pv!.verstuurdOp, f.pv!.goedgekeurdOp ?? vandaag)} dagen doorlooptijd goedkeuring</div>
                 </div>
@@ -236,7 +241,7 @@ export function PvOverzicht({ facturen, bedrijf, updateFactuur, onStart }: { fac
                     </div>
                     <div className="mt-0.5 text-xs text-ink-500">Ingediend {datumNL(f.pv!.naarAdministratieOp)} · vervalt {datumNL(vv)} · code {f.pv!.code}</div>
                   </div>
-                  <button type="button" onClick={() => updateFactuur(f.id, { status: "Betaald" })} className={knop + " bg-emerald-600 text-white hover:bg-emerald-700"}><CheckCircle2 className="h-4 w-4" /> Betaald</button>
+                  <button type="button" onClick={() => updateFactuur(f.id, { status: "Betaald", fase: "Betaald" })} className={knop + " bg-emerald-600 text-white hover:bg-emerald-700"}><CheckCircle2 className="h-4 w-4" /> Betaald</button>
                 </div>
               );
             })}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Plus, ArrowLeft, Search, Loader2, AlertCircle,
   FolderOpen, RotateCcw, Building2, ChevronRight,
@@ -9,6 +9,7 @@ import { SaneerFlow } from "../components/SaneerFlow";
 import { SaneerBellijstMorgen } from "../components/SaneerBellijstMorgen";
 import { useProjectFilter } from "../components/ProjectFilter";
 import { WerkTabs, type WerkTab } from "../components/WerkTabs";
+import { SaneerAgenda } from "../components/SaneerAgenda";
 import {
   haalDossiers, bewaarDossier, verwijderDossier, netPd, pdGeldig, speelruimteTot,
   REGIOS, STATUS_INFO, type Dossier, type Regio,
@@ -187,8 +188,11 @@ export function SaneerDossiers({ archiefExtra, initieelPd }: { archiefExtra?: Re
   // naar Stedin, en wat is afgehandeld. Het is geen apart vinkje maar precies de stand die de
   // knoppen al zetten — anders houd je twee dingen bij die uit de pas gaan lopen.
   const [tab, setTab] = useState<WerkTab>("overzicht");
+  // Lijst of agenda (maandkalender met de geplande adressen per dag).
+  const [weergave, setWeergave] = useState<"lijst" | "agenda">("lijst");
 
   const laad = () => { void haalDossiers().then(setDossiers); };
+  const openDossier = useCallback((pd: string) => setOpen(pd), []);
   useEffect(laad, []);
 
   const isLeiding = currentUser?.rol === "eigenaar" || currentUser?.rol === "beheer" || currentUser?.rol === "hr";
@@ -209,12 +213,14 @@ export function SaneerDossiers({ archiefExtra, initieelPd }: { archiefExtra?: Re
     isOpen: (d) => d.status !== "afgerond" && d.status !== "afgeboekt",
     standaard: "week",
   });
+  // In het archief geen periodefilter (anders zie je alleen de huidige week): gewoon alles wat is afgeboekt.
+  const basis = tab === "archief" ? inTab : filter.zichtbaar;
   const zichtbaar = useMemo(() => {
     const q = zoek.trim().toLowerCase();
-    if (!q) return filter.zichtbaar;
-    return filter.zichtbaar.filter((d) =>
+    if (!q) return basis;
+    return basis.filter((d) =>
       `${d.pd_nummer} ${d.opdrachtgever} ${d.gebouw} ${d.omschrijving} ${d.regio}`.toLowerCase().includes(q));
-  }, [filter.zichtbaar, zoek]);
+  }, [basis, zoek]);
 
   if (nieuw) return <NieuwDossier onAnnuleer={() => setNieuw(false)} onKlaar={(pd) => { setNieuw(false); laad(); setOpen(pd); }} />;
   if (open) return <SaneerFlow pd={open} onTerug={() => { setOpen(null); laad(); }} />;
@@ -244,7 +250,22 @@ export function SaneerDossiers({ archiefExtra, initieelPd }: { archiefExtra?: Re
       {/* Overzicht / Archief: op dezelfde plek als bij Bodemonderzoeken — onder de kop en de lijsten, boven de dossiers. */}
       <WerkTabs tab={tab} setTab={setTab} klaar={klaarLijst.length} archief={archiefLijst.length} zonderStedin />
 
-      {filter.balk}
+      {tab === "overzicht" && (
+        <div className="inline-flex rounded-xl bg-ink-100 p-1">
+          {(["lijst", "agenda"] as const).map((w) => (
+            <button key={w} type="button" onClick={() => setWeergave(w)} className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition ${weergave === w ? "bg-white text-ink-900 shadow-sm" : "text-ink-500 hover:text-ink-800"}`}>
+              {w === "lijst" ? "Lijst" : "Agenda"}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {tab === "overzicht" && weergave === "agenda" ? (
+        dossiers === null ? (
+          <div className="flex items-center justify-center gap-2 py-16 text-sm text-ink-400"><Loader2 className="h-4 w-4 animate-spin" /> Bezig met ophalen…</div>
+        ) : <SaneerAgenda dossiers={dossiers} onOpenDossier={openDossier} />
+      ) : (<>
+      {tab !== "archief" && filter.balk}
 
       {(dossiers?.length ?? 0) > 4 && (
         <div className="relative">
@@ -310,6 +331,8 @@ export function SaneerDossiers({ archiefExtra, initieelPd }: { archiefExtra?: Re
           })}
         </div>
       )}
+
+      </>)}
 
       {/* Eerder ingevoerde saneringen (de oude opzet) staan ook in het archief. */}
       {tab === "archief" && archiefExtra}

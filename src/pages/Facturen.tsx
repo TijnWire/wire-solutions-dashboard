@@ -12,15 +12,11 @@ import { STANDAARD_OPDRACHTGEVERS } from "../lib/opdrachtgeversData";
 import { bodemTeFactureren, normPlaats as normPlaatsNaam, type BodemFactuurGroep } from "../lib/schouw";
 import { PvOverzicht, PvStartModal, PvLabel } from "../components/PvStaten";
 import { pvFase, herinneringNodig } from "../lib/pvStaten";
+import { FACTUUR_FASES, FASE_KLEUR, faseVan, wijzigingVoorFase } from "../lib/factuurFase";
+import type { FactuurFase } from "../lib/types";
 import type { Factuur, FactuurRegel, FactuurStatus, Project, Opdrachtgever, Buurtaanpak, Brievenronde, Bedrijf, FactuurPreset, SchouwMap } from "../lib/types";
 
 // Concept = blauw, Goedgekeurd = groen, Verstuurd = oranje/geel, Betaald = groen — status in één oogopslag.
-const statusTone: Record<FactuurStatus, string> = {
-  Concept: "blue",
-  Goedgekeurd: "emerald",
-  Verstuurd: "amber",
-  Betaald: "emerald",
-};
 const statusKleur: Record<FactuurStatus, string> = {
   Concept: "bg-blue-500",
   Goedgekeurd: "bg-emerald-500",
@@ -136,7 +132,7 @@ function FactuurForm({ bestaande, initieel, onKlaar, onOpgeslagen }: { bestaande
           </div>
           <div>
             <label className={labelCls}>Status</label>
-            <Keuze value={f.status} onChange={(w) => set({ status: w as FactuurStatus })} opties={FACTUUR_STATUSSEN.map((s) => ({ waarde: s, label: s, kleur: statusKleur[s] }))} title="Status" />
+            <Keuze value={f.status} onChange={(w) => set({ status: w as FactuurStatus, fase: undefined })} opties={FACTUUR_STATUSSEN.map((s) => ({ waarde: s, label: s, kleur: statusKleur[s] }))} title="Status" />
           </div>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -688,7 +684,7 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
   const [zoek, setZoek] = useState("");
   const [periode, setPeriode] = useState<Periode>("week");
   const [anker, setAnker] = useState(() => new Date().toISOString().slice(0, 10));
-  const [statusFilter, setStatusFilter] = useState<"" | FactuurStatus>("");
+  const [statusFilter, setStatusFilter] = useState<"" | FactuurFase>("");
   // Boekhouder-actie op inkomend werk: terugsturen naar het veld en/of een melding plaatsen.
   const [issue, setIssue] = useState<null | { naam: string; projectId?: string; reopen: () => void }>(null);
   const [reden, setReden] = useState("");
@@ -821,7 +817,7 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
   const inPeriode = (d: string) => !range || (isISODatum(d) && d >= range.start && d <= range.eind);
   const q = zoek.trim().toLowerCase();
   const gefilterd = facturen.filter((f) => {
-    if (statusFilter && f.status !== statusFilter) return false;
+    if (statusFilter && faseVan(f) !== statusFilter) return false;
     if (!inPeriode(f.datum)) return false;
     if (q) {
       const hooi = `${f.nummer} ${f.klantNaam} ${f.tav ?? ""} ${f.relatienummer ?? ""} ${f.email ?? ""}`.toLowerCase();
@@ -990,7 +986,24 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
                 <input value={zoek} onChange={(e) => setZoek(e.target.value)} placeholder="Klant, naam of factuurnummer…" className={veld + " pl-9"} />
                 {zoek && <button type="button" onClick={() => setZoek("")} className="absolute right-2 top-[30px] rounded p-1 text-ink-400 hover:bg-ink-100" title="Wissen"><X className="h-4 w-4" /></button>}
               </div>
-              <div className="w-40"><label className={labelCls}>Status</label><Keuze value={statusFilter} onChange={(w) => setStatusFilter(w as "" | FactuurStatus)} opties={[{ waarde: "", label: "Alle" }, ...FACTUUR_STATUSSEN.map((s) => ({ waarde: s, label: s, kleur: statusKleur[s] }))]} title="Status" /></div>
+              <div className="w-56"><label className={labelCls}>Fase</label><Keuze value={statusFilter} onChange={(w) => setStatusFilter(w as "" | FactuurFase)} opties={[{ waarde: "", label: "Alle fases" }, ...FACTUUR_FASES.map((s) => ({ waarde: s, label: s, kleur: FASE_KLEUR[s].dot }))]} title="Fase" /></div>
+            </Card>
+            {/* Waar staan alle facturen? Eén balk met het aantal per fase — tik om te filteren. */}
+            <Card className="p-3">
+              <div className="mb-2 flex h-2.5 overflow-hidden rounded-full bg-ink-100">
+                {FACTUUR_FASES.map((fs) => { const n = facturen.filter((x) => faseVan(x) === fs).length; return n ? <div key={fs} className={FASE_KLEUR[fs].dot} style={{ width: `${(n / facturen.length) * 100}%` }} title={`${fs}: ${n}`} /> : null; })}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {FACTUUR_FASES.map((fs) => {
+                  const n = facturen.filter((x) => faseVan(x) === fs).length;
+                  const aan = statusFilter === fs;
+                  return (
+                    <button key={fs} type="button" onClick={() => setStatusFilter(aan ? "" : fs)} className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset transition ${aan ? "bg-ink-900 text-white ring-ink-900" : n ? FASE_KLEUR[fs].badge : "bg-white text-ink-400 ring-ink-200"}`}>
+                      <span className={`h-2 w-2 rounded-full ${FASE_KLEUR[fs].dot}`} /> {fs} <span className="opacity-70">{n}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </Card>
           </div>
 
@@ -1013,10 +1026,10 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
                             <Receipt className="h-5 w-5" />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2">
-                              <span className="font-semibold text-ink-900">{f.nummer}</span>
-                              <Badge tone={statusTone[f.status]}>{f.status}</Badge>
-                              <PvLabel f={f} />
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="whitespace-nowrap font-semibold text-ink-900">{f.nummer}</span>
+                              <Keuze size="sm" className="w-56 shrink-0" value={faseVan(f)} onChange={(w) => updateFactuur(f.id, wijzigingVoorFase(f, w as FactuurFase))} opties={FACTUUR_FASES.map((s) => ({ waarde: s, label: s, kleur: FASE_KLEUR[s].dot }))} title="Fase van deze factuur" menuMin={230} />
+                              {faseVan(f) === "PV-staat bij projectleider" && <PvLabel f={f} />}
                             </div>
                             <div className="truncate text-xs text-ink-500">
                               {f.klantNaam}{f.tav ? ` · t.a.v. ${f.tav}` : ""} · {new Date(f.datum + "T00:00:00").toLocaleDateString("nl-NL")}
@@ -1028,11 +1041,11 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
                           </div>
                           <div className="flex w-full items-center justify-end gap-1 sm:w-auto">
                             {f.status === "Concept" ? (
-                              <button type="button" onClick={() => updateFactuur(f.id, { status: "Goedgekeurd" })} className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 sm:py-1.5" title="Deze factuur goedkeuren">
+                              <button type="button" onClick={() => updateFactuur(f.id, wijzigingVoorFase(f, "Goedgekeurd"))} className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 sm:py-1.5" title="Deze factuur goedkeuren">
                                 <CheckCircle2 className="h-3.5 w-3.5" /> Goedkeuren
                               </button>
                             ) : f.status === "Goedgekeurd" ? (
-                              <button type="button" onClick={() => updateFactuur(f.id, { status: "Concept" })} className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 px-3 py-2 text-xs font-medium text-ink-600 hover:bg-ink-50 sm:py-1.5" title="Terugzetten naar concept">
+                              <button type="button" onClick={() => updateFactuur(f.id, wijzigingVoorFase(f, "Concept"))} className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 px-3 py-2 text-xs font-medium text-ink-600 hover:bg-ink-50 sm:py-1.5" title="Terugzetten naar concept">
                                 <Undo2 className="h-3.5 w-3.5" /> Naar concept
                               </button>
                             ) : null}
@@ -1065,7 +1078,7 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
         </div>
       ))}
 
-      {pvStart && <PvStartModal f={pvStart} facturen={facturen} bedrijf={bedrijf} onSluit={() => setPvStart(null)} onOpslaan={(pv) => updateFactuur(pvStart.id, { pv, status: pvStart.status === "Goedgekeurd" ? "Verstuurd" : pvStart.status })} />}
+      {pvStart && <PvStartModal f={pvStart} facturen={facturen} bedrijf={bedrijf} onSluit={() => setPvStart(null)} onOpslaan={(pv) => updateFactuur(pvStart.id, { pv, fase: "PV-staat bij projectleider", status: pvStart.status === "Goedgekeurd" || pvStart.status === "Concept" ? "Verstuurd" : pvStart.status })} />}
 
       <Bevestig
         open={!!verwijder}

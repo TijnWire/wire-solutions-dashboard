@@ -218,7 +218,7 @@ export function MijnWerk({ initieelProject }: { initieelProject?: string }) {
   ];
 
   // Leiding: de kop toont de stand van de afspraken bij de bodemonderzoeken (alle plaatsen samen):
-  // nog af te spreken → afgesproken (nog uit te voeren) → uitgevoerd (afspraakdatum is voorbij).
+  // aantal afspraken → nog af te spreken → afgesproken.
   const bodemKop = (() => {
     if (currentUser.rol !== "eigenaar" && currentUser.rol !== "beheer") return null;
     const plaatsen = [...new Set(gasAdressen.filter((a) => a.projectId.startsWith("bodem:")).map((a) => a.projectId.slice(6)))];
@@ -235,9 +235,10 @@ export function MijnWerk({ initieelProject }: { initieelProject?: string }) {
     }
     return {
       stats: [
-        { label: "Nog af te spreken", value: open, icon: ListTodo, kleur: "rood" as const },
-        { label: "Afgesproken", value: gepland, icon: CalendarCheck, kleur: "oranje" as const },
-        { label: "Uitgevoerd", value: gedaan, icon: CheckCircle2, kleur: "groen" as const },
+        // Wij houden niet bij of het werk is uitgevoerd (dat doet de opdrachtgever): alleen of het is afgesproken.
+        { label: "Aantal afspraken", value: open + gepland + gedaan, icon: ListTodo, kleur: "oranje" as const },
+        { label: "Nog af te spreken", value: open, icon: Loader2, kleur: "rood" as const },
+        { label: "Afgesproken", value: gepland + gedaan, icon: CheckCircle2, kleur: "groen" as const },
       ],
       kop: `Stand bodemonderzoeken · ${plaatsen.length} ${plaatsen.length === 1 ? "plaats" : "plaatsen"}`,
     };

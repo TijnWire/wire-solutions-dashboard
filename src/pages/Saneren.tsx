@@ -504,10 +504,9 @@ function SaneringDetail({ sanering, onTerug }: { sanering: Sanering; onTerug: ()
 // Blijft bestaan zodat eerder ingevoerde saneringen bereikbaar blijven. De nieuwe manier van werken
 // staat in SaneerDossiers; deze lijst is er alleen nog om terug te kijken.
 function OudeSaneringen({ initieelSanering, inArchief, onOpen }: { initieelSanering?: string; inArchief?: boolean; onOpen?: (id: string) => void }) {
-  const { saneringen, users, currentUser, addSanering, updateSanering } = useApp();
+  const { saneringen, users, currentUser, addSanering, deleteSanering } = useApp();
   const [openId, setOpenId] = useState<string | null>(initieelSanering ?? null);
   const [vraagVerwijder, setVraagVerwijder] = useState<Sanering | null>(null);
-  const [prullenOpen, setPrullenOpen] = useState(false);
   const importInput = useRef<HTMLInputElement | null>(null);
   const scan = useSaneerScan();
 
@@ -530,9 +529,8 @@ function OudeSaneringen({ initieelSanering, inArchief, onOpen }: { initieelSaner
   if (!currentUser) return null;
   const isLeiding = currentUser.rol === "eigenaar" || currentUser.rol === "beheer" || currentUser.rol === "hr";
   const zichtbaar = (isLeiding ? saneringen : saneringen.filter((s) => isToegewezen(s, currentUser.id))).filter((s) => !s.gearchiveerd && !s.verwijderd);
-  const verwijderdeProjecten = isLeiding ? saneringen.filter((s) => s.verwijderd) : [];
-  const verwijderProject = (s: Sanering) => { updateSanering(s.id, { verwijderd: true, verwijderdOp: new Date().toISOString() }); setVraagVerwijder(null); };
-  const herstelProject = (s: Sanering) => updateSanering(s.id, { verwijderd: false, verwijderdOp: undefined });
+  // Verwijderen is echt verwijderen: het project gaat ook uit de database (geen prullenbak meer).
+  const verwijderProject = (s: Sanering) => { deleteSanering(s.id); setVraagVerwijder(null); };
 
   const open = zichtbaar.find((s) => s.id === openId);
   if (open) return <SaneringDetail sanering={open} onTerug={() => setOpenId(null)} />;
@@ -641,39 +639,11 @@ function OudeSaneringen({ initieelSanering, inArchief, onOpen }: { initieelSaner
       <Bevestig
         open={!!vraagVerwijder}
         titel="Project verwijderen"
-        tekst={vraagVerwijder ? `Weet je het zeker dat je "${vraagVerwijder.naam}" (${vraagVerwijder.adressen.length} adres${vraagVerwijder.adressen.length === 1 ? "" : "sen"}) wilt verwijderen? Het project verdwijnt uit dit overzicht, maar blijft bewaard in de database — je kunt 'm onderaan bij "Verwijderde projecten" weer terugzetten.` : ""}
+        tekst={vraagVerwijder ? `Weet je het zeker dat je "${vraagVerwijder.naam}" (${vraagVerwijder.adressen.length} adres${vraagVerwijder.adressen.length === 1 ? "" : "sen"}) wilt verwijderen? Het project en alle adressen worden definitief verwijderd, ook uit de database. Dit kun je niet ongedaan maken.` : ""}
         bevestigLabel="Ja, verwijderen"
         onBevestig={() => vraagVerwijder && verwijderProject(vraagVerwijder)}
         onAnnuleer={() => setVraagVerwijder(null)}
       />
-
-      {/* Verwijderde projecten — bewaard in de database, hier terug te zetten. */}
-      {isLeiding && verwijderdeProjecten.length > 0 && (
-        <div className="overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-card">
-          <button type="button" onClick={() => setPrullenOpen((o) => !o)} className="flex w-full items-center gap-2 px-4 py-3 text-left hover:bg-ink-50">
-            <span className="shrink-0 rounded-lg bg-ink-100 p-2.5 text-ink-500"><Trash2 className="h-5 w-5" /></span>
-            <div className="min-w-0 flex-1">
-              <div className="font-semibold text-ink-900">Verwijderde projecten</div>
-              <div className="text-xs text-ink-500">{verwijderdeProjecten.length} {verwijderdeProjecten.length === 1 ? "project" : "projecten"} · bewaard in de database, terug te zetten</div>
-            </div>
-            <ChevronDown className={`h-5 w-5 shrink-0 text-ink-400 transition-transform ${prullenOpen ? "rotate-180" : ""}`} />
-          </button>
-          {prullenOpen && (
-            <div className="space-y-2 border-t border-ink-100 p-4">
-              {verwijderdeProjecten.map((s) => (
-                <div key={s.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-ink-200 bg-ink-50/50 px-3 py-2.5">
-                  <Building2 className="h-4 w-4 shrink-0 text-ink-400" />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-semibold text-ink-800">{s.naam}</div>
-                    <div className="truncate text-xs text-ink-500">{s.adressen.length} adres{s.adressen.length === 1 ? "" : "sen"}{s.verwijderdOp ? ` · verwijderd op ${datumKort(s.verwijderdOp)}` : ""}</div>
-                  </div>
-                  <button type="button" onClick={() => herstelProject(s)} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-ink-200 bg-white px-3 py-1.5 text-xs font-semibold text-ink-700 hover:bg-ink-50"><RotateCcw className="h-3.5 w-3.5" /> Terugzetten</button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
 
       {scan.fase && <ScanOverlay fase={scan.fase} aantal={scan.aantal} />}
     </div>

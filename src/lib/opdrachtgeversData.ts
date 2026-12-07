@@ -37,7 +37,6 @@ export const STANDAARD_OPDRACHTGEVERS: Opdrachtgever[] = [
   { id: "og-imp-p-koster", naam: "Triggerscreens", tav: "P. Koster", relatienummer: "20200009", adres: "Jan van de Heijdenstraat 25", postcodePlaats: "3261 LE Oud-Beijerland", email: "" },
   // ── Stedin — Blaak 8, 3011 TA Rotterdam ──
   { id: "og-imp-alexander-schot", naam: "Stedin Netbeheer B.V.", tav: "Alexander Schot", relatienummer: "20200002", adres: "Blaak 8", postcodePlaats: "3011 TA Rotterdam", email: "" },
-  { id: "og-imp-can-yigidim", naam: "Fues West B.V.", tav: "Can Yigidim", relatienummer: "", adres: "Driemanssteeweg 62", postcodePlaats: "3084 CB Rotterdam", email: "" },
   { id: "og-imp-l-kirkar", naam: "Stedin Netbeheer B.V.", tav: "L. Kirkar", relatienummer: "20200004", adres: "Blaak 8", postcodePlaats: "3011 TA Rotterdam", email: "" },
   { id: "og-imp-s-de-bruijn", naam: "Stedin Netbeheer B.V.", tav: "S. de Bruijn", relatienummer: "20200004", adres: "Blaak 8", postcodePlaats: "3011 TA Rotterdam", email: "" },
   // ── Stedin — Nijverheidsweg 15, 3534 AM Utrecht (Rune Zwijnenburg zit al als og-stedin) ──

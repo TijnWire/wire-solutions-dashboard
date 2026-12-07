@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CalendarCheck, Mailbox, Receipt, HardHat, MessageCircle, CheckCircle2, MapPin, Building2, FolderKanban, ArrowRight, Bell,  Sparkles, Loader2 } from "lucide-react";
+import { CalendarCheck, Mailbox, Receipt, HardHat, MapPin, Building2, FolderKanban, ArrowRight, Bell } from "lucide-react";
 import {
   ResponsiveContainer,
   BarChart,
@@ -14,7 +14,6 @@ import { Card, CardHeader } from "../components/ui";
 import { StatCard } from "../components/StatCard";
 import { useApp } from "../store/AppContext";
 import { useNav } from "../store/NavContext";
-import { analyseerDashboard, aiResterend } from "../lib/ai";
 import { afsprakenInWerkweek, brievenPerMaand, laatsteMaanden, lopendeProjecten, werkweek, type DossierLicht } from "../lib/dashboardCijfers";
 import { haalDossiers } from "../lib/saneerflow";
 import { supabaseAan } from "../lib/supabase";
@@ -35,17 +34,6 @@ function weekGrenzen() {
   const ma = new Date(t); ma.setDate(t.getDate() - dag);
   const zo = new Date(ma); zo.setDate(ma.getDate() + 6);
   return { start: iso(ma), eind: iso(zo) };
-}
-function geleden(isoTijd: string): string {
-  const d = new Date(isoTijd).getTime();
-  if (isNaN(d)) return "";
-  const min = Math.max(0, Math.round((Date.now() - d) / 60000));
-  if (min < 1) return "zojuist";
-  if (min < 60) return `${min} min geleden`;
-  const u = Math.round(min / 60);
-  if (u < 24) return `${u} uur geleden`;
-  const dg = Math.round(u / 24);
-  return `${dg} dag${dg === 1 ? "" : "en"} geleden`;
 }
 const factuurTotaal = (f: Factuur) => f.regels.reduce((s, r) => s + r.aantal * r.prijs, 0) * (1 + (f.btwPercentage ?? 21) / 100);
 
@@ -124,7 +112,7 @@ function OperatieKaart({ icon: Icon, label, waarde, sub, onClick }: { icon: Comp
 }
 
 function Operaties() {
-  const { afspraken, rondes, voorschouwen, voorschouwMappen, facturen, taken, users, saneringen, tauwOpdrachten, verlof, projects, projectPosts, buurtaanpak, schouwafspraken, currentUser, instellingen, gasAdressen, gasProjecten } = useApp();
+  const { afspraken, rondes, voorschouwMappen, facturen, users, saneringen, tauwOpdrachten, verlof, projects, buurtaanpak, schouwafspraken, gasAdressen, gasProjecten } = useApp();
   // Saneerdossiers staan op de server; die halen we op voor het tellen van de lopende projecten.
   const [dossiers, setDossiers] = useState<DossierLicht[]>([]);
   useEffect(() => {
@@ -134,11 +122,6 @@ function Operaties() {
     return () => { actief = false; };
   }, []);
   const { navigeer } = useNav();
-  const [aiTekst, setAiTekst] = useState("");
-  const [aiBezig, setAiBezig] = useState(false);
-  const [aiFout, setAiFout] = useState("");
-  const naamVan = (id?: string) => users.find((u) => u.id === id)?.naam ?? "—";
-  const projectNaam = (id: string) => projects.find((p) => p.id === id)?.naam ?? "Project";
 
   const { start: wkStart } = weekGrenzen();
   const vandaag = iso(new Date());
@@ -163,9 +146,6 @@ function Operaties() {
   const actief = werknemers.filter((w) => !opVerlof.has(w.id)).length;
 
   // ── Afgeleide cijfers per operatie ──
-  const vsIngediend = voorschouwen.filter((v) => v.status === "Ingediend").length;
-  const vsConcept = voorschouwen.filter((v) => v.status === "Concept").length;
-  const brievenTeGooien = teBezorgen.filter((a) => a.status !== "Gegooid").length;
   const buurtAdressen = actieveBuurt.flatMap((b) => b.adressen);
   const buurtBevestigd = buurtAdressen.filter((a) => a.bevestigd).length;
   const buurtUitgevoerd = buurtAdressen.filter((a) => a.uitgevoerd).length;
@@ -174,11 +154,8 @@ function Operaties() {
   const tauwControle = tauwOpdrachten.filter((o) => o.status === "ter_controle").length;
   const afsprakenOpen = afspraken.filter((a) => a.status === "Open" || a.status === "Bevestigd").length;
   const afsprakenVandaag = afspraken.filter((a) => a.datum === vandaag && a.status !== "Geannuleerd").length;
-  const openTaken = taken.filter((t) => t.status !== "Klaar");
 
   // Klaar voor facturatie: afgeronde brievenrondes + afgeronde projecten die nog naar de boekhouding moeten.
-  const teFactureren = rondes.filter((r) => r.boekhouding === "te_factureren").length + projects.filter((p) => p.afgerondOp && !p.boekhouding).length;
-  const verlofOpen = verlof.filter((v) => v.status === "Aangevraagd").length;
 
   // ── Operaties (klikbaar, dekt alle modules) ──
   const operaties = [
@@ -219,37 +196,10 @@ function Operaties() {
       return { sleutel, naam: lijst[0]?.plaats ?? sleutel, ...bodemCijfers(lijst) };
     })
     .sort((a, b) => b.adressen - a.adressen);
-  const bodemTotaal = somCijfers(bodemPlaatsen);
   // ── Gasleidingen: per project hetzelfde ──
   const gasRijen = gasProjecten.filter((g) => !g.gearchiveerd)
     .map((g) => ({ sleutel: g.id, id: g.id, naam: g.naam, ...bodemCijfers(gasAdressen.filter((a) => a.projectId === g.id)) }))
     .sort((a, b) => b.adressen - a.adressen);
-  const gasTotaal = somCijfers(gasRijen);
-
-  // ── Recente activiteit ──
-  const recente = [...projectPosts].sort((a, b) => (a.aangemaakt < b.aangemaakt ? 1 : -1)).slice(0, 6);
-
-  // ── Optionele AI-analyse (kostenbewust: goedkoop model + dag-cap) ──
-  const samenvatting = [
-    `Afspraken deze week: ${afsprakenWeek}; open/te bevestigen: ${afsprakenOpen}; vandaag: ${afsprakenVandaag}.`,
-    `Brieven: ${gegooid} gegooid van ${teBezorgen.length}; nog te gooien: ${brievenTeGooien}.`,
-    `Voorschouwen: ${vsConcept} concept, ${vsIngediend} ingediend.`,
-    `TAUW: ${tauwOpen} open, ${tauwControle} ter controle.`,
-    gasRijen.length ? `Gasleidingen: ${gasTotaal.adressen} adressen, ${gasTotaal.brieven} brieven bezorgd, ${gasTotaal.afgesproken} afgesproken, ${gasTotaal.weigert} weigeren (${gasRijen.map((p) => `${p.naam} ${p.afgesproken}/${p.adressen}`).join(", ")}).` : "",
-    bodemPlaatsen.length ? `Bodemonderzoeken: ${bodemTotaal.adressen} adressen, ${bodemTotaal.brieven} brieven bezorgd, ${bodemTotaal.afgesproken} afgesproken, ${bodemTotaal.weigert} weigeren (${bodemPlaatsen.map((p) => `${p.naam} ${p.afgesproken}/${p.adressen}`).join(", ")}).` : "",
-    `Openstaande taken: ${openTaken.length}. Openstaande verlofaanvragen: ${verlofOpen}. Klaar voor facturatie: ${teFactureren}.`,
-    `Facturen: ${openFacturen.length} openstaand (${euro(openBedrag)}); totaal gefactureerd ${euro(totaalOmzet)}, betaald ${euro(bedragBetaald)}, concept ${euro(bedragConcept)}.`,
-    `Medewerkers actief vandaag: ${actief}/${werknemers.length}.`,
-    omzetPerProject.length ? `Omzet per project (top): ${omzetPerProject.slice(0, 5).map((p) => `${p.naam}: ${euro(p.omzet)}`).join(", ")}.` : "Nog geen omzet aan projecten gekoppeld.",
-  ].join("\n");
-
-  const doeAnalyse = async () => {
-    if (!currentUser || aiBezig) return;
-    setAiBezig(true); setAiFout("");
-    const res = await analyseerDashboard(instellingen.claudeKey ?? "", samenvatting, currentUser.id);
-    setAiBezig(false);
-    if (res.ok) setAiTekst(res.tekst); else setAiFout(res.fout);
-  };
 
   return (
     <div className="space-y-6">
@@ -354,53 +304,6 @@ function Operaties() {
         </Card>
       )}
 
-      {/* Activiteit + taken */}
-      <div className="grid grid-cols-1 gap-6">
-        <Card>
-          <CardHeader title="Recente activiteit" subtitle="Updates en vragen van het team" />
-          {recente.length === 0 ? (
-            <div className="px-5 py-10 text-center text-sm text-ink-400">Nog geen activiteit. Zodra het team projecten bijwerkt, verschijnt het hier.</div>
-          ) : (
-            <ul className="divide-y divide-ink-100">
-              {recente.map((post) => {
-                const Icon = post.type === "vraag" ? MessageCircle : CheckCircle2;
-                return (
-                  <li key={post.id} className="flex items-center gap-4 px-5 py-3.5 hover:bg-ink-50/60">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-ink-100 text-ink-600"><Icon className="h-[18px] w-[18px]" /></div>
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-medium text-ink-900">{post.type === "vraag" ? "Vraag" : "Update"} · {projectNaam(post.projectId)}</div>
-                      <div className="truncate text-xs text-ink-500">{naamVan(post.auteurId)}: {post.tekst}</div>
-                    </div>
-                    <div className="shrink-0 text-xs text-ink-400">{geleden(post.aangemaakt)}</div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </Card>
-
-      </div>
-
-      {/* AI-analyse — optioneel, kostenbewust (goedkoop model + dag-cap) */}
-      <Card>
-        <CardHeader
-          title="AI-analyse"
-          subtitle="Korte analyse van wat beter kan"
-          action={
-            <button type="button" onClick={() => void doeAnalyse()} disabled={aiBezig} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50">
-              {aiBezig ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} {aiBezig ? "Bezig…" : "Wat kan beter?"}
-            </button>
-          }
-        />
-        <div className="px-5 pb-5">
-          {aiFout && <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{aiFout}</div>}
-          {aiTekst ? (
-            <div className="whitespace-pre-wrap rounded-xl bg-ink-50 p-4 text-sm text-ink-700">{aiTekst}</div>
-          ) : !aiFout && !aiBezig ? (
-            <p className="text-sm text-ink-400">Klik op “Wat kan beter?” voor een korte AI-analyse — kostenbewust (goedkoop model{currentUser ? `, nog ${aiResterend(currentUser.id)} berichten vandaag` : ""}).</p>
-          ) : null}
-        </div>
-      </Card>
     </div>
   );
 }

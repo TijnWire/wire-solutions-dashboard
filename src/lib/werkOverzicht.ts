@@ -4,6 +4,7 @@ import type { Brievenronde, SchouwMap, Schouwafspraak, Buurtaanpak, GasProject, 
 import { TAUW_STATUS_LABEL } from "./types";
 import { toegewezenIds } from "./toewijzing";
 import { normPlaats } from "./schouw";
+import { bodemAdressen } from "./bodemStand";
 import type { NavTarget } from "../store/NavContext";
 
 export type WerkSoort = "Brieven" | "Bodemonderzoek" | "Schouwafspraken" | "Buurtaanpak" | "Gasleidingen" | "Saneren" | "TAUW";
@@ -17,7 +18,7 @@ export type WerkItem = {
   mensen: string[];      // user ids
   klaar: number;
   totaal: number;
-  eenheid: string;       // "adressen gegooid", "afspraken uitgevoerd", …
+  eenheid: string;       // "brieven bezorgd", "afspraken gemaakt", …
   deadline?: string;     // ISO
   status: string;
   statusTone: "green" | "amber" | "indigo" | "slate" | "red";
@@ -36,7 +37,6 @@ type Bronnen = {
   tauwOpdrachten: TauwOpdracht[];
 };
 
-const vandaag = () => new Date().toISOString().slice(0, 10);
 
 export function lopendWerk(b: Bronnen): WerkItem[] {
   const uit: WerkItem[] = [];
@@ -68,15 +68,18 @@ export function lopendWerk(b: Bronnen): WerkItem[] {
     if (m.boekhouding === "gefactureerd") continue;
     const bodem = m.soort === "bodem";
     const afs = b.schouwafspraken.filter((a) => !a.gearchiveerd && a.status !== "Geannuleerd" && (a.soort === "bodem") === bodem && normPlaats(a.plaats) === normPlaats(m.naam));
-    const klaar = afs.filter((a) => a.status === "Uitgevoerd").length;
-    const ingepland = afs.filter((a) => a.status === "Ingepland" && a.datum >= vandaag()).length;
+    // Wij houden alleen bij of er een afspraak is gemaakt; de uitvoering bewaakt de opdrachtgever.
+    // Bodemonderzoek heeft een adressenlijst (x van y afgesproken); schouwafspraken alleen een telling.
+    const bodemLijst = bodem ? bodemAdressen(normPlaats(m.naam), b.gasAdressen, afs).filter((a) => a.status !== "weigert") : [];
+    const klaar = bodem && bodemLijst.length ? bodemLijst.filter((a) => a.status === "afgesproken").length : afs.length;
+    const totaal = bodem ? bodemLijst.length : 0;
     const mensen = [...new Set(afs.flatMap((a) => toegewezenIds(a as never)))];
     const boek = m.boekhouding === "te_factureren";
     uit.push({
-      id: "sm-" + m.id, soort: bodem ? "Bodemonderzoek" : "Schouwafspraken", naam: m.naam, pd: m.pdNummer, mensen, klaar, totaal: afs.length,
-      eenheid: "afspraken uitgevoerd",
-      status: boek ? "Bij boekhouding" : m.afgerondOp ? "Afgerond" : ingepland ? `${ingepland} ingepland` : afs.length ? "Bezig" : "Nog geen afspraken",
-      statusTone: boek ? "indigo" : m.afgerondOp ? "green" : ingepland ? "amber" : "slate", bijBoekhouding: boek,
+      id: "sm-" + m.id, soort: bodem ? "Bodemonderzoek" : "Schouwafspraken", naam: m.naam, pd: m.pdNummer, mensen, klaar, totaal,
+      eenheid: "afspraken gemaakt",
+      status: boek ? "Bij boekhouding" : m.afgerondOp ? "Afgerond" : klaar ? "Afspraken gemaakt" : "Nog geen afspraken",
+      statusTone: boek ? "indigo" : m.afgerondOp ? "green" : klaar ? "amber" : "slate", bijBoekhouding: boek,
       nav: { key: bodem ? "tauw" : "schouwafspraken" },
     });
   }
@@ -84,12 +87,12 @@ export function lopendWerk(b: Bronnen): WerkItem[] {
   // Buurtaanpak
   for (const x of b.buurtaanpak) {
     if (x.gearchiveerd || x.boekhouding === "gefactureerd") continue;
-    const klaar = x.adressen.filter((a) => a.uitgevoerd).length;
+    const klaar = x.adressen.filter((a) => a.bevestigd).length;
     const boek = x.boekhouding === "te_factureren";
     uit.push({
       id: "ba-" + x.id, soort: "Buurtaanpak", naam: x.naam, sub: [x.regio, x.opdrachtgever].filter(Boolean).join(" · "), pd: x.pdNummer, mensen: toegewezenIds(x),
-      klaar, totaal: x.adressen.length, eenheid: "adressen uitgevoerd", deadline: x.deadline,
-      status: boek ? "Bij boekhouding" : x.afgerondOp ? "Afgerond" : `${x.adressen.filter((a) => a.bevestigd).length} bevestigd`,
+      klaar, totaal: x.adressen.length, eenheid: "afspraken gemaakt", deadline: x.deadline,
+      status: boek ? "Bij boekhouding" : x.afgerondOp ? "Afgerond" : klaar ? "Afspraken gemaakt" : "Nog geen afspraken",
       statusTone: boek ? "indigo" : x.afgerondOp ? "green" : "amber", bijBoekhouding: boek,
       nav: { key: "buurtaanpak", target: { buurtaanpakId: x.id } },
     });

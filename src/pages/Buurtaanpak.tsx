@@ -147,7 +147,7 @@ export function Buurtaanpak({ initieelId }: { initieelId?: string }) {
 
   const maak = () => {
     if (!naam.trim()) return;
-    const id = addBuurtaanpak({ aangemaakt: nu(), naam: naam.trim(), regio: regio.trim(), opdrachtgever: "Stedin / FUES", adressen: [] });
+    const id = addBuurtaanpak({ aangemaakt: nu(), naam: naam.trim(), regio: regio.trim(), opdrachtgever: "Stedin", adressen: [] });
     setNaam(""); setRegio(""); setNieuw(false); setSelId(id);
   };
 
@@ -158,7 +158,7 @@ export function Buurtaanpak({ initieelId }: { initieelId?: string }) {
     try {
       const adressen = await leesExcelAdressen(file);
       if (!adressen.length) { setImportFout("Geen adressen herkend — is dit de Klantafspraaklijst (Excel)?"); return; }
-      const id = addBuurtaanpak({ aangemaakt: nu(), naam: projectNaamVanBestand(file.name), regio: "", opdrachtgever: "Stedin / FUES", adressen });
+      const id = addBuurtaanpak({ aangemaakt: nu(), naam: projectNaamVanBestand(file.name), regio: "", opdrachtgever: "Stedin", adressen });
       setSelId(id);
     } catch {
       setImportFout("Kon het Excel-bestand niet lezen.");
@@ -174,7 +174,7 @@ export function Buurtaanpak({ initieelId }: { initieelId?: string }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold text-ink-900">Buurtaanpak</h2>
-          <p className="text-sm text-ink-500">Wijkplanning van de opdrachtgever (Stedin / FUES) omzetten naar afspraken — per straat, met bevestiging.</p>
+          <p className="text-sm text-ink-500">Wijkplanning van de opdrachtgever (Stedin) omzetten naar afspraken — per straat, met bevestiging.</p>
         </div>
         {isLeiding && (
           <div className="flex flex-wrap items-center gap-2">

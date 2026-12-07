@@ -7,6 +7,8 @@ import { Keuze } from "../components/Keuze";
 import { VERLOF_TYPES, type VerlofType, type VerlofStatus, type Verlof as VerlofT } from "../lib/types";
 import { magVerlofBeoordelen } from "../lib/rechten";
 import { useVerlofBeslissingen, beslisVerlof } from "../lib/verlofBeslissingen";
+import { vrijeDagen, opgenomenDagen } from "./VrijeDagen";
+import { werkdagenExclFeestdagen } from "../lib/feestdagen";
 
 const veld = "w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
 const labelCls = "mb-1 block text-xs font-semibold text-ink-600";
@@ -77,6 +79,39 @@ export function Verlof() {
           <span className="inline-flex items-center gap-1.5 rounded-full bg-ink-100 px-3 py-1 text-xs font-semibold text-ink-500"><Lock className="h-3.5 w-3.5" /> Goedkeuren doen Tijn en Roxanne</span>
         )}
       </div>
+
+      {/* Jouw vrije dagen dit jaar: wat je hebt, wat al is opgenomen, wat nog loopt en wat er over is. */}
+      {(() => {
+        const jaar = vandaag.getFullYear();
+        const ik = users.find((u) => u.id === currentUser.id) ?? currentUser;
+        const totaal = vrijeDagen(ik, verlof, jaar);
+        const opgenomen = opgenomenDagen(verlof, ik.id, `${jaar}-01-01`, `${jaar}-12-31`);
+        const aangevraagd = verlof.filter((v) => v.medewerkerId === ik.id && effStatus(v) === "Aangevraagd" && v.type !== "Ziek" && v.van <= `${jaar}-12-31` && v.tot >= `${jaar}-01-01`)
+          .reduce((s, v) => s + werkdagenExclFeestdagen(v.van < `${jaar}-01-01` ? `${jaar}-01-01` : v.van, v.tot > `${jaar}-12-31` ? `${jaar}-12-31` : v.tot), 0);
+        const over = Math.max(0, totaal - opgenomen);
+        const pct = totaal ? Math.min(100, (opgenomen / totaal) * 100) : 0;
+        const pctA = totaal ? Math.min(100 - pct, (aangevraagd / totaal) * 100) : 0;
+        return (
+          <Card className="p-5">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <div className="text-xs font-semibold uppercase tracking-wide text-ink-500">Jouw vrije dagen {jaar}</div>
+                <div className="mt-1 text-3xl font-bold text-ink-900">{over} <span className="text-base font-semibold text-ink-500">van {totaal} over</span></div>
+              </div>
+              <div className="flex gap-4 text-sm">
+                <div><div className="font-bold text-ink-900">{opgenomen}</div><div className="text-xs text-ink-500">opgenomen</div></div>
+                <div><div className="font-bold text-amber-700">{aangevraagd}</div><div className="text-xs text-ink-500">aangevraagd</div></div>
+                <div><div className="font-bold text-green-700">{Math.max(0, over - aangevraagd)}</div><div className="text-xs text-ink-500">nog vrij te plannen</div></div>
+              </div>
+            </div>
+            <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-ink-100">
+              <div className="bg-brand-500" style={{ width: `${pct}%` }} />
+              <div className="bg-amber-400" style={{ width: `${pctA}%` }} />
+            </div>
+            <p className="mt-2 text-xs text-ink-400">Werkdagen (ma–vr, zonder feestdagen). Ziekte telt niet mee. Wie dit jaar niet ziek is geweest, krijgt er 2 dagen bij.</p>
+          </Card>
+        );
+      })()}
 
       {/* Aanvragen */}
       <Card className="space-y-3 p-4">
