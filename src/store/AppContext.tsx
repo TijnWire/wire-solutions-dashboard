@@ -2090,7 +2090,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const addRonde: AppState["addRonde"] = (r) => {
     const id = nextId("r");
-    setRondes((prev) => [{ ...r, id }, ...prev]);
+    setRondes((prev) => [{ ...r, id, bijgewerktOp: new Date().toISOString() }, ...prev]);
     return id;
   };
 
@@ -2099,15 +2099,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const updateRonde: AppState["updateRonde"] = (id, patch) =>
     setRondes((prev) => prev.map((r) => {
       if (r.id !== id) return r;
-      if (!patch.adressen) return { ...r, ...patch };
-      const oud = new Map(r.adressen.map((a) => [a.id, a]));
       const nu = new Date().toISOString();
+      if (!patch.adressen) return { ...r, ...patch, bijgewerktOp: nu };
+      const oud = new Map(r.adressen.map((a) => [a.id, a]));
       const adressen = patch.adressen.map((a) => {
         if (a.status !== "Gegooid") return a.gegooidOp ? { ...a, gegooidOp: undefined } : a;
         if (a.gegooidOp) return a;
         return { ...a, gegooidOp: oud.get(a.id)?.status === "Gegooid" ? oud.get(a.id)?.gegooidOp : nu };
       });
-      return { ...r, ...patch, adressen };
+      return { ...r, ...patch, adressen, bijgewerktOp: nu };
     }));
 
   const deleteRonde: AppState["deleteRonde"] = (id) => {

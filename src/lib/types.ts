@@ -216,6 +216,9 @@ export type RondeFase = "concept" | "gecontroleerd" | "bevestigd" | "gefactureer
 
 export type Brievenronde = {
   id: string;
+  // Laatste wijziging (07-12-2026). Zonder dit stempel won bij het synchroniseren altijd de centrale
+  // versie, waardoor net afgegooide adressen (bijv. via "Hele straat") weer op "Te doen" sprongen.
+  bijgewerktOp?: string;
   straat: string;
   postcode: string;
   plaats: string;

@@ -1,4 +1,4 @@
-import { useState, useEffect, Fragment } from "react";
+import { useState, useEffect, Fragment, useRef } from "react";
 import {
   Plus,
   ArrowLeft,
@@ -996,12 +996,19 @@ function MapDetail({ naam, rondes, isLeiding, onOpenRonde, onTerug }: { naam: st
   const [nieuw, setNieuw] = useState({ straat: "", huisnummer: "", toevoeging: "", postcode: "", plaats: "" });
   const nu = () => new Date().toISOString();
 
-  // Straten met nog te gooien adressen bovenaan (open werk eerst), daarna op naam/postcode.
-  const straten = [...rondes].sort((a, b) => {
+  // Straten met nog te gooien adressen bovenaan (open werk eerst), daarna op naam/postcode. De volgorde
+  // wordt vastgezet zolang je in de map bent: anders springt een straat die je net met "Hele straat" hebt
+  // afgegooid meteen naar onderen en lijkt het alsof de huisnummers niet groen zijn geworden.
+  const volgordeRef = useRef<string[]>([]);
+  const bekend = new Set(volgordeRef.current);
+  const nieuweIds = [...rondes].sort((a, b) => {
     const oa = teGooien(a) > 0 ? 0 : 1, ob = teGooien(b) > 0 ? 0 : 1;
     if (oa !== ob) return oa - ob;
     return a.straat.localeCompare(b.straat, "nl") || a.postcode.localeCompare(b.postcode);
-  });
+  }).map((r) => r.id).filter((id) => !bekend.has(id));
+  if (nieuweIds.length) volgordeRef.current = [...volgordeRef.current, ...nieuweIds];
+  const plek = new Map(volgordeRef.current.map((id, i) => [id, i]));
+  const straten = [...rondes].sort((a, b) => (plek.get(a.id) ?? 0) - (plek.get(b.id) ?? 0));
   const { teBezorgen, openA, pct, alAfgerond, pd, regel } = mapStats(rondes);
   const deadline = rondes.find((r) => r.deadline)?.deadline ?? "";
   const toegewezen = toegewezenIds(rondes.find((r) => r.toegewezenAan));
