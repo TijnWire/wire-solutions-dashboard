@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
-import { Briefcase, Users, Receipt, AlertTriangle, Search, X, CalendarClock, ChevronRight } from "lucide-react";
-import { lopendWerk, type WerkItem, type WerkSoort } from "../lib/werkOverzicht";
+import { Briefcase, Users, Receipt, AlertTriangle, Search, X, CalendarClock, ChevronRight, ChevronLeft } from "lucide-react";
+import { lopendWerk, type WerkItem, type WerkSoort, type WeekKeuze } from "../lib/werkOverzicht";
+import { weekStartISO, weekEindISO, verschuifWeek, weekNummer, weekBereik } from "../lib/week";
 import { useApp } from "../store/AppContext";
 import { useNav } from "../store/NavContext";
 import { Card, Badge } from "../components/ui";
@@ -12,7 +13,14 @@ const veld = "w-full rounded-lg border border-ink-200 px-3 py-2 text-sm outline-
 export function Projectbeheer() {
   const { users, rondes, schouwMappen, schouwafspraken, buurtaanpak, gasProjecten, gasAdressen, saneringen, tauwOpdrachten } = useApp();
   const [soortFilter, setSoortFilter] = useState<"" | WerkSoort>("");
-  const werk = useMemo(() => lopendWerk({ rondes, schouwMappen, schouwafspraken, buurtaanpak, gasProjecten, gasAdressen, saneringen, tauwOpdrachten }), [rondes, schouwMappen, schouwafspraken, buurtaanpak, gasProjecten, gasAdressen, saneringen, tauwOpdrachten]);
+  // Weekkeuze: "alle weken" of één week (maandag-ISO). Bij schouwafspraken tellen de afspraken van de week erna mee.
+  const [weekMa, setWeekMa] = useState<string | null>(null);
+  const deWeek: WeekKeuze | undefined = weekMa ? { van: weekMa, tot: weekEindISO(weekMa), nr: weekNummer(weekMa) } : undefined;
+  const werkAlles = useMemo(() => lopendWerk({ rondes, schouwMappen, schouwafspraken, buurtaanpak, gasProjecten, gasAdressen, saneringen, tauwOpdrachten }, deWeek),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [rondes, schouwMappen, schouwafspraken, buurtaanpak, gasProjecten, gasAdressen, saneringen, tauwOpdrachten, weekMa]);
+  // In een gekozen week alleen het werk waar die week iets gebeurt.
+  const werk = deWeek ? werkAlles.filter((w) => (w.week?.n ?? 0) > 0) : werkAlles;
   const { navigeer } = useNav();
   const [zoek, setZoek] = useState("");
   const naamVanUser = (id: string) => users.find((u) => u.id === id)?.naam ?? "Onbekend";
@@ -55,6 +63,20 @@ export function Projectbeheer() {
         </div>
       </Card>
 
+      {/* Week kiezen */}
+      <Card className="flex flex-wrap items-center gap-2 p-3">
+        <CalendarClock className="ml-1 h-4 w-4 text-ink-400" />
+        <button type="button" onClick={() => setWeekMa(null)} className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${!weekMa ? "bg-brand-600 text-white" : "text-ink-600 hover:bg-ink-100"}`}>Alle weken</button>
+        <div className="flex items-center rounded-xl border border-ink-200 bg-white">
+          <button type="button" aria-label="Vorige week" onClick={() => setWeekMa(verschuifWeek(weekMa ?? weekStartISO(dag), -1))} className="rounded-l-xl p-2 text-ink-500 hover:bg-ink-50"><ChevronLeft className="h-4 w-4" /></button>
+          <button type="button" onClick={() => setWeekMa(weekStartISO(dag))} className={`min-w-[150px] px-3 py-1.5 text-sm font-semibold ${weekMa ? "text-brand-700" : "text-ink-700"}`}>
+            {weekMa ? `Week ${weekNummer(weekMa)}${weekMa === weekStartISO(dag) ? " · deze week" : ""}` : `Deze week (${weekNummer(dag)})`}
+          </button>
+          <button type="button" aria-label="Volgende week" onClick={() => setWeekMa(verschuifWeek(weekMa ?? weekStartISO(dag), 1))} className="rounded-r-xl p-2 text-ink-500 hover:bg-ink-50"><ChevronRight className="h-4 w-4" /></button>
+        </div>
+        {weekMa && <span className="text-xs text-ink-500">{weekBereik(weekMa)} · schouwafspraken tonen de afspraken voor week {weekNummer(weekMa) + 1} (ze worden een week vooruit gepland)</span>}
+      </Card>
+
       {/* Lopend werk uit alle onderdelen */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -66,7 +88,7 @@ export function Projectbeheer() {
           ))}
         </div>
         {werkGefilterd.length === 0 ? (
-          <Card className="p-8 text-center text-sm text-ink-500">{q ? "Niets gevonden met deze zoekterm." : "Er loopt op dit moment geen werk."}</Card>
+          <Card className="p-8 text-center text-sm text-ink-500">{q ? "Niets gevonden met deze zoekterm." : weekMa ? `Geen afspraken of bezorgde brieven in week ${weekNummer(weekMa)}.` : "Er loopt op dit moment geen werk."}</Card>
         ) : (
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {werkGefilterd.map((w) => <WerkKaart key={w.id} w={w} naamVanUser={naamVanUser} dag={dag} over7={over7} onOpen={() => navigeer(w.nav.key, w.nav.target)} />)}
@@ -93,21 +115,30 @@ function WerkKaart({ w, naamVanUser, dag, over7, onOpen }: { w: WerkItem; naamVa
   const dlKleur = !dl || w.bijBoekhouding ? "text-ink-500" : dl < dag ? "font-semibold text-red-600" : dl <= over7 ? "font-semibold text-amber-700" : "text-ink-500";
   const voornamen = w.mensen.map((id) => naamVanUser(id).split(" ")[0]);
   return (
-    <button type="button" onClick={onOpen} className="group flex flex-col gap-2.5 rounded-2xl border border-ink-200 bg-white p-4 text-left shadow-card transition hover:border-brand-300 hover:shadow-cardhover">
-      <div className="flex items-center gap-2">
+    <button type="button" onClick={onOpen} className="group flex w-full min-w-0 flex-col gap-3 rounded-2xl border border-ink-200 bg-white p-4 text-left shadow-card transition hover:border-brand-300 hover:shadow-cardhover">
+      <div className="flex w-full min-w-0 flex-wrap items-center gap-1.5">
         <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${SOORT_KLEUR[w.soort]}`}>{w.soort}</span>
         {w.pd && <span className="rounded-md bg-ink-900 px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-white">{w.pd}</span>}
-        <span className="ml-auto"><Badge tone={w.statusTone}>{w.status}</Badge></span>
+        <span className="ml-auto shrink-0"><Badge tone={w.statusTone}>{w.status}</Badge></span>
       </div>
-      <div className="min-w-0">
+      <div className="w-full min-w-0">
         <div className="truncate font-semibold text-ink-900">{w.naam}</div>
         {w.sub && <div className="truncate text-xs text-ink-500">{w.sub}</div>}
       </div>
-      {w.totaal === 0 && <div className="text-xs font-semibold text-ink-600">{w.klaar} {w.eenheid}</div>}
+      {w.week && (
+        <div className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 ${w.week.n ? "bg-brand-50" : "bg-ink-50"}`}>
+          <span className={`text-xs font-semibold first-letter:uppercase ${w.week.n ? "text-brand-800" : "text-ink-500"}`}>{w.week.tekst}</span>
+          <span className={`text-lg font-bold tabular-nums ${w.week.n ? "text-brand-700" : "text-ink-400"}`}>{w.week.n}</span>
+        </div>
+      )}
+      {w.totaal === 0 && <div className="text-xs font-semibold text-ink-600">{w.klaar} {w.eenheid} in totaal</div>}
       {w.totaal > 0 && (
-        <div>
-          <div className="mb-1 flex justify-between text-xs text-ink-500"><span>{w.klaar} van {w.totaal} {w.eenheid}</span><span className="font-semibold text-ink-700">{pct}%</span></div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-ink-100"><div className={`h-full rounded-full ${pct === 100 ? "bg-green-500" : "bg-brand-500"}`} style={{ width: `${pct}%` }} /></div>
+        <div className="w-full">
+          <div className="mb-1.5 flex w-full items-baseline justify-between gap-3">
+            <span className="text-xs text-ink-500"><span className="font-semibold text-ink-800">{w.klaar}</span> van {w.totaal} {w.eenheid}</span>
+            <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-xs font-bold tabular-nums ${pct === 100 ? "bg-green-50 text-green-700" : "bg-brand-50 text-brand-700"}`}>{pct}%</span>
+          </div>
+          <div className="h-2 w-full overflow-hidden rounded-full bg-ink-100"><div className={`h-full rounded-full ${pct === 100 ? "bg-green-500" : "bg-brand-500"}`} style={{ width: `${pct}%` }} /></div>
         </div>
       )}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">

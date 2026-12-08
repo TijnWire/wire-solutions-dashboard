@@ -24,7 +24,14 @@ export type WerkItem = {
   statusTone: "green" | "amber" | "indigo" | "slate" | "red";
   bijBoekhouding: boolean;
   nav: { key: string; target?: NavTarget };
+  week?: { n: number; tekst: string }; // alleen bij een gekozen week: wat er in die week gebeurt
 };
+
+// Gekozen week: maandag t/m zondag (ISO). Schouwafspraken worden minimaal een week vooruit gepland,
+// dus bij week N tellen we de schouwafspraken van week N+1.
+export type WeekKeuze = { van: string; tot: string; nr: number };
+const plus7 = (iso: string) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + 7); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const inWeek = (d: string | undefined, w: WeekKeuze) => !!d && d.slice(0, 10) >= w.van && d.slice(0, 10) <= w.tot;
 
 type Bronnen = {
   rondes: Brievenronde[];
@@ -38,7 +45,8 @@ type Bronnen = {
 };
 
 
-export function lopendWerk(b: Bronnen): WerkItem[] {
+export function lopendWerk(b: Bronnen, wk?: WeekKeuze): WerkItem[] {
+  const volgende = wk ? { van: plus7(wk.van), tot: plus7(wk.tot), nr: wk.nr + 1 } : undefined;
   const uit: WerkItem[] = [];
 
   // Brieven — per map (alle straten van één import samen).
@@ -60,6 +68,7 @@ export function lopendWerk(b: Bronnen): WerkItem[] {
       status: boek ? "Bij boekhouding" : klaar === adr.length && adr.length ? "Klaar" : klaar ? "Bezig" : mensen.length ? "Toegewezen" : "Nog niet gestart",
       statusTone: boek ? "indigo" : klaar === adr.length && adr.length ? "green" : klaar ? "amber" : "slate", bijBoekhouding: boek,
       nav: rs[0].mapNaam ? { key: "brieven", target: { brievenMap: rs[0].mapNaam } } : { key: "brieven", target: { ronde: rs[0].id } },
+      week: wk ? { n: adr.filter((a) => a.status === "Gegooid" && inWeek(a.gegooidOp, wk)).length, tekst: `brieven bezorgd in week ${wk.nr}` } : undefined,
     });
   }
 
@@ -81,6 +90,9 @@ export function lopendWerk(b: Bronnen): WerkItem[] {
       status: boek ? "Bij boekhouding" : m.afgerondOp ? "Afgerond" : klaar ? "Afspraken gemaakt" : "Nog geen afspraken",
       statusTone: boek ? "indigo" : m.afgerondOp ? "green" : klaar ? "amber" : "slate", bijBoekhouding: boek,
       nav: { key: bodem ? "tauw" : "schouwafspraken" },
+      week: wk ? (bodem
+        ? { n: afs.filter((a) => inWeek(a.datum, wk)).length, tekst: `afspraken in week ${wk.nr}` }
+        : { n: afs.filter((a) => inWeek(a.datum, volgende!)).length, tekst: `afspraken voor week ${volgende!.nr}` }) : undefined,
     });
   }
 
@@ -95,6 +107,7 @@ export function lopendWerk(b: Bronnen): WerkItem[] {
       status: boek ? "Bij boekhouding" : x.afgerondOp ? "Afgerond" : klaar ? "Afspraken gemaakt" : "Nog geen afspraken",
       statusTone: boek ? "indigo" : x.afgerondOp ? "green" : "amber", bijBoekhouding: boek,
       nav: { key: "buurtaanpak", target: { buurtaanpakId: x.id } },
+      week: wk ? { n: x.adressen.filter((a) => a.bevestigd && inWeek(a.datum, wk)).length, tekst: `afspraken in week ${wk.nr}` } : undefined,
     });
   }
 
@@ -110,6 +123,7 @@ export function lopendWerk(b: Bronnen): WerkItem[] {
       status: weigert ? `${weigert} weigert` : klaar === adr.length && adr.length ? "Alles afgesproken" : "Bezig",
       statusTone: weigert ? "red" : klaar === adr.length && adr.length ? "green" : "amber", bijBoekhouding: false,
       nav: { key: "gas", target: { gasProject: g.id } },
+      week: wk ? { n: adr.filter((a) => a.status === "afgesproken" && inWeek(a.datum, wk)).length, tekst: `afspraken in week ${wk.nr}` } : undefined,
     });
   }
 
@@ -122,6 +136,7 @@ export function lopendWerk(b: Bronnen): WerkItem[] {
       eenheid: "afspraken gemaakt", deadline: s.deadline, status: TAUW_STATUS_LABEL[s.status] ?? s.status,
       statusTone: s.status === "gecontroleerd" || s.status === "verstuurd" ? "green" : s.status === "ter_controle" ? "indigo" : s.status === "toegewezen" ? "amber" : "slate", bijBoekhouding: false,
       nav: { key: "saneren", target: { saneringId: s.id } },
+      week: wk ? { n: s.adressen.filter((a) => inWeek((a as { datum?: string }).datum, wk)).length, tekst: `afspraken in week ${wk.nr}` } : undefined,
     });
   }
 
@@ -133,6 +148,7 @@ export function lopendWerk(b: Bronnen): WerkItem[] {
       klaar: 0, totaal: t.adressen.length, eenheid: "adressen", deadline: t.deadline, status: TAUW_STATUS_LABEL[t.status] ?? t.status,
       statusTone: t.status === "gecontroleerd" || t.status === "verstuurd" ? "green" : t.status === "ter_controle" ? "indigo" : t.status === "toegewezen" ? "amber" : "slate", bijBoekhouding: false,
       nav: { key: "tauw", target: { tauwId: t.id } },
+      week: wk ? { n: 0, tekst: `in week ${wk.nr}` } : undefined,
     });
   }
 
