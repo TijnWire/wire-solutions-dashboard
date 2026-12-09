@@ -171,8 +171,19 @@ export function meldingenVoor(user: User, data: MeldingData): Melding[] {
 
   // Afgeronde brievenrondes die klaarstaan voor de boekhouding (facturatie)
   if (isLeiding) {
-    for (const r of rondes.filter((r) => r.boekhouding === "te_factureren" && !r.verwijderd)) {
-      m.push({ id: "ronde-fact-" + r.id, ernst: "info", titel: `Brievenronde afgerond: ${r.straat}`, tekst: "Klaar voor facturatie — verwerk bij de boekhouding.", navKey: "facturen", target: { ronde: r.id } });
+    // Eén melding per opdracht (map / PD-nummer), en pas als álle straten van die opdracht zijn afgerond —
+    // niet meer een melding per straat.
+    const opdrachten = new Map<string, typeof rondes>();
+    for (const r of rondes.filter((r) => !r.verwijderd)) {
+      const k = r.mapNaam || r.pdNummer || r.projectId || r.id;
+      opdrachten.set(k, [...(opdrachten.get(k) ?? []), r]);
+    }
+    for (const [k, lijst] of opdrachten) {
+      if (!lijst.every((r) => r.boekhouding === "te_factureren" || r.boekhouding === "gefactureerd")) continue;
+      const open = lijst.filter((r) => r.boekhouding === "te_factureren");
+      if (!open.length) continue;
+      const naam = lijst[0].mapNaam || lijst[0].pdNummer || lijst[0].straat;
+      m.push({ id: "opdracht-fact-" + k, ernst: "info", titel: `Brieven afgerond: ${naam}`, tekst: `Hele opdracht klaar (${lijst.length} ${lijst.length === 1 ? "straat" : "straten"}) — verwerk bij de boekhouding.`, navKey: "facturen", target: { ronde: open[0].id } });
     }
   }
 

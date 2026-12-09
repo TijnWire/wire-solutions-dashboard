@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Plus, ArrowLeft, Search, Loader2, AlertCircle,
-  FolderOpen, RotateCcw, Building2, ChevronRight,
+  FolderOpen, RotateCcw, Building2, ChevronRight, MapPin,
 } from "lucide-react";
 import { useApp } from "../store/AppContext";
 import { DatumKiezer } from "../components/DatumKiezer";
@@ -191,6 +191,10 @@ export function SaneerDossiers({ archiefExtra, initieelPd }: { archiefExtra?: Re
   // Lijst of agenda (maandkalender met de geplande adressen per dag).
   const [weergave, setWeergave] = useState<"lijst" | "agenda">("lijst");
 
+  // Regio: alleen de lijst en agenda van die regio tonen (onthouden per toestel).
+  const [regioKeuze, setRegioKeuze] = useState<Regio | "">(() => { try { return (localStorage.getItem("wire.saneerRegio") as Regio) || ""; } catch { return ""; } });
+  const kiesRegio = (r: Regio | "") => { setRegioKeuze(r); try { localStorage.setItem("wire.saneerRegio", r); } catch { /* */ } };
+
   const laad = () => { void haalDossiers().then(setDossiers); };
   const openDossier = useCallback((pd: string) => setOpen(pd), []);
   useEffect(laad, []);
@@ -199,7 +203,7 @@ export function SaneerDossiers({ archiefExtra, initieelPd }: { archiefExtra?: Re
 
   // De telling moet over álle dossiers gaan, niet over wat er na de periodefilter overblijft —
   // anders zegt het tabblad "Archief (0)" terwijl er van vorig jaar tientallen in staan.
-  const alle = dossiers ?? [];
+  const alle = useMemo(() => (dossiers ?? []).filter((d) => !regioKeuze || (d.regio ?? "").trim().toLowerCase() === regioKeuze.toLowerCase()), [dossiers, regioKeuze]);
   const klaarLijst = useMemo(() => alle.filter((d) => d.status === "afgerond"), [alle]);
   const archiefLijst = useMemo(() => alle.filter((d) => d.status === "afgeboekt"), [alle]);
   const inTab = useMemo(
@@ -245,10 +249,22 @@ export function SaneerDossiers({ archiefExtra, initieelPd }: { archiefExtra?: Re
       </div>
 
       {/* Een dag van tevoren: vandaag nabellen en vandaag de herinnerings-sms versturen voor de afspraken van morgen. */}
-      {tab === "overzicht" && dossiers && <SaneerBellijstMorgen dossiers={dossiers} />}
+      {tab === "overzicht" && dossiers && <SaneerBellijstMorgen dossiers={alle} />}
 
       {/* Overzicht / Archief: op dezelfde plek als bij Bodemonderzoeken — onder de kop en de lijsten, boven de dossiers. */}
       <WerkTabs tab={tab} setTab={setTab} klaar={klaarLijst.length} archief={archiefLijst.length} zonderStedin />
+
+      {/* Regio kiezen: lijst en agenda tonen alleen die regio */}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-700"><MapPin className="h-4 w-4 text-ink-400" /> Regio</span>
+        {(["", ...REGIOS] as const).map((r) => (
+          <button key={r || "alle"} type="button" onClick={() => kiesRegio(r)}
+            className={`rounded-full border px-3.5 py-1.5 text-sm font-semibold transition ${regioKeuze === r ? "border-brand-500 bg-brand-600 text-white" : "border-ink-200 bg-white text-ink-700 hover:bg-ink-50"}`}>
+            {r || "Alle regio's"}
+            {r && dossiers && <span className={`ml-1.5 text-xs ${regioKeuze === r ? "text-white/80" : "text-ink-400"}`}>{dossiers.filter((d) => (d.regio ?? "").trim().toLowerCase() === r.toLowerCase() && d.status !== "afgeboekt").length}</span>}
+          </button>
+        ))}
+      </div>
 
       {tab === "overzicht" && (
         <div className="inline-flex rounded-xl bg-ink-100 p-1">
@@ -263,7 +279,7 @@ export function SaneerDossiers({ archiefExtra, initieelPd }: { archiefExtra?: Re
       {tab === "overzicht" && weergave === "agenda" ? (
         dossiers === null ? (
           <div className="flex items-center justify-center gap-2 py-16 text-sm text-ink-400"><Loader2 className="h-4 w-4 animate-spin" /> Bezig met ophalen…</div>
-        ) : <SaneerAgenda dossiers={dossiers} onOpenDossier={openDossier} />
+        ) : <SaneerAgenda dossiers={alle} onOpenDossier={openDossier} regio={regioKeuze || undefined} />
       ) : (<>
       {tab !== "archief" && filter.balk}
 

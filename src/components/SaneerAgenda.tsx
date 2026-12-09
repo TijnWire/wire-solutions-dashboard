@@ -16,7 +16,7 @@ const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
 const isISO = (s?: string) => !!s && /^\d{4}-\d{2}-\d{2}/.test(s);
 const dagTitel = (s: string) => new Date(s + "T12:00:00").toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" });
 
-export function SaneerAgenda({ dossiers, onOpenDossier }: { dossiers: Dossier[]; onOpenDossier: (pd: string) => void }) {
+export function SaneerAgenda({ dossiers, onOpenDossier, regio }: { dossiers: Dossier[]; onOpenDossier: (pd: string) => void; regio?: string }) {
   const { saneringen, currentUser } = useApp();
   const [flow, setFlow] = useState<Gepland[] | null>(null);
   const vandaag = iso(new Date());
@@ -51,13 +51,14 @@ export function SaneerAgenda({ dossiers, onOpenDossier }: { dossiers: Dossier[];
     const uit: Gepland[] = [];
     for (const s of saneringen) {
       if (s.verwijderd) continue;
+      if (regio && (s.regio ?? "").trim().toLowerCase() !== regio.toLowerCase()) continue;
       for (const a of s.adressen) {
         if (!isISO(a.datum)) continue;
         uit.push({ id: `${s.id}-${a.id}`, datum: a.datum.slice(0, 10), tijd: a.tijd, straat: a.straat, huisnummer: a.huisnummer, plaats: a.plaats, bewoner: a.naam, telefoon: a.telefoon, groep: s.naam });
       }
     }
     return uit;
-  }, [saneringen, currentUser]);
+  }, [saneringen, currentUser, regio]);
 
   const alles = useMemo(() => [...(flow ?? []), ...oud], [flow, oud]);
   const perDag = useMemo(() => {
