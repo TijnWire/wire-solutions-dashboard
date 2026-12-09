@@ -1,4 +1,4 @@
-import { BODEM_ADRESSEN_SEED, BODEM_VERWIJDERD, BODEM_STRAAT_CORRECTIE, BODEM_EXTRA, BODEM_BESTAAT_NIET } from "../lib/bodemAdressenSeed";
+import { BODEM_ADRESSEN_SEED, BODEM_VERWIJDERD, BODEM_STRAAT_CORRECTIE, BODEM_EXTRA, BODEM_BESTAAT_NIET, BODEM_VERPLAATST } from "../lib/bodemAdressenSeed";
 import { ROTTERDAM_W49 } from "../lib/rotterdamWeek49";
 import { ROTTERDAM_DANNY_W50 } from "../lib/rotterdamDannyW50";
 import { ROTTERDAM_RENE_W50 } from "../lib/rotterdamReneW50";
@@ -1840,6 +1840,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const nu = new Date().toISOString();
     setGasAdressen((prev) => prev.filter((a) => !weg.includes(a.id)).map((a) => (BODEM_STRAAT_CORRECTIE[a.id] && a.straat !== BODEM_STRAAT_CORRECTIE[a.id] ? { ...a, straat: BODEM_STRAAT_CORRECTIE[a.id], bijgewerktOp: nu } : a)));
     if (weg.length) tomb("gasAdressen", ...weg);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, gasAdressen]);
+
+  // Adressen naar de map van een andere plaats verplaatsen (status, brief en notities blijven behouden).
+  useEffect(() => {
+    if (!hydrated) return;
+    const doel = (a: GasAdres) => BODEM_VERPLAATST.find(([p, st, nr]) => a.projectId === p && a.straat.trim().toLowerCase() === st && `${a.huisnummer}${a.toevoeging}`.replace(/\s+/g, "").toLowerCase() === nr)?.[3];
+    if (!gasAdressen.some((a) => doel(a))) return;
+    const nu = new Date().toISOString();
+    setGasAdressen((prev) => prev.map((a) => { const pl = doel(a); return pl ? { ...a, projectId: `bodem:${normPlaats(pl)}`, plaats: pl, volgorde: 999, bijgewerktOp: nu } : a; }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, gasAdressen]);
 

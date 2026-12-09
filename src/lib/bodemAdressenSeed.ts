@@ -99,6 +99,9 @@ export const BODEM_VERWIJDERD = ["bodem-lexmond-4", "bodem-lexmond-15", "bodem-l
 // Adressen die niet bestaan, ook als ze met een ander id (bijv. handmatig) zijn toegevoegd: [project, straat, huisnummer+toevoeging].
 export const BODEM_BESTAAT_NIET: [string, string, string][] = [["bodem:lexmond", "kom lekdijk", "50"]];
 // Verbeterde straatnamen (op id).
+// Adressen die bij een andere plaats horen: [van-project, straat, huisnummer, naar-plaats]
+// Molendijk 9 (09-12-2026): afspraak gemaakt binnen Nieuwersluis, bewoner kon geen andere datum.
+export const BODEM_VERPLAATST: [string, string, string, string][] = [["bodem:loenen aan de vecht", "molendijk", "9", "Nieuwersluis"]];
 export const BODEM_STRAAT_CORRECTIE: Record<string, string> = { "bodem-lexmond-25": "Kortenhoevenseweg" };
 // Later (weer) toegevoegd. Eigen, nieuwe id's: een eerder verwijderd id komt niet terug.
 // [id, plaats, straat, huisnummer, toevoeging, postcode, opmerking]
