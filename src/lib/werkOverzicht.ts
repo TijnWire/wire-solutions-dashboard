@@ -80,7 +80,7 @@ export function lopendWerk(b: Bronnen, wk?: WeekKeuze): WerkItem[] {
     // Wij houden alleen bij of er een afspraak is gemaakt; de uitvoering bewaakt de opdrachtgever.
     // Bodemonderzoek heeft een adressenlijst (x van y afgesproken); schouwafspraken alleen een telling.
     const bodemLijst = bodem ? bodemAdressen(normPlaats(m.naam), b.gasAdressen, afs).filter((a) => a.status !== "weigert") : [];
-    const klaar = bodem && bodemLijst.length ? bodemLijst.filter((a) => a.status === "afgesproken").length : afs.length;
+    const klaar = bodem && bodemLijst.length ? bodemLijst.filter((a) => a.status === "afgesproken" || a.status === "vrij").length : afs.length;
     const totaal = bodem ? bodemLijst.length : 0;
     const mensen = [...new Set(afs.flatMap((a) => toegewezenIds(a as never)))];
     const boek = m.boekhouding === "te_factureren";

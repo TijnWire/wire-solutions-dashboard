@@ -107,17 +107,18 @@ export function perStraat(adressen: GasAdres[]): StraatGroep[] {
   return [...m.entries()].map(([straat, lijst]) => ({
     straat, adressen: lijst,
     brief: lijst.filter((a) => a.briefOp).length,
-    afgesproken: lijst.filter((a) => a.status === "afgesproken").length,
+    afgesproken: lijst.filter((a) => a.status === "afgesproken" || a.status === "vrij").length,
     open: lijst.filter((a) => a.status === "open" || a.status === "niet_thuis").length,
   }));
 }
 
-export type GasTelling = { totaal: number; brief: number; afgesproken: number; nietThuis: number; weigert: number; teDoen: number; viaTelefoon: number; viaDeur: number };
+export type GasTelling = { totaal: number; brief: number; afgesproken: number; vrij: number; nietThuis: number; weigert: number; teDoen: number; viaTelefoon: number; viaDeur: number };
 export function telling(adressen: GasAdres[]): GasTelling {
-  const t: GasTelling = { totaal: adressen.length, brief: 0, afgesproken: 0, nietThuis: 0, weigert: 0, teDoen: 0, viaTelefoon: 0, viaDeur: 0 };
+  const t: GasTelling = { totaal: adressen.length, brief: 0, afgesproken: 0, vrij: 0, nietThuis: 0, weigert: 0, teDoen: 0, viaTelefoon: 0, viaDeur: 0 };
   for (const a of adressen) {
     if (a.briefOp) t.brief++;
     if (a.status === "afgesproken") { t.afgesproken++; if (a.via === "deur") t.viaDeur++; else t.viaTelefoon++; }
+    else if (a.status === "vrij") { t.afgesproken++; t.vrij++; }
     else if (a.status === "niet_thuis") { t.nietThuis++; t.teDoen++; }
     else if (a.status === "weigert") t.weigert++;
     else t.teDoen++;

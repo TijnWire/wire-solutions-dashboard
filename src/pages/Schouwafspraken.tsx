@@ -301,7 +301,30 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
     if (!adres) return;
     const bestaand = afspraken.find((a) => a.status !== "Geannuleerd" && adresSleutel(a.straat, a.huisnummer) === adresSleutel(adres.straat, `${adres.huisnummer}${adres.toevoeging}`));
     if (bestaand) { openBewerk(bestaand); setForm((f) => (f ? { ...f, lijstId: adres.id } : f)); }
-    else openNieuw("", "", 1, adres);
+    else {
+      openNieuw("", "", 1, adres);
+      // Al op "vrij in te plannen"? Dan de bekende gegevens alvast invullen.
+      if (adres.naam || adres.telefoon) setForm((f) => (f ? { ...f, naam: adres.naam ?? "", telefoon: adres.telefoon ?? "" } : f));
+    }
+  };
+  // Bewoner kiest ervoor zelf vrij in te plannen: geen vaste datum/tijd in de planning, maar het adres is
+  // wél klaar (groen) — hier hoeft niemand meer langs.
+  const zetVrij = () => {
+    if (!form || !formLijst || !form.naam.trim()) return;
+    updateGasAdressen([formLijst.id], {
+      status: "vrij", naam: form.naam.trim(), telefoon: form.telefoon.trim() || undefined, opmerking: form.notitie.trim() || undefined,
+      datum: undefined, blok: undefined, afgesprokenOp: new Date().toISOString(), afgesprokenDoor: currentUser.id,
+    });
+    sluit();
+  };
+  const vrijLijst = bodem ? lijstAdressen.filter((x) => x.status === "vrij") : [];
+  const downloadVrij = () => {
+    const rij = (x: GasAdres) => [x.straat, `${x.huisnummer}${x.toevoeging ? ` ${x.toevoeging}` : ""}`, x.postcode, x.plaats, x.naam ?? "", x.telefoon ?? "", x.opmerking ?? "", x.afgesprokenOp ? new Date(x.afgesprokenOp).toLocaleDateString("nl-NL") : ""];
+    const csv = [["Straat", "Huisnummer", "Postcode", "Plaats", "Naam", "Telefoon", "Opmerking", "Vastgelegd op"], ...vrijLijst.map(rij)]
+      .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\r\n");
+    const url = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a"); a.href = url; a.download = `Vrij_in_te_plannen_${overzicht.naam.replace(/\s+/g, "_")}.csv`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
   };
   const formLijst = form?.lijstId ? lijstAdressen.find((x) => x.id === form.lijstId) : undefined;
   const set = (p: Partial<FormState>) => setForm((f) => (f ? { ...f, ...p } : f));
@@ -490,11 +513,33 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="text-base font-bold text-ink-900">Adressen</h3>
             <span className="text-xs text-ink-500">
-              {lijstAdressen.length} adressen · {lijstAdressen.filter((x) => x.briefOp).length} brieven bezorgd · {lijstAdressen.filter((x) => x.status === "afgesproken").length} afgesproken{lijstAdressen.some((x) => x.status === "weigert") ? ` · ${lijstAdressen.filter((x) => x.status === "weigert").length} weigert` : ""}
+              {lijstAdressen.length} adressen · {lijstAdressen.filter((x) => x.briefOp).length} brieven bezorgd · {lijstAdressen.filter((x) => x.status === "afgesproken").length} afgesproken{vrijLijst.length ? ` · ${vrijLijst.length} vrij in te plannen` : ""}{lijstAdressen.some((x) => x.status === "weigert") ? ` · ${lijstAdressen.filter((x) => x.status === "weigert").length} weigert` : ""}
             </span>
           </div>
           <Overzicht straten={lijstStraten} modus={modus} setModus={setModus} kiesAdres={tikHuis} />
         </div>
+      )}
+
+      {/* Bewoners die zelf vrij inplannen: naam + telefoon in één lijst */}
+      {bodem && vrijLijst.length > 0 && (
+        <Card className="overflow-hidden">
+          <div className="flex flex-wrap items-center gap-2 border-b border-ink-100 bg-green-50/70 px-4 py-3">
+            <CalendarClock className="h-4 w-4 text-green-700" />
+            <h3 className="text-sm font-bold text-ink-900">Vrij in te plannen ({vrijLijst.length})</h3>
+            <span className="hidden text-xs text-ink-500 sm:inline">Deze bewoners plannen zelf in — hier hoeft niemand meer langs.</span>
+            <button type="button" onClick={downloadVrij} className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-green-200 bg-white px-3 py-1.5 text-xs font-semibold text-green-800 hover:bg-green-50"><Download className="h-3.5 w-3.5" /> Lijst (Excel)</button>
+          </div>
+          <div className="divide-y divide-ink-100">
+            {[...vrijLijst].sort((a, b) => a.straat.localeCompare(b.straat, "nl") || (parseInt(a.huisnummer) || 0) - (parseInt(b.huisnummer) || 0)).map((x) => (
+              <div key={x.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 text-sm">
+                <button type="button" onClick={() => tikHuis(x.id)} className="min-w-[9rem] text-left font-semibold text-ink-900 hover:text-brand-700">{x.straat} {x.huisnummer}{x.toevoeging ? ` ${x.toevoeging}` : ""}</button>
+                <span className="min-w-[8rem] text-ink-700">{x.naam || <span className="text-ink-400">geen naam</span>}</span>
+                {x.telefoon ? <a href={`tel:${x.telefoon}`} className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline"><Phone className="h-3.5 w-3.5" /> {x.telefoon}</a> : <span className="text-ink-400">geen telefoon</span>}
+                {x.opmerking && <span className="w-full text-xs text-ink-500 sm:w-auto">{x.opmerking}</span>}
+              </div>
+            ))}
+          </div>
+        </Card>
       )}
 
       {/* Planning instellen: dezelfde opzet als bij Bodemonderzoeken (periode + tijdblokken) */}
@@ -626,7 +671,11 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
                 <Plus className="h-4 w-4" /> {bewerkId ? "Opslaan" : "Toevoegen"}
               </button>
               <button type="button" onClick={sluit} className="rounded-lg border border-ink-200 bg-white px-5 py-2.5 text-sm font-semibold text-ink-700 hover:bg-ink-50">Annuleren</button>
-              {formLijst && !bewerkId && (formLijst.status === "weigert" ? (
+              {bodem && formLijst && !bewerkId && formLijst.status !== "weigert" && formLijst.status !== "vrij" && (
+                <button type="button" onClick={zetVrij} disabled={!form.naam.trim()} title={form.naam.trim() ? "Bewoner plant zelf vrij in — geen vaste datum en tijd" : "Vul eerst de naam van de bewoner in"}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-green-300 bg-green-50 px-4 py-2.5 text-sm font-semibold text-green-800 hover:bg-green-100 disabled:opacity-40"><CalendarClock className="h-4 w-4" /> Vrij in te plannen</button>
+              )}
+              {formLijst && !bewerkId && (formLijst.status === "weigert" || formLijst.status === "vrij" ? (
                 <button type="button" onClick={() => { updateGasAdressen([formLijst.id], { status: "open" }); sluit(); }} className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-ink-200 px-4 py-2.5 text-sm font-semibold text-ink-700 hover:bg-ink-50">Weer open zetten</button>
               ) : (
                 <button type="button" onClick={() => { if (confirm(`${formLijst.straat} ${formLijst.huisnummer}${formLijst.toevoeging ? ` ${formLijst.toevoeging}` : ""}: bewoner werkt niet mee?`)) { updateGasAdressen([formLijst.id], { status: "weigert" }); sluit(); } }}
@@ -634,6 +683,7 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
               ))}
             </div>
             {formLijst?.status === "weigert" && !bewerkId && <p className="text-xs font-semibold text-red-600">Dit adres staat op "weigert".</p>}
+            {formLijst?.status === "vrij" && !bewerkId && <p className="text-xs font-semibold text-green-700">Deze bewoner plant zelf vrij in{formLijst.naam ? ` (${formLijst.naam}${formLijst.telefoon ? `, ${formLijst.telefoon}` : ""})` : ""}. Maak je toch een vaste afspraak, dan komt die gewoon in de planning.</p>}
           </Card>
         </div>
       )}

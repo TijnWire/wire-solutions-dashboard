@@ -228,6 +228,7 @@ export function MijnWerk({ initieelProject }: { initieelProject?: string }) {
     for (const pl of plaatsen) {
       for (const a of bodemAdressen(pl, gasAdressen, schouwafspraken.filter((x) => x.soort === "bodem" && !x.gearchiveerd && normPlaats(x.plaats) === pl))) {
         if (a.status === "weigert") continue;
+        if (a.status === "vrij") { gepland++; continue; }
         if (a.status !== "afgesproken") open++;
         else if (a.datum && a.datum < vandaag) gedaan++;
         else gepland++;

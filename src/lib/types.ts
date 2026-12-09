@@ -936,7 +936,8 @@ export const PROJECT_CATEGORIE_LABEL: Record<ProjectCategorie, string> = {
 // afspraak te maken, de rest wordt aan de deur afgesproken → planning per dag in twee tijdsblokken
 // (08:00–12:00 en 12:00–16:00), met per blok één afspraak per ploeg van Stedin.
 export type GasBlok = "ochtend" | "middag";
-export type GasStatus = "open" | "afgesproken" | "niet_thuis" | "weigert";
+// "vrij" (09-12-2026): de bewoner plant zelf vrij in (geen vaste datum/tijd) — telt als afgesproken: hier hoeft niemand meer langs.
+export type GasStatus = "open" | "afgesproken" | "niet_thuis" | "weigert" | "vrij";
 export type GasProject = {
   id: string;
   naam: string;          // bv. "Nieuw-Lekkerland"
@@ -970,6 +971,7 @@ export type GasAdres = {
   blok?: GasBlok;
   via?: "telefoon" | "deur";
   telefoon?: string;
+  naam?: string;         // naam bewoner (o.a. bij "vrij in te plannen")
   opmerking?: string;
   bezoeken?: GasBezoek[]; // keren aangebeld zonder afspraak
   afgesprokenOp?: string;

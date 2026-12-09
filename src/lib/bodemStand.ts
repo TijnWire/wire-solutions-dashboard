@@ -15,13 +15,15 @@ export function bodemAdressen(sleutel: string, gasAdressen: GasAdres[], afsprake
   });
 }
 
-export type BodemCijfers = { adressen: number; brieven: number; afgesproken: number; weigert: number; alleenBrief: number };
+export type BodemCijfers = { adressen: number; brieven: number; afgesproken: number; vrij: number; weigert: number; alleenBrief: number };
 export function bodemCijfers(lijst: GasAdres[]): BodemCijfers {
   return {
     adressen: lijst.length,
     brieven: lijst.filter((x) => x.briefOp).length,
-    afgesproken: lijst.filter((x) => x.status === "afgesproken").length,
+    // "Vrij in te plannen" telt als afgesproken: daar hoeft niemand meer langs.
+    afgesproken: lijst.filter((x) => x.status === "afgesproken" || x.status === "vrij").length,
+    vrij: lijst.filter((x) => x.status === "vrij").length,
     weigert: lijst.filter((x) => x.status === "weigert").length,
-    alleenBrief: lijst.filter((x) => x.briefOp && x.status !== "afgesproken" && x.status !== "weigert").length,
+    alleenBrief: lijst.filter((x) => x.briefOp && x.status !== "afgesproken" && x.status !== "vrij" && x.status !== "weigert").length,
   };
 }

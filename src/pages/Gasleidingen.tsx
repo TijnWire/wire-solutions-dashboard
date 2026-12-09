@@ -10,7 +10,7 @@
 import { useMemo, useRef, useState } from "react";
 import {
   ArrowLeft, Check, ChevronDown, ChevronLeft, ChevronRight, DoorOpen, Download, Flame, FolderOpen, Loader2, Mail,
-  MailCheck, Phone, Plus, Search, Settings2, Trash2, Upload, X, CalendarCheck, Ban, Undo2,
+  MailCheck, Phone, Plus, Search, Settings2, Trash2, Upload, X, CalendarCheck, CalendarClock, Ban, Undo2,
 } from "lucide-react";
 import { useApp } from "../store/AppContext";
 import { Card } from "../components/ui";
@@ -30,11 +30,12 @@ const STAND = {
   geenBrief: { label: "Nog geen brief", blok: "bg-ink-200", tekst: "text-ink-600" },
   brief: { label: "Brief bezorgd", blok: "bg-sky-400", tekst: "text-sky-700" },
   afgesproken: { label: "Afgesproken", blok: "bg-green-500", tekst: "text-green-700" },
+  vrij: { label: "Vrij in te plannen", blok: "bg-green-500", tekst: "text-green-700" },
   weigert: { label: "Weigert", blok: "bg-red-500", tekst: "text-red-700" },
 } as const;
 type StandKey = keyof typeof STAND;
 const standVan = (a: GasAdres): StandKey =>
-  a.status === "afgesproken" ? "afgesproken" : a.status === "weigert" ? "weigert" : a.briefOp ? "brief" : "geenBrief";
+  a.status === "afgesproken" ? "afgesproken" : a.status === "vrij" ? "vrij" : a.status === "weigert" ? "weigert" : a.briefOp ? "brief" : "geenBrief";
 
 export function Gasleidingen({ initieelProject }: { initieelProject?: string }) {
   const { gasProjecten, gasAdressen, currentUser } = useApp();
@@ -272,7 +273,7 @@ function Legenda() {
   return (
     <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-ink-600">
       {(Object.keys(STAND) as StandKey[]).map((k) => (
-        <span key={k} className="inline-flex items-center gap-1.5"><span className={`h-3 w-3 rounded-[3px] ${STAND[k].blok}`} /> {STAND[k].label}</span>
+        <span key={k} className="inline-flex items-center gap-1.5">{k === "vrij" ? <span className="flex h-3.5 w-3.5 items-center justify-center rounded-[3px] bg-green-500 text-white"><CalendarClock className="h-2.5 w-2.5" /></span> : <span className={`h-3 w-3 rounded-[3px] ${STAND[k].blok}`} />} {STAND[k].label}</span>
       ))}
     </div>
   );
@@ -373,6 +374,7 @@ export function Overzicht({ straten, modus, setModus, kiesAdres }: { straten: St
                         className={`relative flex h-9 min-w-[2.75rem] items-center justify-center gap-0.5 rounded-lg px-1.5 text-xs font-bold transition-transform active:scale-95 sm:hover:scale-105 ${st.blok} ${stand === "geenBrief" ? "text-ink-600" : "text-white"} ${raak ? "ring-4 ring-brand-400 ring-offset-1" : ""}`}>
                         {brieven && a.briefOp && stand === "brief" && <Check className="h-3 w-3" />}
                         {stand === "afgesproken" && <CalendarCheck className="h-3 w-3" />}
+                        {stand === "vrij" && <CalendarClock className="h-3 w-3" />}
                         {a.huisnummer}{a.toevoeging}
                       </button>
                     );

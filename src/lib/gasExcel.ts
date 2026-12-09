@@ -56,7 +56,7 @@ export async function exporteerGasAdreslijst(p: GasProject, adressen: GasAdres[]
   const ws = wb.addWorksheet("Adreslijst");
   kop(ws, `Adreslijst – Vervangen gas, ${p.naam}`, `${adressen.length} adressen · stand ${new Date().toLocaleDateString("nl-NL")}`,
     [{ header: "Straat", width: 28 }, { header: "Huisnr.", width: 9 }, { header: "Toev.", width: 7 }, { header: "Postcode", width: 10 }, { header: "Plaats", width: 18 }, { header: "Brief afgeleverd", width: 16 }, { header: "Status", width: 16 }, { header: "Afspraak", width: 26 }]);
-  const STATUS: Record<string, string> = { open: "Nog afspreken", niet_thuis: "Niet thuis", afgesproken: "Afgesproken", weigert: "Weigert" };
+  const STATUS: Record<string, string> = { open: "Nog afspreken", niet_thuis: "Niet thuis", afgesproken: "Afgesproken", weigert: "Weigert", vrij: "Vrij in te plannen" };
   for (const a of [...adressen].sort((x, y) => x.volgorde - y.volgorde)) {
     const r = ws.addRow([a.straat, a.huisnummer, a.toevoeging, a.postcode, a.plaats, a.briefOp ? "ja" : "nee", STATUS[a.status] ?? "", a.status === "afgesproken" && a.datum ? `${datumNL(a.datum)} ${GAS_BLOKKEN.find((x) => x.key === a.blok)?.kort ?? ""}` : ""]);
     r.getCell(6).font = { bold: true, color: { argb: a.briefOp ? "FF16A34A" : "FFDC2626" } };
