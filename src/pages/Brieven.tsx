@@ -339,7 +339,7 @@ function RondeDetail({ ronde, onTerug }: { ronde: Brievenronde; onTerug: () => v
         className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-500 hover:text-ink-800"
       >
         <ArrowLeft className="h-4 w-4" />
-        Terug naar rondes
+        Terug naar straten
       </button>
 
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -911,6 +911,17 @@ const sorteerAdr = (adr: Adres[]) => [...adr].sort((a, b) => a.huisnummer - b.hu
 
 // Samenvatting van één map. Gedeeld door de maprij in het overzicht en de detailpagina, zodat de
 // tellingen op allebei nooit uit elkaar lopen.
+// Wanneer zijn de brieven van deze opdracht gegooid? Op basis van gegooidOp per adres (anders de afronddatum).
+const DAG = (iso: string) => new Date(iso + "T12:00:00").toLocaleDateString("nl-NL", { day: "numeric", month: "short", year: "numeric" });
+function gegooidOpLabel(rondes: Brievenronde[]): string {
+  const dagen = rondes.flatMap((r) => r.adressen.map((a) => a.gegooidOp?.slice(0, 10)).filter((d): d is string => !!d && /^\d{4}-\d{2}-\d{2}$/.test(d)));
+  if (!dagen.length) for (const r of rondes) if (r.verstuurdOp) dagen.push(r.verstuurdOp.slice(0, 10));
+  if (!dagen.length) return "";
+  dagen.sort();
+  const [van, tot] = [dagen[0], dagen[dagen.length - 1]];
+  return van === tot ? `gegooid ${DAG(van)}` : `gegooid ${DAG(van)} – ${DAG(tot)}`;
+}
+
 function mapStats(rondes: Brievenronde[]) {
   const teBezorgen = rondes.flatMap((r) => r.adressen.filter((a) => !a.ontbreekt));
   // "Afgegooid" én "Blanco" tellen als afgehandeld (allebei bezorgd; blanco = leeg papiertje gegeven).
@@ -924,7 +935,7 @@ function mapStats(rondes: Brievenronde[]) {
     pd,
     alAfgerond,
     pct: teBezorgen.length ? Math.round((afgehandeld / teBezorgen.length) * 100) : 0,
-    regel: `${rondes.length} ${rondes.length === 1 ? "ronde" : "rondes"} · ${teBezorgen.length} adressen · ${openA} open${pd ? ` · ${pd}` : ""}${alAfgerond ? " · ✓ boekhouding" : ""}`,
+    regel: `${rondes.length} ${rondes.length === 1 ? "straat" : "straten"} · ${teBezorgen.length} adressen · ${openA} open${pd ? ` · ${pd}` : ""}${gegooidOpLabel(rondes) ? ` · ${gegooidOpLabel(rondes)}` : ""}${alAfgerond ? " · ✓ boekhouding" : ""}`,
   };
 }
 
@@ -968,13 +979,13 @@ function MapRij({ naam, rondes, isLeiding, onOpen }: { naam: string; rondes: Bri
       <Bevestig
         open={vraagBoek}
         titel="Hele map naar de boekhouding?"
-        tekst={`"${naam}" (${rondes.length} ${rondes.length === 1 ? "ronde" : "rondes"} · ${teBezorgen.length} adressen) is helemaal afgegooid. Hij gaat door naar de boekhouding en komt te staan onder "Klaar voor Stedin", waar de administratie hem factureert.`}
+        tekst={`"${naam}" (${rondes.length} ${rondes.length === 1 ? "straat" : "straten"} · ${teBezorgen.length} adressen) is helemaal afgegooid. Hij gaat door naar de boekhouding en komt te staan onder "Klaar voor Stedin", waar de administratie hem factureert.`}
         bevestigLabel="Naar boekhouding"
         bevestigTone="brand"
         onBevestig={naarBoekhouding}
         onAnnuleer={() => setVraagBoek(false)}
       />
-      <Bevestig open={vraagVerwijder} titel="Map verwijderen" tekst={`Weet je het zeker dat je de map "${naam}" (${rondes.length} ${rondes.length === 1 ? "ronde" : "rondes"} · ${teBezorgen.length} adressen) wilt verwijderen? De map verdwijnt uit dit overzicht, maar blijft bewaard in de database — je kunt 'm onder het tabblad "Archief" weer terugzetten.`} bevestigLabel="Ja, verwijderen" onBevestig={verwijderMap} onAnnuleer={() => setVraagVerwijder(false)} />
+      <Bevestig open={vraagVerwijder} titel="Map verwijderen" tekst={`Weet je het zeker dat je de map "${naam}" (${rondes.length} ${rondes.length === 1 ? "straat" : "straten"} · ${teBezorgen.length} adressen) wilt verwijderen? De map verdwijnt uit dit overzicht, maar blijft bewaard in de database — je kunt 'm onder het tabblad "Archief" weer terugzetten.`} bevestigLabel="Ja, verwijderen" onBevestig={verwijderMap} onAnnuleer={() => setVraagVerwijder(false)} />
     </div>
   );
 }
@@ -1259,7 +1270,7 @@ function MapDetail({ naam, rondes, isLeiding, onOpenRonde, onTerug }: { naam: st
           )}
         </div>
       </div>
-      <Bevestig open={vraagBoek} titel="Hele map naar de boekhouding?" tekst={`Alle ${rondes.length} rondes (${teBezorgen.length} adressen) van "${naam}" worden afgerond en doorgestuurd naar de boekhouding.${openA > 0 ? ` De ${openA} adres${openA === 1 ? "" : "sen"} die nog op "Te doen" ${openA === 1 ? "staat" : "staan"} worden meteen afgevinkt, zodat alle ${teBezorgen.length} huisnummers op de factuur komen.` : ` Alle ${teBezorgen.length} huisnummers komen op de factuur.`}`} bevestigLabel="Naar boekhouding" bevestigTone="brand" onBevestig={naarBoekhouding} onAnnuleer={() => setVraagBoek(false)} />
+      <Bevestig open={vraagBoek} titel="Hele map naar de boekhouding?" tekst={`Alle ${rondes.length} straten (${teBezorgen.length} adressen) van "${naam}" worden afgerond en doorgestuurd naar de boekhouding.${openA > 0 ? ` De ${openA} adres${openA === 1 ? "" : "sen"} die nog op "Te doen" ${openA === 1 ? "staat" : "staan"} worden meteen afgevinkt, zodat alle ${teBezorgen.length} huisnummers op de factuur komen.` : ` Alle ${teBezorgen.length} huisnummers komen op de factuur.`}`} bevestigLabel="Naar boekhouding" bevestigTone="brand" onBevestig={naarBoekhouding} onAnnuleer={() => setVraagBoek(false)} />
 
       {/* Succes-melding ná het doorsturen */}
       {boekKlaar > 0 && (
@@ -1268,7 +1279,7 @@ function MapDetail({ naam, rondes, isLeiding, onOpenRonde, onTerug }: { naam: st
           <div className="relative w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-green-100"><Check className="h-7 w-7 text-green-600" /></div>
             <h3 className="mt-3 text-base font-bold text-ink-900">Naar de boekhouding gestuurd ✓</h3>
-            <p className="mt-1 text-sm text-ink-500">De map “{naam}” ({rondes.length} {rondes.length === 1 ? "ronde" : "rondes"} · {boekKlaar} adressen) is afgerond en doorgestuurd. Het verschijnt nu bij Facturen en als melding.</p>
+            <p className="mt-1 text-sm text-ink-500">De map “{naam}” ({rondes.length} {rondes.length === 1 ? "straat" : "straten"} · {boekKlaar} adressen) is afgerond en doorgestuurd. Het verschijnt nu bij Facturen en als melding.</p>
             <button type="button" onClick={() => setBoekKlaar(0)} className="mt-4 rounded-lg bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">Klaar</button>
           </div>
         </div>
@@ -1302,6 +1313,7 @@ export function Brieven({ initieelRonde, initieelMap }: { initieelRonde?: string
   const filter = useProjectFilter(zichtbaar, {
     datum: (r) => peildatum(r) || r.aangemaakt,
     isOpen: isOpenRonde,
+    standaard: "week",
   });
 
   if (!currentUser) return null;
@@ -1427,7 +1439,7 @@ export function Brieven({ initieelRonde, initieelMap }: { initieelRonde?: string
     const groepen = perMap(klaarRondes);
     return (
       <div className="space-y-5">
-        <WerkTabs tab={tab} setTab={setTab} klaar={klaarRondes.length} archief={archiefRondes.length} stedinLabel="Boekhouding" zonderArchief />
+        <WerkTabs tab={tab} setTab={setTab} klaar={perMap(klaarRondes).length} archief={perMap(archiefRondes).length} stedinLabel="Boekhouding" zonderArchief />
         <div>
           <h2 className="text-lg font-bold text-ink-900 sm:text-xl">Boekhouding</h2>
           <p className="text-sm text-ink-500">Mappen die volledig zijn afgegooid en naar de boekhouding zijn gestuurd. Hier pakt de administratie ze op: factureren en klaar.</p>
@@ -1443,9 +1455,10 @@ export function Brieven({ initieelRonde, initieelMap }: { initieelRonde?: string
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600"><Folder className="h-5 w-5" /></span>
               <div className="min-w-0 flex-1">
                 <div className="truncate font-bold text-ink-900">{m.naam}</div>
-                <div className="truncate text-xs text-ink-500">
-                  {m.items.length} {m.items.length === 1 ? "ronde" : "rondes"} · <b>{m.items.reduce((n, r) => n + r.adressen.filter((a) => !a.ontbreekt).length, 0)} adressen te factureren</b>
+                <div className="text-xs text-ink-500">
+                  {m.items.length} {m.items.length === 1 ? "straat" : "straten"} · <b>{m.items.reduce((n, r) => n + r.adressen.filter((a) => !a.ontbreekt).length, 0)} adressen te factureren</b>
                   {m.items[0]?.pdNummer ? ` · ${m.items[0].pdNummer}` : ""}
+                  {gegooidOpLabel(m.items) ? ` · ${gegooidOpLabel(m.items)}` : ""}
                   {m.items[0]?.doorgestuurdOp ? ` · doorgestuurd ${datumKort(m.items[0].doorgestuurdOp.slice(0, 10))}` : ""}
                 </div>
               </div>
@@ -1481,7 +1494,7 @@ export function Brieven({ initieelRonde, initieelMap }: { initieelRonde?: string
     const groepen = perMap(archiefRondes);
     return (
       <div className="space-y-5">
-        <WerkTabs tab={tab} setTab={setTab} klaar={klaarRondes.length} archief={archiefRondes.length} stedinLabel="Boekhouding" zonderArchief />
+        <WerkTabs tab={tab} setTab={setTab} klaar={perMap(klaarRondes).length} archief={perMap(archiefRondes).length} stedinLabel="Boekhouding" zonderArchief />
         <div>
           <h2 className="text-lg font-bold text-ink-900 sm:text-xl">Archief</h2>
           <p className="text-sm text-ink-500">Afgehandeld werk. Alles blijft bewaard in de database — terugzetten kan altijd.</p>
@@ -1498,7 +1511,7 @@ export function Brieven({ initieelRonde, initieelMap }: { initieelRonde?: string
               <div className="min-w-0 flex-1">
                 <div className="truncate font-bold text-ink-900">{m.naam}</div>
                 <div className="truncate text-xs text-ink-500">
-                  {m.items.length} {m.items.length === 1 ? "ronde" : "rondes"}
+                  {m.items.length} {m.items.length === 1 ? "straat" : "straten"}
                   {m.items[0]?.gearchiveerdOp ? ` · gearchiveerd ${datumKort(m.items[0].gearchiveerdOp.slice(0, 10))}` : ""}
                 </div>
               </div>
@@ -1542,7 +1555,7 @@ export function Brieven({ initieelRonde, initieelMap }: { initieelRonde?: string
                     <Folder className="h-4 w-4 shrink-0 text-ink-400" />
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-semibold text-ink-800">{m.naam}</div>
-                      <div className="truncate text-xs text-ink-500">{m.items.length} {m.items.length === 1 ? "ronde" : "rondes"} · {adr} adressen{verwOp ? ` · verwijderd op ${datumKort(verwOp)}` : ""}</div>
+                      <div className="truncate text-xs text-ink-500">{m.items.length} {m.items.length === 1 ? "straat" : "straten"} · {adr} adressen{verwOp ? ` · verwijderd op ${datumKort(verwOp)}` : ""}</div>
                     </div>
                     <button type="button" onClick={() => herstelMap(m.items)} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-ink-200 bg-white px-3 py-1.5 text-xs font-semibold text-ink-700 hover:bg-ink-50"><RotateCcw className="h-3.5 w-3.5" /> Terugzetten</button>
                   </div>
@@ -1558,7 +1571,7 @@ export function Brieven({ initieelRonde, initieelMap }: { initieelRonde?: string
 
   return (
     <div className="space-y-3 sm:space-y-6">
-      <WerkTabs tab={tab} setTab={setTab} klaar={klaarRondes.length} archief={archiefRondes.length} stedinLabel="Boekhouding" zonderArchief />
+      <WerkTabs tab={tab} setTab={setTab} klaar={perMap(klaarRondes).length} archief={perMap(archiefRondes).length} stedinLabel="Boekhouding" zonderArchief />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -1602,7 +1615,7 @@ export function Brieven({ initieelRonde, initieelMap }: { initieelRonde?: string
           <div className="flex flex-wrap gap-3">
             <div className="rounded-xl border border-ink-200 bg-white px-4 py-2.5 shadow-card">
               <div className="text-lg font-bold text-ink-900">{totOpenRondes}</div>
-              <div className="text-xs text-ink-500">{totOpenRondes === 1 ? "ronde open" : "rondes open"}</div>
+              <div className="text-xs text-ink-500">{totOpenRondes === 1 ? "straat open" : "straten open"}</div>
             </div>
             <div className="rounded-xl border border-ink-200 bg-white px-4 py-2.5 shadow-card">
               <div className="text-lg font-bold text-ink-900">{totOpenAdr}</div>
@@ -1617,7 +1630,7 @@ export function Brieven({ initieelRonde, initieelMap }: { initieelRonde?: string
               <div key={g.key}>
                 <div className="mb-2.5 flex items-center justify-between gap-2">
                   <h3 className="text-sm font-bold text-ink-700">{g.label}</h3>
-                  <span className="text-xs font-medium text-ink-500">{openInWeek} open · {alle.length} {alle.length === 1 ? "ronde" : "rondes"}</span>
+                  <span className="text-xs font-medium text-ink-500">{openInWeek} open · {alle.length} {alle.length === 1 ? "straat" : "straten"}</span>
                 </div>
                 <div className="space-y-3">
                   {g.mappen.map((m) => (

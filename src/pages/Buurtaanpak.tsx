@@ -140,6 +140,7 @@ export function Buurtaanpak({ initieelId }: { initieelId?: string }) {
   const filter = useProjectFilter(vanMij, {
     datum: (b) => b.aangemaakt,
     isOpen: (b) => !b.afgerondOp,
+    standaard: "week",
   });
   const zichtbaar = filter.zichtbaar;
 

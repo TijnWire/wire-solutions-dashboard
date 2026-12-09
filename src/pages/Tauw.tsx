@@ -913,6 +913,7 @@ export function Tauw({ initieelTauw }: { initieelTauw?: string }) {
   const filter = useProjectFilter(naOpdrachtgever, {
     datum: (o) => o.aangemaakt,
     isOpen: (o) => !isKlaar(o),
+    standaard: "week",
   });
   const zichtbaar = filter.zichtbaar;
 

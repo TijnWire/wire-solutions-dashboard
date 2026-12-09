@@ -9,8 +9,8 @@ import { PeriodeNavigator, periodeRange, type Periode } from "./PeriodeNavigator
 // hetzelfde werkt: periode kiezen, of alleen wat nog openstaat.
 //
 // Drie keuzes die bewust zo staan:
-//  • Standaard "Alles". Een projectenlijst die stilletjes op deze week staat, verbergt werk dat vorige
-//    maand is begonnen en nog loopt — en dat is precies het werk waar je achteraan moet.
+//  • Op de projectpagina's staat de balk standaard op "Week" (09-12-2026, op verzoek); "Alles" blijft
+//    één klik verder voor werk dat eerder is begonnen.
 //  • Nieuwste bovenaan. Wat je net hebt aangemaakt wil je meteen zien, niet onderaan een lange lijst.
 //  • "Alleen open" is een knop met het aantal erin. Dan zie je in één oogopslag hoeveel er nog loopt,
 //    ook als je er niet op klikt.

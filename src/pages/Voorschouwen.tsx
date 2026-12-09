@@ -287,6 +287,7 @@ export function Voorschouwen({ initieelMap }: { initieelMap?: string }) {
     datum: (m) => m.aangemaakt,
     isOpen: () => true,
     toonOpenKnop: false,
+    standaard: "week",
   });
 
   if (!currentUser) return null;
