@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Ban, CalendarClock, CalendarX, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Settings2, User as UserIcon, Clock, Download, FolderOpen, FolderPlus, Pencil, Phone, Plus, RotateCcw, Trash2, X } from "lucide-react";
+import { ArrowLeft, Ban, CalendarClock, CalendarX, Archive, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Settings2, User as UserIcon, Clock, Download, FolderOpen, FolderPlus, Pencil, Phone, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import { useApp } from "../store/AppContext";
 import { Overzicht, type Modus } from "./Gasleidingen";
 import { WerkTabs, type WerkTab } from "../components/WerkTabs";
@@ -43,7 +43,7 @@ const SoortCtx = createContext<Soort>("schouw");
 
 // ───────────────────────── Overzicht: één map per stad / plaats ─────────────────────────
 export function Schouwafspraken({ soort = "schouw", extra }: { soort?: Soort; extra?: React.ReactNode }) {
-  const { schouwafspraken: alleAfspraken, schouwMappen: alleMappen, addSchouwMap, deleteSchouwMap, currentUser, gasAdressen } = useApp();
+  const { schouwafspraken: alleAfspraken, schouwMappen: alleMappen, addSchouwMap, deleteSchouwMap, updateSchouwMap, currentUser, gasAdressen } = useApp();
   const bodem = soort === "bodem";
   const schouwafspraken = useMemo(() => alleAfspraken.filter((a) => (a.soort === "bodem") === bodem), [alleAfspraken, bodem]);
   const schouwMappen = useMemo(() => alleMappen.filter((m) => (m.soort === "bodem") === bodem), [alleMappen, bodem]);
@@ -115,10 +115,16 @@ export function Schouwafspraken({ soort = "schouw", extra }: { soort?: Soort; ex
             const dezeWeek = m.afspraken.filter((a) => a.datum && weekStartISO(a.datum) === huidigeWeek).length;
             const komend = m.afspraken.filter((a) => a.datum >= vandaag && a.status !== "Geannuleerd").length;
             const nogIn = m.afspraken.filter((a) => !a.datum).length;
+            // Voortgangsbalk + "klaar": elk adres is afgesproken (of vrij in te plannen) of weigert.
+            const c = bodem ? bodemCijfers(bodemAdressen(m.sleutel, gasAdressen, m.afspraken)) : null;
+            const rest = c ? Math.max(0, c.adressen - c.afgesproken - c.weigert - c.alleenBrief) : 0;
+            const seg = (n: number) => `${c?.adressen ? (n / c.adressen) * 100 : 0}%`;
+            const klaar = !!c && c.adressen > 0 && c.afgesproken + c.weigert >= c.adressen;
+            const groen = klaar || !!m.record?.boekhouding;
             return (
-              <Card key={m.sleutel} className="p-0">
-                <button type="button" onClick={() => setGekozen(m.sleutel)} className="flex w-full items-start gap-3 rounded-2xl p-4 text-left hover:bg-ink-50">
-                  <div className="rounded-xl bg-brand-50 p-2.5 text-brand-600"><FolderOpen className="h-5 w-5" /></div>
+              <Card key={m.sleutel} className={`p-0 ${groen ? "!border-green-300 !bg-green-50" : ""}`}>
+                <button type="button" onClick={() => setGekozen(m.sleutel)} className={`flex w-full items-start gap-3 rounded-2xl p-4 text-left ${groen ? "hover:bg-green-100/60" : "hover:bg-ink-50"}`}>
+                  <div className={`rounded-xl p-2.5 ${groen ? "bg-green-600 text-white" : "bg-brand-50 text-brand-600"}`}>{groen ? <CheckCircle2 className="h-5 w-5" /> : <FolderOpen className="h-5 w-5" />}</div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <span className="truncate text-sm font-bold text-ink-900">{m.naam}</span>
@@ -127,24 +133,54 @@ export function Schouwafspraken({ soort = "schouw", extra }: { soort?: Soort; ex
                     <div className="mt-0.5 text-xs text-ink-500">
                       {(() => {
                         // Bodem met adreslijst: "25 adressen · 18 brieven · 3 afgesproken"
-                        const c = bodem ? bodemCijfers(bodemAdressen(m.sleutel, gasAdressen, m.afspraken)) : null;
                         const n = m.record?.opmerkingen?.length ?? 0;
                         const opm = bodem && n ? ` · ${n} ${n === 1 ? "opmerking" : "opmerkingen"}` : "";
                         if (c && c.adressen) return `${c.adressen} adressen · ${c.brieven} brieven bezorgd · ${c.afgesproken} afgesproken${c.weigert ? ` · ${c.weigert} weigert` : ""}${opm}`;
                         return m.afspraken.length === 0 ? "Nog geen afspraken" : `${m.afspraken.length} ${m.afspraken.length === 1 ? "afspraak" : "afspraken"}`;
                       })()}
                     </div>
+                    {c && c.adressen > 0 && (
+                      <div className="mt-2.5">
+                        <div className="flex h-2.5 overflow-hidden rounded-full bg-ink-100" title={`${c.afgesproken} afgesproken, ${c.alleenBrief} alleen brief, ${rest} nog geen brief, ${c.weigert} weigert`}>
+                          <div className="h-full bg-green-500" style={{ width: seg(c.afgesproken) }} />
+                          <div className="h-full bg-sky-400" style={{ width: seg(c.alleenBrief) }} />
+                          <div className="h-full bg-ink-200" style={{ width: seg(rest) }} />
+                          <div className="h-full bg-red-500" style={{ width: seg(c.weigert) }} />
+                        </div>
+                        <div className={`mt-1 text-[11px] font-semibold ${klaar ? "text-green-700" : "text-ink-500"}`}>
+                          {klaar ? "Alle adressen afgehandeld" : `${Math.round(((c.afgesproken + c.weigert) / c.adressen) * 100)}% afgehandeld · nog ${c.adressen - c.afgesproken - c.weigert} open`}
+                        </div>
+                      </div>
+                    )}
                     <div className="mt-2 flex flex-wrap gap-1.5">
+                      {klaar && !m.record?.boekhouding && <Badge tone="emerald">Klaar</Badge>}
                       {dezeWeek > 0 && <Badge tone="amber">{dezeWeek} deze week</Badge>}
                       {komend > 0 && <Badge tone="slate">{komend} gepland</Badge>}
                       {nogIn > 0 && <Badge tone="red">{nogIn} zonder datum</Badge>}
                       {bodem && m.record?.boekhouding === "te_factureren" && <Badge tone="indigo">Afgerond · te factureren</Badge>}
-                      {bodem && m.record?.boekhouding === "gefactureerd" && <Badge tone="green">Gefactureerd</Badge>}
+                      {bodem && m.record?.boekhouding === "gefactureerd" && <Badge tone="emerald">Gefactureerd</Badge>}
                       {bodem && m.record?.afgerondOp && <span className="text-[11px] text-ink-500">afgerond {new Date(m.record.afgerondOp).toLocaleDateString("nl-NL", { day: "numeric", month: "short", year: "numeric" })}</span>}
                     </div>
                   </div>
                 </button>
-                {isLeiding && m.record && m.afspraken.length === 0 && !m.record.boekhouding && (
+                {bodem && klaar && m.record && !m.record.boekhouding && (
+                  <div className="flex flex-wrap items-center justify-end gap-2 border-t border-green-200 px-4 py-2.5">
+                    {!m.record.pdNummer && <span className="text-[11px] text-ink-500">Vul eerst het PD-nummer in de map in</span>}
+                    <button
+                      type="button"
+                      disabled={!m.record.pdNummer}
+                      onClick={() => {
+                        if (!m.record?.pdNummer) return;
+                        if (!confirm(`${m.naam} (${m.record.pdNummer}) naar het archief verplaatsen? Het project gaat dan ook naar de boekhouding om te factureren.`)) return;
+                        updateSchouwMap(m.record.id, { boekhouding: "te_factureren", afgerondOp: new Date().toISOString() });
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <Archive className="h-3.5 w-3.5" /> Naar archief
+                    </button>
+                  </div>
+                )}
+                {isLeiding && m.record && m.afspraken.length === 0 && !m.record.boekhouding && !klaar && (
                   <div className="border-t border-ink-100 px-4 py-2 text-right">
                     <button
                       type="button"
