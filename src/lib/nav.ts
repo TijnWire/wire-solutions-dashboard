@@ -64,8 +64,8 @@ export const WERKNEMER_TOEGANG_KEYS = WERKNEMER_TOEGANG.map((x) => x.key);
 export const NAV: NavItem[] = [
   { key: "mijnwerk", label: "Mijn werk", icon: ClipboardList, group: "Werk", roles: ALLE },
   { key: "agenda", label: "Agenda", icon: CalendarDays, group: "Werk", roles: ALLE },
-  // Mededelingen plaatsen: alleen in het menu bij Tijn, Remon, Willem en Roxanne (zie magZien).
-  { key: "mededelingen", label: "Mededelingen plaatsen", icon: Megaphone, group: "Werk", roles: ALLE },
+  // Mededelingen: alleen in het menu bij Tijn, Remon, Willem en Roxanne (zie magZien).
+  { key: "mededelingen", label: "Mededelingen", icon: Megaphone, group: "Werk", roles: ALLE },
 
   { key: "brieven", label: "Brieven", icon: Mailbox, group: "Projecten", roles: ALLE },
   { key: "tauw", label: "Bodemonderzoeken", icon: Shovel, group: "Projecten", roles: ALLE },
