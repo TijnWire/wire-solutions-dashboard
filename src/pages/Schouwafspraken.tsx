@@ -556,28 +556,6 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
         </div>
       )}
 
-      {/* Bewoners die zelf vrij inplannen: naam + telefoon in één lijst */}
-      {bodem && vrijLijst.length > 0 && (
-        <Card className="overflow-hidden">
-          <div className="flex flex-wrap items-center gap-2 border-b border-ink-100 bg-green-50/70 px-4 py-3">
-            <CalendarClock className="h-4 w-4 text-green-700" />
-            <h3 className="text-sm font-bold text-ink-900">Vrij in te plannen ({vrijLijst.length})</h3>
-            <span className="hidden text-xs text-ink-500 sm:inline">Deze bewoners plannen zelf in — hier hoeft niemand meer langs.</span>
-            <button type="button" onClick={downloadVrij} className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-green-200 bg-white px-3 py-1.5 text-xs font-semibold text-green-800 hover:bg-green-50"><Download className="h-3.5 w-3.5" /> Lijst (Excel)</button>
-          </div>
-          <div className="divide-y divide-ink-100">
-            {[...vrijLijst].sort((a, b) => a.straat.localeCompare(b.straat, "nl") || (parseInt(a.huisnummer) || 0) - (parseInt(b.huisnummer) || 0)).map((x) => (
-              <div key={x.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 text-sm">
-                <button type="button" onClick={() => tikHuis(x.id)} className="min-w-[9rem] text-left font-semibold text-ink-900 hover:text-brand-700">{x.straat} {x.huisnummer}{x.toevoeging ? ` ${x.toevoeging}` : ""}</button>
-                <span className="min-w-[8rem] text-ink-700">{x.naam || <span className="text-ink-400">geen naam</span>}</span>
-                {x.telefoon ? <a href={`tel:${x.telefoon}`} className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline"><Phone className="h-3.5 w-3.5" /> {x.telefoon}</a> : <span className="text-ink-400">geen telefoon</span>}
-                {x.opmerking && <span className="w-full text-xs text-ink-500 sm:w-auto">{x.opmerking}</span>}
-              </div>
-            ))}
-          </div>
-        </Card>
-      )}
-
       {/* Planning instellen: dezelfde opzet als bij Bodemonderzoeken (periode + tijdblokken) */}
       {kanTijdenAanpassen && isLeiding && (
         <Card className="p-4">
@@ -740,6 +718,28 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
                     <button type="button" onClick={() => { if (confirm(`${bodem ? "Afspraak" : "Schouwafspraak"} ${a.straat} ${a.huisnummer} verwijderen?`)) deleteSchouw(a.id); }} className="rounded-lg p-2 text-red-400 hover:bg-red-50 hover:text-red-600" title="Verwijderen"><Trash2 className="h-4 w-4" /></button>
                   )}
                 </span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {/* Bewoners die zelf vrij inplannen: naam + telefoon in één lijst */}
+      {bodem && vrijLijst.length > 0 && (
+        <Card className="overflow-hidden">
+          <div className="flex flex-wrap items-center gap-2 border-b border-ink-100 bg-green-50/70 px-4 py-3">
+            <CalendarClock className="h-4 w-4 text-green-700" />
+            <h3 className="text-sm font-bold text-ink-900">Vrij in te plannen ({vrijLijst.length})</h3>
+            <span className="hidden text-xs text-ink-500 sm:inline">Deze bewoners plannen zelf in — hier hoeft niemand meer langs.</span>
+            <button type="button" onClick={downloadVrij} className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-green-200 bg-white px-3 py-1.5 text-xs font-semibold text-green-800 hover:bg-green-50"><Download className="h-3.5 w-3.5" /> Lijst (Excel)</button>
+          </div>
+          <div className="divide-y divide-ink-100">
+            {[...vrijLijst].sort((a, b) => a.straat.localeCompare(b.straat, "nl") || (parseInt(a.huisnummer) || 0) - (parseInt(b.huisnummer) || 0)).map((x) => (
+              <div key={x.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 text-sm">
+                <button type="button" onClick={() => tikHuis(x.id)} className="min-w-[9rem] text-left font-semibold text-ink-900 hover:text-brand-700">{x.straat} {x.huisnummer}{x.toevoeging ? ` ${x.toevoeging}` : ""}</button>
+                <span className="min-w-[8rem] text-ink-700">{x.naam || <span className="text-ink-400">geen naam</span>}</span>
+                {x.telefoon ? <a href={`tel:${x.telefoon}`} className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline"><Phone className="h-3.5 w-3.5" /> {x.telefoon}</a> : <span className="text-ink-400">geen telefoon</span>}
+                {x.opmerking && <span className="w-full text-xs text-ink-500 sm:w-auto">{x.opmerking}</span>}
               </div>
             ))}
           </div>
