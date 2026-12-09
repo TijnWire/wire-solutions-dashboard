@@ -1886,7 +1886,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const k = normPlaats(m.naam);
       const e = veilig[k] ?? { naam: m.naam, opm: {}, weg: [] };
       e.weg = [...new Set([...e.weg, ...(m.opmerkingenWeg ?? [])])];
-      for (const o of m.opmerkingen ?? []) if (!e.weg.includes(o.id)) e.opm[o.id] = o;
+      for (const o of m.opmerkingen ?? []) if (!e.weg.includes(o.id) && (!e.opm[o.id] || (o.bewerktOp ?? "") >= (e.opm[o.id].bewerktOp ?? ""))) e.opm[o.id] = o;
       for (const id of e.weg) delete e.opm[id];
       const mOp = m.pdOp ?? "";
       if (mOp > (e.pdOp ?? "") || (!e.pd && !e.pdOp && m.pdNummer)) { e.pd = m.pdNummer; e.pdOp = m.pdOp; }
@@ -1904,7 +1904,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const bekend = new Set((m.opmerkingen ?? []).map((o) => o.id));
       const missend = Object.values(e.opm).filter((o) => !bekend.has(o.id) && !(m.opmerkingenWeg ?? []).includes(o.id));
       const p: Partial<SchouwMap> = {};
-      if (missend.length) p.opmerkingen = [...(m.opmerkingen ?? []), ...missend].sort((a, b) => (a.op ?? "").localeCompare(b.op ?? ""));
+      // Een oudere tekst van een bewerkte opmerking (teruggeschreven door een ander toestel) vervangen.
+      const verouderd = (m.opmerkingen ?? []).some((o) => e.opm[o.id] && (e.opm[o.id].bewerktOp ?? "") > (o.bewerktOp ?? ""));
+      if (missend.length || verouderd) p.opmerkingen = [...(m.opmerkingen ?? []).map((o) => (e.opm[o.id] && (e.opm[o.id].bewerktOp ?? "") > (o.bewerktOp ?? "") ? e.opm[o.id] : o)), ...missend].sort((a, b) => (a.op ?? "").localeCompare(b.op ?? ""));
       if (e.pd && e.pd !== m.pdNummer && (!m.pdOp || (e.pdOp ?? "") > m.pdOp)) { p.pdNummer = e.pd; if (e.pdOp) p.pdOp = e.pdOp; }
       if (Object.keys(p).length) patch.set(m.id, p);
     }

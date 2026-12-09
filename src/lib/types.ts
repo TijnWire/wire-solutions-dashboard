@@ -980,4 +980,4 @@ export type GasAdres = {
 };
 
 // Een opmerking binnen een project (eerst bij Bodemonderzoeken). Vastgezette opmerkingen staan bovenaan.
-export type ProjectOpmerking = { id: string; tekst: string; door: string; op: string; vast?: boolean };
+export type ProjectOpmerking = { id: string; tekst: string; door: string; op: string; vast?: boolean; bewerktOp?: string; bewerktDoor?: string };

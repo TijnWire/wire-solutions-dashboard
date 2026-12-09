@@ -96,12 +96,17 @@ const bestaandNieuwer = (bestaand: MetId, wijziging: MetId) =>
 //  • opmerkingen: altijd de vereniging van beide kanten, behalve opmerkingen die bewust zijn verwijderd;
 //  • PD-nummer: het nummer met de nieuwste pdOp wint; een kopie zónder nummer wist het nummer nooit,
 //    tenzij het bewust is leeggemaakt (dan staat er een nieuwere pdOp bij).
-type MapVelden = MetId & { pdNummer?: string; pdOp?: string; opmerkingen?: { id: string }[]; opmerkingenWeg?: string[] };
+type MapVelden = MetId & { pdNummer?: string; pdOp?: string; opmerkingen?: { id: string; bewerktOp?: string }[]; opmerkingenWeg?: string[] };
 export function combineerMap<T extends MapVelden>(winnaar: T, ander: T): T {
   const weg = [...new Set([...(winnaar.opmerkingenWeg ?? []), ...(ander.opmerkingenWeg ?? [])])];
   const wegSet = new Set(weg);
-  const opm = new Map<string, { id: string }>();
-  for (const o of [...(winnaar.opmerkingen ?? []), ...(ander.opmerkingen ?? [])]) if (o?.id && !wegSet.has(o.id) && !opm.has(o.id)) opm.set(o.id, o);
+  const opm = new Map<string, { id: string; bewerktOp?: string }>();
+  // Dezelfde opmerking aan beide kanten: de laatst bewerkte tekst wint.
+  for (const o of [...(winnaar.opmerkingen ?? []), ...(ander.opmerkingen ?? [])]) {
+    if (!o?.id || wegSet.has(o.id)) continue;
+    const al = opm.get(o.id);
+    if (!al || (o.bewerktOp ?? "") > (al.bewerktOp ?? "")) opm.set(o.id, o);
+  }
   const wOp = winnaar.pdOp ?? "", aOp = ander.pdOp ?? "";
   let pdNummer = winnaar.pdNummer, pdOp = winnaar.pdOp;
   if (aOp > wOp) { pdNummer = ander.pdNummer; pdOp = ander.pdOp; }

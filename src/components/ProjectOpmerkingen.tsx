@@ -1,8 +1,8 @@
 // Opmerkingen binnen een project: korte, belangrijke dingen die iedereen in het project moet weten
 // ("sleutel ligt bij nr. 12", "hond op Kom Lekdijk 45", "parkeren alleen aan de dijkkant"). Iedereen kan
-// iets plaatsen; vastgezette opmerkingen staan bovenaan. Verwijderen kan de schrijver zelf of de leiding.
+// iets plaatsen; vastgezette opmerkingen staan bovenaan. Wijzigen en verwijderen kan de schrijver zelf of de leiding.
 import { useState } from "react";
-import { MessageSquareText, Pin, PinOff, Send, Trash2 } from "lucide-react";
+import { Check, MessageSquareText, Pencil, Pin, PinOff, Send, Trash2, X } from "lucide-react";
 import { useApp } from "../store/AppContext";
 import { Card } from "./ui";
 import type { ProjectOpmerking } from "../lib/types";
@@ -23,6 +23,7 @@ function wanneer(iso: string): string {
 export function ProjectOpmerkingen({ opmerkingen, opslaan }: { opmerkingen: ProjectOpmerking[]; opslaan: (lijst: ProjectOpmerking[]) => void }) {
   const { currentUser, users } = useApp();
   const [tekst, setTekst] = useState("");
+  const [bewerk, setBewerk] = useState<{ id: string; tekst: string } | null>(null);
   if (!currentUser) return null;
   const isLeiding = currentUser.rol === "eigenaar" || currentUser.rol === "beheer" || currentUser.rol === "hr";
   const naam = (id: string) => users.find((u) => u.id === id)?.naam ?? "Onbekend";
@@ -34,6 +35,15 @@ export function ProjectOpmerkingen({ opmerkingen, opslaan }: { opmerkingen: Proj
     if (!t) return;
     opslaan([...opmerkingen, { id: `opm-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, tekst: t, door: currentUser.id, op: new Date().toISOString() }]);
     setTekst("");
+  };
+
+  const bewaarBewerking = () => {
+    if (!bewerk) return;
+    const t = bewerk.tekst.trim();
+    if (!t) return;
+    const nu = new Date().toISOString();
+    opslaan(opmerkingen.map((x) => (x.id === bewerk.id ? { ...x, tekst: t, bewerktOp: nu, bewerktDoor: currentUser.id } : x)));
+    setBewerk(null);
   };
 
   return (
@@ -71,14 +81,33 @@ export function ProjectOpmerkingen({ opmerkingen, opslaan }: { opmerkingen: Proj
                     <span className="font-semibold text-ink-800">{naam(o.door)}</span>
                     <span>{wanneer(o.op)}</span>
                     {o.vast && <span className="inline-flex items-center gap-0.5 font-semibold text-amber-700"><Pin className="h-3 w-3" /> vastgezet</span>}
+                    {o.bewerktOp && <span className="italic">bewerkt {wanneer(o.bewerktOp)}</span>}
                   </div>
-                  <p className="mt-0.5 whitespace-pre-wrap break-words text-sm text-ink-900">{o.tekst}</p>
+                  {bewerk?.id === o.id ? (
+                    <div className="mt-1.5 space-y-2">
+                      <textarea value={bewerk.tekst} onChange={(e) => setBewerk({ id: o.id, tekst: e.target.value })} rows={3} autoFocus
+                        onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); bewaarBewerking(); } if (e.key === "Escape") setBewerk(null); }}
+                        className="w-full resize-y rounded-xl border border-brand-300 px-3 py-2 text-sm leading-relaxed outline-none focus:ring-2 focus:ring-brand-100" />
+                      <div className="flex gap-2">
+                        <button type="button" onClick={bewaarBewerking} disabled={!bewerk.tekst.trim()} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-40"><Check className="h-3.5 w-3.5" /> Opslaan</button>
+                        <button type="button" onClick={() => setBewerk(null)} className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 px-3 py-1.5 text-xs font-semibold text-ink-700 hover:bg-ink-50"><X className="h-3.5 w-3.5" /> Annuleren</button>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="mt-0.5 whitespace-pre-wrap break-words text-sm text-ink-900">{o.tekst}</p>
+                  )}
                 </div>
                 <div className="flex shrink-0 items-start gap-0.5">
                   <button type="button" title={o.vast ? "Losmaken" : "Bovenaan vastzetten"} onClick={() => opslaan(opmerkingen.map((x) => (x.id === o.id ? { ...x, vast: !x.vast } : x)))}
                     className="rounded-lg p-1.5 text-ink-400 hover:bg-ink-100 hover:text-amber-700">
                     {o.vast ? <PinOff className="h-4 w-4" /> : <Pin className="h-4 w-4" />}
                   </button>
+                  {magWeg && bewerk?.id !== o.id && (
+                    <button type="button" title="Tekst wijzigen" onClick={() => setBewerk({ id: o.id, tekst: o.tekst })}
+                      className="rounded-lg p-1.5 text-ink-400 hover:bg-ink-100 hover:text-brand-700">
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                  )}
                   {magWeg && (
                     <button type="button" title="Verwijderen" onClick={() => { if (confirm("Deze opmerking verwijderen?")) opslaan(opmerkingen.filter((x) => x.id !== o.id)); }}
                       className="rounded-lg p-1.5 text-ink-400 hover:bg-red-50 hover:text-red-600">
