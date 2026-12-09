@@ -24,9 +24,11 @@ import {
   Flame,
   // Cable, — hoort bij Buurtaanpak; terug zodra die weer in het menu staat
   Briefcase,
+  Megaphone,
   type LucideIcon,
 } from "lucide-react";
 import type { Role } from "./types";
+import { magMededelingPlaatsen } from "./mededelingen";
 
 export type NavGroup = "Werk" | "Projecten" | "Operatie" | "Boekhouding" | "Bedrijfsdata" | "Systeem";
 
@@ -62,6 +64,8 @@ export const WERKNEMER_TOEGANG_KEYS = WERKNEMER_TOEGANG.map((x) => x.key);
 export const NAV: NavItem[] = [
   { key: "mijnwerk", label: "Mijn werk", icon: ClipboardList, group: "Werk", roles: ALLE },
   { key: "agenda", label: "Agenda", icon: CalendarDays, group: "Werk", roles: ALLE },
+  // Mededelingen plaatsen: alleen in het menu bij Tijn, Remon, Willem en Roxanne (zie magZien).
+  { key: "mededelingen", label: "Mededelingen plaatsen", icon: Megaphone, group: "Werk", roles: ALLE },
 
   { key: "brieven", label: "Brieven", icon: Mailbox, group: "Projecten", roles: ALLE },
   { key: "tauw", label: "Bodemonderzoeken", icon: Shovel, group: "Projecten", roles: ALLE },
@@ -114,7 +118,8 @@ export const GROEP_LABEL: Record<NavGroup, string> = {
 
 // Bepaalt of een gebruiker een menu-item mag zien.
 // Beheerders zien beheer-onderdelen alleen als de eigenaar dat gebied heeft toegewezen.
-export function magZien(user: { rol: Role; beheerRechten?: string[]; toegang?: string[]; boekhouder?: boolean }, item: NavItem): boolean {
+export function magZien(user: { id?: string; rol: Role; beheerRechten?: string[]; toegang?: string[]; boekhouder?: boolean }, item: NavItem): boolean {
+  if (item.key === "mededelingen") return magMededelingPlaatsen(user);
   // De boekhouder (bijv. Roxanne) ziet Facturen, ook als medewerker.
   if (item.key === "facturen" && user.boekhouder) return true;
   if (!item.roles.includes(user.rol)) return false;

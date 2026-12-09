@@ -23,5 +23,7 @@ export function ontvangersLabel(ids: string[], naamVan: (id: string) => string):
   return `${namen[0]}, ${namen[1]} en ${namen.length - 2} ${namen.length - 2 === 1 ? "andere" : "anderen"}`;
 }
 
-// Alleen eigenaren en beheerders plaatsen, pinnen of verwijderen mededelingen; iedereen kan ze lezen.
-export const magMededelingPlaatsen = (rol?: string) => rol === "eigenaar" || rol === "beheer";
+// Alleen Tijn, Remon, Willem en Roxanne plaatsen, pinnen of verwijderen mededelingen (09-12-2026);
+// iedereen leest ze op Mijn werk.
+export const MEDEDELING_SCHRIJVERS = ["u-tijn", "u-remon", "u-willem", "u-roxanne"];
+export const magMededelingPlaatsen = (user?: { id?: string } | null) => !!user?.id && MEDEDELING_SCHRIJVERS.includes(user.id);

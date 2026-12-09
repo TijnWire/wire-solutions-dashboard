@@ -32,7 +32,7 @@ export function MededelingComposer({ className = "" }: { className?: string }) {
   const [deadline, setDeadline] = useState("");
 
   if (!currentUser) return null;
-  if (!magMededelingPlaatsen(currentUser.rol)) return null;
+  if (!magMededelingPlaatsen(currentUser)) return null;
 
   const naamVan = (id?: string) => users.find((u) => u.id === id)?.naam ?? "Onbekend";
   const kandidaten = users.filter((u) => u.id !== currentUser.id).sort((a, b) => a.naam.localeCompare(b.naam, "nl"));
@@ -158,7 +158,7 @@ export function MededelingenFeed({ scrollClass = "max-h-96" }: { scrollClass?: s
                       </button>
                     )}
                     {m.gezienDoor.length > 0 && <span className="text-xs text-ink-400" title={m.gezienDoor.map(naamVan).join(", ")}>{m.gezienDoor.length} gezien</span>}
-                    {magMededelingPlaatsen(currentUser.rol) && (
+                    {magMededelingPlaatsen(currentUser) && (
                       <div className="ml-auto flex items-center gap-1">
                         <button type="button" onClick={() => toggleMededelingPin(m.id)} title={m.vastgepind ? "Losmaken" : "Bovenaan vastzetten"} aria-label="Vastzetten" className="rounded-lg p-1.5 text-ink-400 hover:bg-ink-100 hover:text-amber-600">{m.vastgepind ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}</button>
                         <button type="button" onClick={() => deleteMededeling(m.id)} title="Verwijderen" aria-label="Mededeling verwijderen" className="rounded-lg p-1.5 text-red-400 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-3.5 w-3.5" /></button>
@@ -190,7 +190,7 @@ export function MededelingenBord({ compose = false, donker = false }: { compose?
         <span className="hidden text-xs text-ink-400 sm:inline">van de beheerder voor het team</span>
         {aantal > 0 && <span className="ml-auto rounded-full bg-ink-100 px-2 py-0.5 text-xs font-medium text-ink-500">{aantal}</span>}
       </div>
-      {compose && magMededelingPlaatsen(currentUser.rol) && (
+      {compose && magMededelingPlaatsen(currentUser) && (
         <div className="border-b border-ink-100 p-4">
           <MededelingComposer />
         </div>

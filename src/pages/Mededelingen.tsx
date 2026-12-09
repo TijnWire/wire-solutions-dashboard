@@ -10,7 +10,7 @@ export function Mededelingen() {
   const { currentUser } = useApp();
   if (!currentUser) return null;
   // Alleen eigenaren en beheerders plaatsen mededelingen; iedereen leest mee.
-  const isLeiding = magMededelingPlaatsen(currentUser.rol);
+  const isLeiding = magMededelingPlaatsen(currentUser);
 
   const chat = (
     <Card className="flex flex-col overflow-hidden">
