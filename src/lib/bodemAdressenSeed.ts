@@ -107,4 +107,5 @@ export const BODEM_STRAAT_CORRECTIE: Record<string, string> = { "bodem-lexmond-2
 // [id, plaats, straat, huisnummer, toevoeging, postcode, opmerking]
 export const BODEM_EXTRA: [string, string, string, string, string, string, string][] = [
   ["bodem-lexmond-31", "Lexmond", "Dorpsstraat", "109", "", "4128BX", ""], // 01-12-2026: weer op de lijst
+  ["bodem-lexmond-x56a", "Lexmond", "Nieuwe Rijksweg", "56", "A", "4128BN", ""], // 09-12-2026: weer op de lijst
 ];
