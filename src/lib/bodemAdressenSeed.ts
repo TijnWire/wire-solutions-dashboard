@@ -94,7 +94,10 @@ export const BODEM_ADRESSEN_SEED: Record<string, [string, string, string, string
 
 // Later van de lijst gehaald (01-12-2026, Lexmond): Nieuwe Rijksweg 56A, Kom Lekdijk 90, De Laak 61A en 61,
 // Dorpsstraat 109, Kortenhoevensedijk 9A. De lijst hierboven blijft gelijk, zodat de vaste id's kloppen.
-export const BODEM_VERWIJDERD = ["bodem-lexmond-4", "bodem-lexmond-15", "bodem-lexmond-20", "bodem-lexmond-21", "bodem-lexmond-22", "bodem-lexmond-28"];
+// 09-12-2026: Kom Lekdijk 50 (bodem-lexmond-17) bestaat niet.
+export const BODEM_VERWIJDERD = ["bodem-lexmond-4", "bodem-lexmond-15", "bodem-lexmond-17", "bodem-lexmond-20", "bodem-lexmond-21", "bodem-lexmond-22", "bodem-lexmond-28"];
+// Adressen die niet bestaan, ook als ze met een ander id (bijv. handmatig) zijn toegevoegd: [project, straat, huisnummer+toevoeging].
+export const BODEM_BESTAAT_NIET: [string, string, string][] = [["bodem:lexmond", "kom lekdijk", "50"]];
 // Verbeterde straatnamen (op id).
 export const BODEM_STRAAT_CORRECTIE: Record<string, string> = { "bodem-lexmond-25": "Kortenhoevenseweg" };
 // Later (weer) toegevoegd. Eigen, nieuwe id's: een eerder verwijderd id komt niet terug.

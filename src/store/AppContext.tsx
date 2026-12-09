@@ -1,4 +1,4 @@
-import { BODEM_ADRESSEN_SEED, BODEM_VERWIJDERD, BODEM_STRAAT_CORRECTIE, BODEM_EXTRA } from "../lib/bodemAdressenSeed";
+import { BODEM_ADRESSEN_SEED, BODEM_VERWIJDERD, BODEM_STRAAT_CORRECTIE, BODEM_EXTRA, BODEM_BESTAAT_NIET } from "../lib/bodemAdressenSeed";
 import { ROTTERDAM_W49 } from "../lib/rotterdamWeek49";
 import { ROTTERDAM_DANNY_W50 } from "../lib/rotterdamDannyW50";
 import { ROTTERDAM_RENE_W50 } from "../lib/rotterdamReneW50";
@@ -1833,7 +1833,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Lexmond (01-12-2026): adressen die van de lijst af zijn, weghalen; Kortenhoevendijk 59 heet Kortenhoevenseweg 59.
   useEffect(() => {
     if (!hydrated) return;
-    const weg = gasAdressen.filter((a) => BODEM_VERWIJDERD.includes(a.id)).map((a) => a.id);
+    const bestaatNiet = (a: GasAdres) => BODEM_BESTAAT_NIET.some(([p, st, nr]) => a.projectId === p && a.straat.trim().toLowerCase() === st && `${a.huisnummer}${a.toevoeging}`.replace(/\s+/g, "").toLowerCase() === nr);
+    const weg = gasAdressen.filter((a) => BODEM_VERWIJDERD.includes(a.id) || bestaatNiet(a)).map((a) => a.id);
     const fout = gasAdressen.filter((a) => BODEM_STRAAT_CORRECTIE[a.id] && a.straat !== BODEM_STRAAT_CORRECTIE[a.id]);
     if (!weg.length && !fout.length) return;
     const nu = new Date().toISOString();
