@@ -205,11 +205,16 @@ export function SaneerDossiers({ archiefExtra, initieelPd }: { archiefExtra?: Re
   // anders zegt het tabblad "Archief (0)" terwijl er van vorig jaar tientallen in staan.
   const alle = useMemo(() => (dossiers ?? []).filter((d) => !regioKeuze || (d.regio ?? "").trim().toLowerCase() === regioKeuze.toLowerCase()), [dossiers, regioKeuze]);
   const klaarLijst = useMemo(() => alle.filter((d) => d.status === "afgerond"), [alle]);
-  const archiefLijst = useMemo(() => alle.filter((d) => d.status === "afgeboekt"), [alle]);
+  // Een dossier waarvan de uitvoeringsdatum voorbij is, gaat vanzelf naar het archief (09-12-2026).
+  const vandaagStr = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const verlopen = (d: Dossier) => { const dt = (d.uitvoering_tot || d.uitvoering_van || "").slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(dt) && dt < vandaagStr; };
+  const inArchief = (d: Dossier) => d.status === "afgeboekt" || verlopen(d);
+  const archiefLijst = useMemo(() => alle.filter(inArchief), [alle, vandaagStr]);
   const inTab = useMemo(
     // Geen apart tabblad "Klaar voor Stedin" meer: afgeronde dossiers blijven in het overzicht tot ze zijn afgeboekt.
-    () => (tab === "archief" ? archiefLijst : alle.filter((d) => d.status !== "afgeboekt")),
-    [alle, tab, klaarLijst, archiefLijst]
+    () => (tab === "archief" ? archiefLijst : alle.filter((d) => !inArchief(d))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [alle, tab, klaarLijst, archiefLijst, vandaagStr]
   );
 
   const filter = useProjectFilter(inTab, {
@@ -261,7 +266,7 @@ export function SaneerDossiers({ archiefExtra, initieelPd }: { archiefExtra?: Re
           <button key={r || "alle"} type="button" onClick={() => kiesRegio(r)}
             className={`rounded-full border px-3.5 py-1.5 text-sm font-semibold transition ${regioKeuze === r ? "border-brand-500 bg-brand-600 text-white" : "border-ink-200 bg-white text-ink-700 hover:bg-ink-50"}`}>
             {r || "Alle regio's"}
-            {r && dossiers && <span className={`ml-1.5 text-xs ${regioKeuze === r ? "text-white/80" : "text-ink-400"}`}>{dossiers.filter((d) => (d.regio ?? "").trim().toLowerCase() === r.toLowerCase() && d.status !== "afgeboekt").length}</span>}
+            {r && dossiers && <span className={`ml-1.5 text-xs ${regioKeuze === r ? "text-white/80" : "text-ink-400"}`}>{dossiers.filter((d) => (d.regio ?? "").trim().toLowerCase() === r.toLowerCase() && !inArchief(d)).length}</span>}
           </button>
         ))}
       </div>
