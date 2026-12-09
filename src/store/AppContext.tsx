@@ -1,4 +1,4 @@
-import { BODEM_ADRESSEN_SEED, BODEM_VERWIJDERD, BODEM_STRAAT_CORRECTIE, BODEM_EXTRA, BODEM_BESTAAT_NIET, BODEM_VERPLAATST } from "../lib/bodemAdressenSeed";
+import { BODEM_ADRESSEN_SEED, BODEM_VERWIJDERD, BODEM_STRAAT_CORRECTIE, BODEM_EXTRA, BODEM_BESTAAT_NIET, BODEM_VERPLAATST, BODEM_TOEVOEGING_CORRECTIE } from "../lib/bodemAdressenSeed";
 import { ROTTERDAM_W49 } from "../lib/rotterdamWeek49";
 import { ROTTERDAM_DANNY_W50 } from "../lib/rotterdamDannyW50";
 import { ROTTERDAM_RENE_W50 } from "../lib/rotterdamReneW50";
@@ -1835,10 +1835,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!hydrated) return;
     const bestaatNiet = (a: GasAdres) => BODEM_BESTAAT_NIET.some(([p, st, nr]) => a.projectId === p && a.straat.trim().toLowerCase() === st && `${a.huisnummer}${a.toevoeging}`.replace(/\s+/g, "").toLowerCase() === nr);
     const weg = gasAdressen.filter((a) => BODEM_VERWIJDERD.includes(a.id) || bestaatNiet(a)).map((a) => a.id);
-    const fout = gasAdressen.filter((a) => BODEM_STRAAT_CORRECTIE[a.id] && a.straat !== BODEM_STRAAT_CORRECTIE[a.id]);
+    const tv = (a: GasAdres) => BODEM_TOEVOEGING_CORRECTIE[a.id] !== undefined && a.toevoeging !== BODEM_TOEVOEGING_CORRECTIE[a.id];
+    const fout = gasAdressen.filter((a) => (BODEM_STRAAT_CORRECTIE[a.id] && a.straat !== BODEM_STRAAT_CORRECTIE[a.id]) || tv(a));
     if (!weg.length && !fout.length) return;
     const nu = new Date().toISOString();
-    setGasAdressen((prev) => prev.filter((a) => !weg.includes(a.id)).map((a) => (BODEM_STRAAT_CORRECTIE[a.id] && a.straat !== BODEM_STRAAT_CORRECTIE[a.id] ? { ...a, straat: BODEM_STRAAT_CORRECTIE[a.id], bijgewerktOp: nu } : a)));
+    setGasAdressen((prev) => prev.filter((a) => !weg.includes(a.id)).map((a) => ((BODEM_STRAAT_CORRECTIE[a.id] && a.straat !== BODEM_STRAAT_CORRECTIE[a.id]) || tv(a) ? { ...a, straat: BODEM_STRAAT_CORRECTIE[a.id] ?? a.straat, toevoeging: BODEM_TOEVOEGING_CORRECTIE[a.id] ?? a.toevoeging, bijgewerktOp: nu } : a)));
     if (weg.length) tomb("gasAdressen", ...weg);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, gasAdressen]);
