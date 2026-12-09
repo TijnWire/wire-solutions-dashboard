@@ -155,7 +155,7 @@ export function Schouwafspraken({ soort = "schouw", extra }: { soort?: Soort; ex
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {klaar && !m.record?.boekhouding && <Badge tone="emerald">Klaar</Badge>}
                       {dezeWeek > 0 && <Badge tone="amber">{dezeWeek} deze week</Badge>}
-                      {komend > 0 && <Badge tone="slate">{komend} gepland</Badge>}
+                      {!bodem && komend > 0 && <Badge tone="slate">{komend} gepland</Badge>}
                       {nogIn > 0 && <Badge tone="red">{nogIn} zonder datum</Badge>}
                       {bodem && m.record?.boekhouding === "te_factureren" && <Badge tone="indigo">Afgerond · te factureren</Badge>}
                       {bodem && m.record?.boekhouding === "gefactureerd" && <Badge tone="emerald">Gefactureerd</Badge>}
