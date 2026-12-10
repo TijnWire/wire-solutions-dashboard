@@ -1300,6 +1300,9 @@ export function Brieven({ initieelRonde, initieelMap }: { initieelRonde?: string
   // afgehandeld. Zelfde balk als bij Voorschouwen, zodat je niet per pagina hoeft te leren waar
   // je moet klikken.
   const [tab, setTab] = useState<"overzicht" | "stedin" | "archief">("overzicht");
+  // Boekhouding/Archief: de losse straten van een opdracht pas tonen als je erop klikt.
+  const [uitgeklapt, setUitgeklapt] = useState<Set<string>>(new Set());
+  const klapUit = (k: string) => setUitgeklapt((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
 
   const isLeiding = currentUser?.rol === "eigenaar" || currentUser?.rol === "beheer" || currentUser?.rol === "hr";
   const zichtbaar = (isLeiding
@@ -1473,6 +1476,11 @@ export function Brieven({ initieelRonde, initieelMap }: { initieelRonde?: string
                 </button>
               </div>
             </div>
+            <button type="button" onClick={() => klapUit("b:" + m.naam)} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm font-semibold text-ink-600 hover:bg-ink-50">
+              <ChevronDown className={`h-4 w-4 shrink-0 text-ink-400 transition-transform ${uitgeklapt.has("b:" + m.naam) ? "rotate-180" : ""}`} />
+              {uitgeklapt.has("b:" + m.naam) ? "Straten verbergen" : `${m.items.length} ${m.items.length === 1 ? "straat" : "straten"} tonen`}
+            </button>
+            {uitgeklapt.has("b:" + m.naam) && (
             <div className="divide-y divide-ink-50">
               {m.items.map((r) => (
                 <button key={r.id} type="button" onClick={() => setOpenId(r.id)} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm hover:bg-ink-50">
@@ -1483,6 +1491,7 @@ export function Brieven({ initieelRonde, initieelMap }: { initieelRonde?: string
                 </button>
               ))}
             </div>
+            )}
           </div>
         ))}
       </div>
@@ -1520,6 +1529,11 @@ export function Brieven({ initieelRonde, initieelMap }: { initieelRonde?: string
                 <RotateCcw className="h-4 w-4" /> Terugzetten
               </button>
             </div>
+            <button type="button" onClick={() => klapUit("a:" + m.naam)} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm font-semibold text-ink-600 hover:bg-ink-50">
+              <ChevronDown className={`h-4 w-4 shrink-0 text-ink-400 transition-transform ${uitgeklapt.has("a:" + m.naam) ? "rotate-180" : ""}`} />
+              {uitgeklapt.has("a:" + m.naam) ? "Straten verbergen" : `${m.items.length} ${m.items.length === 1 ? "straat" : "straten"} tonen`}
+            </button>
+            {uitgeklapt.has("a:" + m.naam) && (
             <div className="divide-y divide-ink-50">
               {m.items.map((r) => (
                 <button key={r.id} type="button" onClick={() => setOpenId(r.id)} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm hover:bg-ink-50">
@@ -1529,6 +1543,7 @@ export function Brieven({ initieelRonde, initieelMap }: { initieelRonde?: string
                 </button>
               ))}
             </div>
+            )}
           </div>
         ))}
 

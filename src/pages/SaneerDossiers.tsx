@@ -51,7 +51,6 @@ const datumNL = (iso: string) => {
 // Het werk duurt één dag. De database bewaart nog steeds een periode, en dat is met opzet: het
 // tweede veld is de speelruimte waarbinnen de app een andere dag mag voorstellen als iemand niet kan.
 // Dat hoeft niemand in te vullen — het volgt uit de gekozen dag.
-const SPEELRUIMTE_WEKEN = 8;
 
 // ── Nieuw dossier ──
 function NieuwDossier({ onKlaar, onAnnuleer }: { onKlaar: (pd: string) => void; onAnnuleer: () => void }) {
@@ -96,7 +95,7 @@ function NieuwDossier({ onKlaar, onAnnuleer }: { onKlaar: (pd: string) => void; 
 
       <div>
         <h2 className="text-2xl font-bold text-ink-900 lg:text-3xl">Nieuw dossier</h2>
-        <p className="text-sm text-ink-500">Alles in dit dossier hoort bij elkaar en wordt straks in één keer afgeboekt. Opdrachtgever: Stedin.</p>
+        <p className="text-sm text-ink-500">Alle adressen zoals op papier bij elkaar met klantgegevens.</p>
       </div>
 
       <div className="space-y-5 rounded-2xl border border-ink-200 bg-white p-5 shadow-sm lg:grid lg:grid-cols-2 lg:gap-x-8 lg:gap-y-6 lg:space-y-0 lg:p-8">
@@ -125,7 +124,7 @@ function NieuwDossier({ onKlaar, onAnnuleer }: { onKlaar: (pd: string) => void; 
 
         <label className="block lg:col-span-2">
           <span className={label}>Omschrijving werkzaamheden</span>
-          <input value={omschrijving} onChange={(e) => setOmschrijving(e.target.value)} placeholder="bijv. Vervangen gasleiding" className={veld} />
+          <input value={omschrijving} onChange={(e) => setOmschrijving(e.target.value)} placeholder="bijv. Jute of Rood-Zwart" className={veld} />
         </label>
 
         <div className="lg:col-span-1">
@@ -135,8 +134,7 @@ function NieuwDossier({ onKlaar, onAnnuleer }: { onKlaar: (pd: string) => void; 
               speelruimte hoef je hier niet in te vullen. */}
           <DatumKiezer value={dag} onChange={setDag} placeholder="Kies de dag" />
           <span className="mt-1 block text-xs text-ink-500">
-            Eén dag voor het hele gebouw. Kan een bewoner niet, dan stelt de app een andere dag voor
-            binnen {SPEELRUIMTE_WEKEN} weken hierna.
+            Eén dag voor de benodigde adressen. Kan een bewoner niet? Pas dan de geplande uitvoeringsdag aan in overleg met Stedin.
           </span>
         </div>
 
@@ -145,7 +143,7 @@ function NieuwDossier({ onKlaar, onAnnuleer }: { onKlaar: (pd: string) => void; 
             afwijken als een gebouw dat vraagt. */}
         <div className="self-end rounded-xl bg-brand-50 px-4 py-3 lg:col-span-1">
           <span className="block text-sm font-semibold text-brand-900">Bewoners zijn thuis van 08:00 tot 16:00</span>
-          <span className="mt-0.5 block text-xs text-brand-800">Dat is de standaard voor elke sanering. Per groep nog aan te passen als een gebouw dat vraagt.</span>
+          <span className="mt-0.5 block text-xs text-brand-800">Dat is de standaard voor elke sanering.</span>
         </div>
       </div>
 
