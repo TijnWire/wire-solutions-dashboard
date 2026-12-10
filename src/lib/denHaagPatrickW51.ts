@@ -1,0 +1,57 @@
+// Planning Den Haag (1) Patrick, week 51 — overgenomen van de handgeschreven planningsbladen (foto's, 10-12-2026).
+// Per regel: [datum, tijd, straat, huisnummer, telefoon, notitie]
+const CHECK = "Handschrift onduidelijk — even controleren";
+export const DEN_HAAG_PATRICK_W51: [string, string, string, string, string, string][] = [
+  // Maandag 14 december (geen 8.00, 8.45 en 9.15)
+  ["2026-12-14", "10:00", "Hogezijde", "73", "0657339740", ""],
+  ["2026-12-14", "10:30", "Hengelolaan", "649", "0640574410", ""],
+  ["2026-12-14", "11:30", "Hengelolaan", "667", "0703296220", CHECK],
+  ["2026-12-14", "13:00", "Hengelolaan", "669", "0615838144", ""],
+  ["2026-12-14", "13:45", "Hengelolaan", "677", "0617439513", ""],
+  ["2026-12-14", "14:15", "Hengelolaan", "679", "0633401170", ""],
+  ["2026-12-14", "15:15", "Hengelolaan", "681", "0686376306", ""],
+  // Dinsdag 15 december
+  ["2026-12-15", "08:00", "Herman Costerstraat", "247", "0616196438", "Primair. 3x63 is aangevraagd, zekering vervangen"],
+  ["2026-12-15", "08:45", "Saffierhorst", "15", "0623038870", ""],
+  ["2026-12-15", "09:15", "Hengelolaan", "657", "0640193172", ""],
+  ["2026-12-15", "10:00", "Hengelolaan", "653", "0640193172", ""],
+  ["2026-12-15", "10:30", "Hengelolaan", "683", "0640193172", ""],
+  ["2026-12-15", "11:30", "Hengelolaan", "673", "0684368267", ""],
+  ["2026-12-15", "13:00", "Hengelolaan", "665", "0684923609", ""],
+  ["2026-12-15", "13:45", "Hengelolaan", "659", "0634503651", ""],
+  ["2026-12-15", "14:15", "Burgemeester Jansenstraat", "13", "0648959196", ""],
+  ["2026-12-15", "15:15", "Hengelolaan", "647", "0702505715", ""],
+  // Woensdag 16 december
+  ["2026-12-16", "08:00", "Schuytstraat", "6", "0703646560", ""],
+  ["2026-12-16", "08:45", "Sweelinckstraat", "2", "0621113577", ""],
+  ["2026-12-16", "09:15", "Hengelolaan", "605", "0616261112", "Huisnummer overschreven (605 of 685?) — even controleren"],
+  ["2026-12-16", "10:00", "Hengelolaan", "663", "0636335499", ""],
+  ["2026-12-16", "10:30", "Hogezijde", "85", "0610677246", CHECK],
+  ["2026-12-16", "11:30", "Hogezijde", "79", "0687754677", ""],
+  ["2026-12-16", "13:00", "Escamplaan", "26", "0627398241", ""],
+  ["2026-12-16", "13:45", "Escamplaan", "30", "0684530711", ""],
+  ["2026-12-16", "14:15", "Cartesiusstraat", "125", "0610028036", CHECK],
+  ["2026-12-16", "15:15", "Korbootstraat", "68", "0615082720", "Straatnaam onduidelijk — even controleren"],
+  // Donderdag 17 december
+  ["2026-12-17", "08:00", "Statenlaan", "127", "0646055358", ""],
+  ["2026-12-17", "08:45", "Statenlaan", "57", "0624588539", ""],
+  ["2026-12-17", "09:15", "Arnold Spoelstraat", "98", "0613468282", ""],
+  ["2026-12-17", "10:00", "Arnold Spoelstraat", "100", "0613468282", ""],
+  ["2026-12-17", "10:30", "Arnold Spoelstraat", "104", "0614992888", ""],
+  ["2026-12-17", "11:30", "Arnold Spoelstraat", "106", "0619222195", ""],
+  ["2026-12-17", "13:00", "Arnold Spoelstraat", "108", "0619222195", ""],
+  ["2026-12-17", "13:45", "Arnold Spoelstraat", "110", "0704126965", ""],
+  ["2026-12-17", "14:15", "Arnold Spoelstraat", "118", "0645160060", ""],
+  ["2026-12-17", "15:15", "Arnold Spoelstraat", "120", "0623130016", ""],
+  // Vrijdag 18 december
+  ["2026-12-18", "08:00", "Edisonstraat", "40", "0649777729", "Stuurt foto's"],
+  ["2026-12-18", "08:45", "Kruisbessenstraat", "8", "0622423034", ""],
+  ["2026-12-18", "09:15", "Kruisbessenstraat", "7", "0623067144", ""],
+  ["2026-12-18", "10:00", "Kruisbessenstraat", "13", "0636320363", "Aarding? Ook 0615879128"],
+  ["2026-12-18", "10:30", "Kruisbessenstraat", "15", "0638116087", ""],
+  ["2026-12-18", "11:30", "Kruisbessenstraat", "19", "0610613141", ""],
+  ["2026-12-18", "13:00", "Kruisbessenstraat", "21", "0610055066", ""],
+  ["2026-12-18", "13:45", "Kruisbeklaan", "23", "0623019420", ""],
+  ["2026-12-18", "14:15", "Kruisbeklaan", "25", "", "Geen telefoonnummer"],
+  ["2026-12-18", "15:15", "Kruisbessenstraat", "17 BOV", "0703250871", ""],
+];
