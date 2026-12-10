@@ -29,7 +29,11 @@ function weekNr(d: Date): number {
 export function MijnWerkHero({ voornaam, stats, tekst, kop }: { voornaam: string; stats: HeroStat[]; tekst?: string; kop?: string }) {
   const nu = new Date();
   const datum = nu.toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" });
-  const totaal = stats.reduce((n, s) => n + s.value, 0);
+  // Is één van de tegels zelf al het totaal (bijv. "Aantal afspraken" = nog af te spreken + afgesproken),
+  // dan is dát het totaal — anders telde dat getal dubbel mee en klopte het percentage niet.
+  const som = stats.reduce((n, s) => n + s.value, 0);
+  const totaalTegel = stats.find((s) => s.value > 0 && s.value * 2 === som);
+  const totaal = totaalTegel ? totaalTegel.value : som;
   const klaar = stats.find((s) => s.kleur === "groen")?.value ?? 0;
   const pct = totaal ? Math.round((klaar / totaal) * 100) : 0;
 
