@@ -2,6 +2,7 @@ import { BODEM_ADRESSEN_SEED, BODEM_VERWIJDERD, BODEM_STRAAT_CORRECTIE, BODEM_EX
 import { ROTTERDAM_W49 } from "../lib/rotterdamWeek49";
 import { ROTTERDAM_DANNY_W50 } from "../lib/rotterdamDannyW50";
 import { ROTTERDAM_RENE_W50 } from "../lib/rotterdamReneW50";
+import { ROTTERDAM_RENE_W51 } from "../lib/rotterdamReneW51";
 import { normPlaats } from "../lib/schouw";
 import {
   createContext,
@@ -1782,6 +1783,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const bronnen = [
       { regels: ROTTERDAM_DANNY_W50, prefix: "sa-rot-danny-w50", plaats: "Rotterdam (2) Danny", wie: "u-danny" },
       { regels: ROTTERDAM_RENE_W50, prefix: "sa-rot-rene-w50", plaats: "Rotterdam (1) Rene", wie: "u-rene" },
+      // Week 51 (10-12-2026), zelfde manier.
+      { regels: ROTTERDAM_RENE_W51, prefix: "sa-rot-rene-w51", plaats: "Rotterdam (1) Rene", wie: "u-rene" },
     ];
     const ontbreekt = bronnen.flatMap((b) => b.regels.map((r, i) => ({ r, b, id: `${b.prefix}-${i + 1}` }))).filter(({ id }) => !weg[id] && !schouwafspraken.some((a) => a.id === id));
     if (!ontbreekt.length) return;
