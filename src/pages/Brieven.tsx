@@ -1374,8 +1374,11 @@ export function Brieven({ initieelRonde, initieelMap }: { initieelRonde?: string
 
   // Samenvatting + groeperen per week (zelfde layout als TAUW)
   const vandaag = vandaagISO();
-  const totOpenRondes = zichtbaar.filter(isOpenRonde).length;
-  const totOpenAdr = zichtbaar.filter(isOpenRonde).reduce((s, r) => s + teGooien(r), 0);
+  // Per opdracht (map): lopend = er is al iets gegooid of een straat staat klaar; komend = nog niets aan begonnen.
+  const openOpdrachten = perMap(zichtbaar.filter((r) => !r.boekhouding)).filter((m) => m.items.some(isOpenRonde));
+  const isBegonnen = (m: { items: Brievenronde[] }) => m.items.some((r) => !isOpenRonde(r) || r.adressen.some((a) => a.status !== "Te doen"));
+  const projLopend = openOpdrachten.filter(isBegonnen).length;
+  const projKomend = openOpdrachten.length - projLopend;
   const gesorteerd = [...filter.zichtbaar].sort((a, b) => {
     const pa = peildatum(a), pb = peildatum(b);
     if (pa !== pb) return pa < pb ? -1 : 1;
@@ -1630,12 +1633,12 @@ export function Brieven({ initieelRonde, initieelMap }: { initieelRonde?: string
           {/* Eén-oogopslag-samenvatting van wat er openstaat */}
           <div className="flex flex-wrap gap-3">
             <div className="rounded-xl border border-ink-200 bg-white px-4 py-2.5 shadow-card">
-              <div className="text-lg font-bold text-ink-900">{totOpenRondes}</div>
-              <div className="text-xs text-ink-500">{totOpenRondes === 1 ? "straat open" : "straten open"}</div>
+              <div className="text-lg font-bold text-ink-900">{projLopend}</div>
+              <div className="text-xs text-ink-500">{projLopend === 1 ? "project nog lopend" : "projecten nog lopend"}</div>
             </div>
             <div className="rounded-xl border border-ink-200 bg-white px-4 py-2.5 shadow-card">
-              <div className="text-lg font-bold text-ink-900">{totOpenAdr}</div>
-              <div className="text-xs text-ink-500">adressen te gooien</div>
+              <div className="text-lg font-bold text-ink-900">{projKomend}</div>
+              <div className="text-xs text-ink-500">{projKomend === 1 ? "project nog komend" : "projecten nog komend"}</div>
             </div>
           </div>
 
