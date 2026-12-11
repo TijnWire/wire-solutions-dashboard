@@ -191,12 +191,16 @@ export async function bouwBodemWerkboek(
       zetRij(r, laatste ? stijl.laatsteRegel : i === 0 ? (di === 0 ? stijl.eersteRegelMaandag : stijl.eersteRegel) : stijl.regel);
       // Tijd zoals in het voorbeeld van de opdrachtgever: "09.00".
       if (x.tijd) ws.getCell(r, BODEM_KOL.tijd).value = x.tijd.replace(":", ".");
-      const naam = [x.naam, x.opmerking].filter(Boolean).join(" — ");
+      // "Geen nummer" hoort in de kolom Tel nr, niet bij de opmerkingen (11-12-2026).
+      const GEEN_NR = /\b(geen|zonder)\s*(tel(efoon)?\.?\s*)?(nummer|nr\.?|tel\.?)(\s*bekend)?\b/gi;
+      const opm = (x.opmerking ?? "").replace(GEEN_NR, "").replace(/^[\s,.;:—–-]+|[\s,.;:—–-]+$/g, "").replace(/\s{2,}/g, " ");
+      const naam = [x.naam, opm].filter(Boolean).join(" — ");
       if (naam) ws.getCell(r, BODEM_KOL.naam).value = naam;
       if (x.straat) ws.getCell(r, BODEM_KOL.straat).value = x.straat;
       if (x.huisnummer) ws.getCell(r, BODEM_KOL.huisnummer).value = /^\d+$/.test(x.huisnummer) ? Number(x.huisnummer) : x.huisnummer;
       if (x.telefoon) ws.getCell(r, BODEM_KOL.telefoon).value = x.telefoon; // tekst: de beginnul blijft staan
-      if (x.monteur && o.naamVan) ws.getCell(r, BODEM_KOL.monteur).value = o.naamVan(x.monteur);
+      else if (x.straat) ws.getCell(r, BODEM_KOL.telefoon).value = "Geen nummer";
+      // Monteur blijft leeg: die vult de opdrachtgever zelf in.
       if (i === regels.length - 1) ws.getRow(r).height = dagHoogte;
       r++;
     });
