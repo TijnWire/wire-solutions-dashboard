@@ -1465,13 +1465,14 @@ export function Brieven({ initieelRonde, initieelMap }: { initieelRonde?: string
                   {m.items[0]?.doorgestuurdOp ? ` · doorgestuurd ${datumKort(m.items[0].doorgestuurdOp.slice(0, 10))}` : ""}
                 </div>
               </div>
-              <div className="flex shrink-0 flex-wrap gap-2">
+              {/* Mobiel: knoppen op een eigen regel over de volle breedte, zodat de tekst ernaast niet wordt platgedrukt. */}
+              <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0">
                 <button type="button" onClick={() => gefactureerd(m.items)}
-                  className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">
+                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">
                   <Receipt className="h-4 w-4" /> Gefactureerd
                 </button>
                 <button type="button" onClick={() => archiveer(m.items)}
-                  className="inline-flex items-center gap-2 rounded-lg border border-ink-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 hover:bg-ink-50">
+                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-ink-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 hover:bg-ink-50">
                   <CheckCircle2 className="h-4 w-4" /> Alleen archiveren
                 </button>
               </div>
@@ -1525,7 +1526,7 @@ export function Brieven({ initieelRonde, initieelMap }: { initieelRonde?: string
                 </div>
               </div>
               <button type="button" onClick={() => terugUitArchief(m.items)}
-                className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-ink-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 hover:bg-ink-50">
+                className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-lg sm:w-auto border border-ink-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 hover:bg-ink-50">
                 <RotateCcw className="h-4 w-4" /> Terugzetten
               </button>
             </div>
