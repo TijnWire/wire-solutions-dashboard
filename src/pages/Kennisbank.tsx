@@ -3,6 +3,7 @@ import { Search, Plus, Pencil, Trash2, ChevronDown, BookOpen, ArrowLeft } from "
 import { useApp } from "../store/AppContext";
 import { Card, Bevestig } from "../components/ui";
 import type { KennisArtikel } from "../lib/types";
+import { VraagHet } from "../components/VraagHet";
 
 const veld = "w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
 const labelCls = "mb-1 block text-xs font-semibold text-ink-600";
@@ -88,6 +89,9 @@ export function Kennisbank() {
           </button>
         )}
       </div>
+
+      {/* Chat: vraag stellen, antwoord uit de veelgestelde vragen */}
+      {kennis.length > 0 && <VraagHet kennis={kennis} />}
 
       {/* Zoeken */}
       <div className="relative">
