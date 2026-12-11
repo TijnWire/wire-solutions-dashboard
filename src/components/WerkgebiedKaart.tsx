@@ -68,10 +68,17 @@ export function WerkgebiedKaart() {
     const b = Math.round(Math.max(KORT[k].length * 18.5, status.length * 11.5 + 24) + 36 + Math.max(0, Math.min(n, 4) - 1) * 14);
     const h = 84;
     const pos = PLEK[k];
-    const kx = pos === "links" ? x - 42 - b : pos === "rechts" ? x + 34 : x - b / 2;
-    const ky = pos === "onder" ? y + 42 : y - h / 2 - (pos === "links" ? 46 : 0);
+    // Binnen de randen van de kaart houden (11-12-2026): past een kaartje links/rechts niet, dan schuift het
+    // naar binnen en komt het boven het knooppunt te staan, zodat het de stip niet bedekt.
+    const RAND = 28;
+    const wilX = pos === "links" ? x - 42 - b : pos === "rechts" ? x + 34 : x - b / 2;
+    const kx = Math.min(Math.max(wilX, RAND), 1000 - RAND - b);
+    const verschoven = pos !== "onder" && kx !== wilX;
+    const ky = verschoven ? Math.max(RAND, y - h - 36) : pos === "onder" ? y + 42 : y - h / 2 - (pos === "links" ? 46 : 0);
     // Korte draad van het knooppunt naar het kaartje.
-    const naar: [number, number] = pos === "links" ? [kx + b, ky + h - 14] : pos === "rechts" ? [kx, ky + h / 2] : [x, ky];
+    const naar: [number, number] = verschoven
+      ? [Math.min(Math.max(x, kx + 24), kx + b - 24), ky + h]
+      : pos === "links" ? [kx + b, ky + h - 14] : pos === "rechts" ? [kx, ky + h / 2] : [x, ky];
     return { x, y, n, jij, status, b, h, kx, ky, naar };
   };
 
