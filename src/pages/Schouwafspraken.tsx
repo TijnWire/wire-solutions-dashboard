@@ -680,20 +680,21 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
                 <Keuze value={form.status} onChange={(w) => set({ status: w as SchouwStatus })} opties={SCHOUW_STATUSSEN.map((st) => ({ waarde: st, label: st }))} title="Status" />
               </div>
             )}
-            <div className="flex items-center gap-2">
-              <button type="button" onClick={opslaan} disabled={!form.straat.trim() || !form.huisnummer.trim() || (bodem && !form.naam.trim())} className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-40">
+            {/* Mobiel: knoppen in een raster van twee kolommen, zodat niets buiten beeld valt (11-12-2026). */}
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+              <button type="button" onClick={opslaan} disabled={!form.straat.trim() || !form.huisnummer.trim() || (bodem && !form.naam.trim())} className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-40">
                 <Plus className="h-4 w-4" /> {bewerkId ? "Opslaan" : "Toevoegen"}
               </button>
-              <button type="button" onClick={sluit} className="rounded-lg border border-ink-200 bg-white px-5 py-2.5 text-sm font-semibold text-ink-700 hover:bg-ink-50">Annuleren</button>
+              <button type="button" onClick={sluit} className="inline-flex items-center justify-center rounded-lg border border-ink-200 bg-white px-5 py-2.5 text-sm font-semibold text-ink-700 hover:bg-ink-50">Annuleren</button>
               {bodem && formLijst && !bewerkId && formLijst.status !== "weigert" && formLijst.status !== "vrij" && (
                 <button type="button" onClick={zetVrij} disabled={!form.naam.trim()} title={form.naam.trim() ? "Bewoner plant zelf vrij in — geen vaste datum en tijd" : "Vul eerst de naam van de bewoner in"}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-green-300 bg-green-50 px-4 py-2.5 text-sm font-semibold text-green-800 hover:bg-green-100 disabled:opacity-40"><CalendarClock className="h-4 w-4" /> Vrij in te plannen</button>
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-green-300 bg-green-50 px-4 py-2.5 text-sm font-semibold text-green-800 hover:bg-green-100 disabled:opacity-40"><CalendarClock className="h-4 w-4" /> Vrij in te plannen</button>
               )}
               {formLijst && !bewerkId && (formLijst.status === "weigert" || formLijst.status === "vrij" ? (
-                <button type="button" onClick={() => { updateGasAdressen([formLijst.id], { status: "open" }); sluit(); }} className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-ink-200 px-4 py-2.5 text-sm font-semibold text-ink-700 hover:bg-ink-50">Weer open zetten</button>
+                <button type="button" onClick={() => { updateGasAdressen([formLijst.id], { status: "open" }); sluit(); }} className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-ink-200 px-4 py-2.5 sm:ml-auto text-sm font-semibold text-ink-700 hover:bg-ink-50">Weer open zetten</button>
               ) : (
                 <button type="button" onClick={() => { if (confirm(`${formLijst.straat} ${formLijst.huisnummer}${formLijst.toevoeging ? ` ${formLijst.toevoeging}` : ""}: bewoner werkt niet mee?`)) { updateGasAdressen([formLijst.id], { status: "weigert" }); sluit(); } }}
-                  className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-100"><Ban className="h-4 w-4" /> Weigert</button>
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-red-600 bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-red-700 sm:ml-auto"><Ban className="h-4 w-4" /> Weigert</button>
               ))}
             </div>
             {formLijst?.status === "weigert" && !bewerkId && <p className="text-xs font-semibold text-red-600">Dit adres staat op "weigert".</p>}
