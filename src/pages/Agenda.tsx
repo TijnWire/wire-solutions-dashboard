@@ -235,14 +235,7 @@ export function Agenda() {
           <h2 className="text-xl font-bold text-ink-900">Agenda</h2>
           <p className="text-sm text-ink-500">Verlof, meetings, mededelingen, verjaardagen en feestdagen.</p>
         </div>
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={() => { setFormOpen(true); setVMedewerker(currentUser.id); setVType("Ziek"); }} className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-bold text-red-700 hover:bg-red-100">
-            Ziek melden
-          </button>
-          <button type="button" onClick={() => { setFormOpen(true); setVMedewerker(currentUser.id); if (vType === "Ziek") setVType("Vakantie"); }} className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-700">
-            Verlof aanvragen
-          </button>
-        </div>
+        {/* "Ziek melden" en "Verlof aanvragen" zijn hier weg (14-12-2026): ziekmelden gaat telefonisch. */}
       </div>
 
       {/* Verlof aanvragen */}

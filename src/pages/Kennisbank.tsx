@@ -59,7 +59,8 @@ export function Kennisbank() {
   const [verwijder, setVerwijder] = useState<KennisArtikel | null>(null);
 
   if (!currentUser) return null;
-  const isLeiding = currentUser.rol === "eigenaar" || currentUser.rol === "beheer" || currentUser.rol === "hr";
+  // Alleen Tijn en Roxanne voegen artikelen toe, bewerken of verwijderen ze (14-12-2026).
+  const isLeiding = currentUser.id === "u-tijn" || currentUser.id === "u-roxanne";
   const categorieën = [...new Set(kennis.map((k) => k.categorie))];
 
   if (modus === "formulier") return <ArtikelForm bestaande={bewerk} categorieën={categorieën} onKlaar={() => setModus("lijst")} />;
@@ -93,61 +94,66 @@ export function Kennisbank() {
       {/* Chat: vraag stellen, antwoord uit de veelgestelde vragen */}
       {kennis.length > 0 && <VraagHet kennis={kennis} />}
 
-      {/* Zoeken */}
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-400" />
-        <input
-          value={zoek}
-          onChange={(e) => setZoek(e.target.value)}
-          placeholder="Zoek een vraag of onderwerp… (bijv. 'thuis', 'hond', 'meterkast')"
-          className="w-full rounded-2xl border border-ink-200 bg-white py-3.5 pl-12 pr-4 text-base outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
-        />
-      </div>
+      {/* Vragen + antwoorden: zelfde donkere thema als "Vraag het" (14-12-2026). */}
+      <div className="mw-paneel space-y-4 rounded-2xl border border-white/10 p-4 text-white sm:p-5">
+        {/* Zoeken */}
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-orange-50/40" />
+          <input
+            value={zoek}
+            onChange={(e) => setZoek(e.target.value)}
+            placeholder="Zoek een vraag of onderwerp… (bijv. 'thuis', 'hond', 'meterkast')"
+            className="w-full rounded-full border border-white/15 bg-white/[0.06] py-3.5 pl-12 pr-4 text-base text-white outline-none placeholder:text-orange-50/40 focus:border-orange-300/50 focus:ring-2 focus:ring-orange-400/20"
+          />
+        </div>
 
-      {/* Categorie-filter */}
-      <div className="flex flex-wrap gap-2">
-        {["Alle", ...categorieën].map((c) => (
-          <button key={c} type="button" onClick={() => setCategorie(c)} className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ${categorie === c ? "bg-brand-600 text-white" : "bg-white text-ink-600 ring-1 ring-ink-200 hover:bg-ink-50"}`}>{c}</button>
-        ))}
-      </div>
+        {/* Categorie-filter */}
+        <div className="flex flex-wrap gap-2">
+          {["Alle", ...categorieën].map((c) => (
+            <button key={c} type="button" onClick={() => setCategorie(c)} className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${categorie === c ? "bg-orange-500 text-white shadow-lg shadow-orange-900/40" : "border border-orange-300/25 bg-orange-400/10 text-orange-100 hover:bg-orange-400/20"}`}>{c}</button>
+          ))}
+        </div>
 
-      {/* Artikelen */}
-      {gefilterd.length === 0 ? (
-        <Card className="p-10 text-center">
-          <BookOpen className="mx-auto h-10 w-10 text-ink-300" />
-          <p className="mt-3 text-sm text-ink-500">{q ? "Niets gevonden. Probeer een ander woord." : "Nog geen artikelen in deze categorie."}</p>
-        </Card>
-      ) : (
-        <div className="space-y-2.5">
-          {gefilterd.map((k) => {
-            const uit = open.has(k.id);
-            return (
-              <Card key={k.id} className="overflow-hidden">
-                <div className="flex items-center gap-3 p-4">
-                  <button type="button" onClick={() => toggle(k.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-                    <ChevronDown className={`h-5 w-5 shrink-0 text-ink-400 transition-transform ${uit ? "rotate-180" : ""}`} />
-                    <div className="min-w-0">
-                      <div className="truncate text-sm font-semibold text-ink-900">{k.titel}</div>
-                      <span className="text-xs text-ink-400">{k.categorie}</span>
-                    </div>
-                  </button>
-                  {isLeiding && (
-                    <div className="flex shrink-0 items-center gap-1">
-                      <button type="button" onClick={() => { setBewerk(k); setModus("formulier"); }} className="rounded-lg p-2 text-ink-400 hover:bg-ink-100 hover:text-ink-700" title="Bewerken"><Pencil className="h-4 w-4" /></button>
-                      <button type="button" onClick={() => setVerwijder(k)} className="rounded-lg p-2 text-red-400 hover:bg-red-50 hover:text-red-600" title="Verwijderen"><Trash2 className="h-4 w-4" /></button>
+        {/* Artikelen */}
+        {gefilterd.length === 0 ? (
+          <div className="rounded-2xl border border-white/10 bg-black/25 p-10 text-center">
+            <BookOpen className="mx-auto h-10 w-10 text-orange-200/40" />
+            <p className="mt-3 text-sm text-orange-50/60">{q ? "Niets gevonden. Probeer een ander woord." : "Nog geen artikelen in deze categorie."}</p>
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {gefilterd.map((k) => {
+              const uit = open.has(k.id);
+              return (
+                <div key={k.id} className={`overflow-hidden rounded-2xl border transition ${uit ? "border-orange-300/30 bg-black/30" : "border-white/10 bg-black/20 hover:border-white/20"}`}>
+                  <div className="flex items-center gap-3 p-4">
+                    <button type="button" onClick={() => toggle(k.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                      <ChevronDown className={`h-5 w-5 shrink-0 text-orange-200/70 transition-transform ${uit ? "rotate-180" : ""}`} />
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-semibold text-white">{k.titel}</div>
+                        <span className="text-xs text-orange-200/60">{k.categorie}</span>
+                      </div>
+                    </button>
+                    {isLeiding && (
+                      <div className="flex shrink-0 items-center gap-1">
+                        <button type="button" onClick={() => { setBewerk(k); setModus("formulier"); }} className="rounded-lg p-2 text-orange-50/50 hover:bg-white/10 hover:text-white" title="Bewerken"><Pencil className="h-4 w-4" /></button>
+                        <button type="button" onClick={() => setVerwijder(k)} className="rounded-lg p-2 text-red-300/70 hover:bg-red-500/15 hover:text-red-300" title="Verwijderen"><Trash2 className="h-4 w-4" /></button>
+                      </div>
+                    )}
+                  </div>
+                  {uit && (
+                    <div className="px-4 pb-4 sm:pl-12">
+                      <div className="rounded-2xl rounded-tl-md border border-white/10 bg-[#1f0f04] px-4 py-3 text-sm leading-relaxed text-orange-50/90">
+                        {k.inhoud.split("\n").map((r, i) => (<p key={i} className={i > 0 ? "mt-2" : ""}>{r}</p>))}
+                      </div>
                     </div>
                   )}
                 </div>
-                {uit && (
-                  <div className="border-t border-ink-100 px-4 py-3.5 pl-12 text-sm leading-relaxed text-ink-700">
-                    {k.inhoud.split("\n").map((r, i) => (<p key={i} className={i > 0 ? "mt-2" : ""}>{r}</p>))}
-                  </div>
-                )}
-              </Card>
-            );
-          })}
-        </div>
-      )}
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       <Bevestig
         open={!!verwijder}
