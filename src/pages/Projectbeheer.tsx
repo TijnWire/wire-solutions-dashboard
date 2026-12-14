@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Briefcase, Users, Receipt, AlertTriangle, Search, X, CalendarClock, ChevronRight, ChevronLeft } from "lucide-react";
+import { WeekBalk } from "../components/WeekBalk";
+import { Briefcase, Users, Receipt, AlertTriangle, Search, X, CalendarClock, ChevronRight } from "lucide-react";
 import { lopendWerk, type WerkItem, type WerkSoort, type WeekKeuze } from "../lib/werkOverzicht";
 import { weekStartISO, weekEindISO, verschuifWeek, weekNummer, weekBereik } from "../lib/week";
 import { useApp } from "../store/AppContext";
@@ -67,12 +68,13 @@ export function Projectbeheer() {
       <Card className="flex flex-wrap items-center gap-2 p-3">
         <CalendarClock className="ml-1 h-4 w-4 text-ink-400" />
         <button type="button" onClick={() => setWeekMa(null)} className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${!weekMa ? "bg-brand-600 text-white" : "text-ink-600 hover:bg-ink-100"}`}>Alle weken</button>
-        <div className="flex items-center rounded-xl border border-ink-200 bg-white">
-          <button type="button" aria-label="Vorige week" onClick={() => setWeekMa(verschuifWeek(weekMa ?? weekStartISO(dag), -1))} className="rounded-l-xl p-2 text-ink-500 hover:bg-ink-50"><ChevronLeft className="h-4 w-4" /></button>
-          <button type="button" onClick={() => setWeekMa(weekStartISO(dag))} className={`min-w-[150px] px-3 py-1.5 text-sm font-semibold ${weekMa ? "text-brand-700" : "text-ink-700"}`}>
-            {weekMa ? `Week ${weekNummer(weekMa)}${weekMa === weekStartISO(dag) ? " · deze week" : ""}` : `Deze week (${weekNummer(dag)})`}
-          </button>
-          <button type="button" aria-label="Volgende week" onClick={() => setWeekMa(verschuifWeek(weekMa ?? weekStartISO(dag), 1))} className="rounded-r-xl p-2 text-ink-500 hover:bg-ink-50"><ChevronRight className="h-4 w-4" /></button>
+        <div className="min-w-0 basis-full sm:basis-auto sm:flex-1">
+          <WeekBalk waarde={weekMa ?? weekStartISO(dag)}
+            label={weekMa ? `Week ${weekNummer(weekMa)}` : `Deze week (${weekNummer(dag)})`}
+            sub={weekMa ? weekBereik(weekMa) : undefined}
+            onVorige={() => setWeekMa(verschuifWeek(weekMa ?? weekStartISO(dag), -1))}
+            onVolgende={() => setWeekMa(verschuifWeek(weekMa ?? weekStartISO(dag), 1))}
+            onKies={(iso) => setWeekMa(weekStartISO(iso))} />
         </div>
         {weekMa && <span className="text-xs text-ink-500">{weekBereik(weekMa)} · schouwafspraken tonen de afspraken voor week {weekNummer(weekMa) + 1} (ze worden een week vooruit gepland)</span>}
       </Card>

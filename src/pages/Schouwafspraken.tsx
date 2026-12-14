@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Ban, CalendarClock, CalendarX, Archive, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Settings2, User as UserIcon, Clock, Download, FolderOpen, FolderPlus, Pencil, Phone, Plus, RotateCcw, Trash2, X } from "lucide-react";
+import { WeekBalk } from "../components/WeekBalk";
+import { ArrowLeft, Ban, CalendarClock, CalendarX, Archive, CheckCircle2, ChevronDown, Settings2, User as UserIcon, Clock, Download, FolderOpen, FolderPlus, Pencil, Phone, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import { useApp } from "../store/AppContext";
 import { Overzicht, type Modus } from "./Gasleidingen";
 import { WerkTabs, type WerkTab } from "../components/WerkTabs";
@@ -620,13 +621,8 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
 
       {/* Weekkiezer + download */}
       <Card className="p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => setMaandag(verschuifWeek(maandag, -1))} className={knop} aria-label="Vorige week"><ChevronLeft className="h-4 w-4" /></button>
-          <div className="w-64 max-w-full">
-            <DatumKiezer value={maandag} onChange={(iso) => iso && setMaandag(weekStartISO(iso))} weergave={`Week ${nr} · ${weekBereik(maandag, true)}`} />
-          </div>
-          <button type="button" onClick={() => setMaandag(verschuifWeek(maandag, 1))} className={knop} aria-label="Volgende week"><ChevronRight className="h-4 w-4" /></button>
-        </div>
+        <WeekBalk waarde={maandag} label={`Week ${nr}`} sub={weekBereik(maandag, true)}
+          onVorige={() => setMaandag(verschuifWeek(maandag, -1))} onVolgende={() => setMaandag(verschuifWeek(maandag, 1))} onKies={(iso) => setMaandag(weekStartISO(iso))} />
         {wekenMetWerk.length > 0 && (
           <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
             <span className="font-semibold text-ink-500">Weken met afspraken:</span>

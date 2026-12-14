@@ -3,7 +3,8 @@
 // Eén systeem voor beide is makkelijker voor de medewerkers. Bij bodemonderzoek is de naam van de
 // bewoner altijd verplicht en staat hij duidelijk in de planning.
 import { useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Pencil, Phone, Plus, Trash2, User as UserIcon, X } from "lucide-react";
+import { WeekBalk } from "./WeekBalk";
+import { Pencil, Phone, Plus, Trash2, User as UserIcon, X } from "lucide-react";
 import { Card } from "./ui";
 import { DatumKiezer } from "./DatumKiezer";
 import type { TauwAdres, TauwOpdracht, User } from "../lib/types";
@@ -14,7 +15,6 @@ const WEEKDAG = ["Zondag", "Maandag", "Dinsdag", "Woensdag", "Donderdag", "Vrijd
 const dagKort = (iso: string) => new Date(iso + "T00:00:00").toLocaleDateString("nl-NL", { day: "numeric", month: "short" });
 const tijdLabel = (t: string) => t.replace(/^0(\d)/, "$1").replace(":", ".");
 const blokLabel = (s: string) => s.split("-").map(tijdLabel).join(" – ");
-const knop = "inline-flex items-center gap-1.5 rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm font-semibold text-ink-700 hover:bg-ink-50";
 const veld = "w-full rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100";
 const labelCls = "mb-1 block text-xs font-semibold text-ink-600";
 const geplandOp = (a: TauwAdres) => a.aanwezig === "ja" && !!a.datum && isISODatum(a.datum) && !!a.tijdslot;
@@ -95,13 +95,8 @@ export function BodemWeekPlanning({ opdracht, users, onAdres }: {
     <div className="space-y-4">
       {/* Weekkiezer */}
       <Card className="p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => setMaandag(verschuifWeek(maandag, -1))} className={knop} aria-label="Vorige week"><ChevronLeft className="h-4 w-4" /></button>
-          <div className="w-64 max-w-full">
-            <DatumKiezer value={maandag} onChange={(iso) => iso && setMaandag(weekStartISO(iso))} weergave={`Week ${weekNummer(maandag)} · ${weekBereik(maandag)}`} />
-          </div>
-          <button type="button" onClick={() => setMaandag(verschuifWeek(maandag, 1))} className={knop} aria-label="Volgende week"><ChevronRight className="h-4 w-4" /></button>
-        </div>
+        <WeekBalk waarde={maandag} label={`Week ${weekNummer(maandag)}`} sub={weekBereik(maandag)}
+          onVorige={() => setMaandag(verschuifWeek(maandag, -1))} onVolgende={() => setMaandag(verschuifWeek(maandag, 1))} onKies={(iso) => setMaandag(weekStartISO(iso))} />
         {weken.length > 0 && (
           <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
             <span className="font-semibold text-ink-500">Weken met afspraken:</span>

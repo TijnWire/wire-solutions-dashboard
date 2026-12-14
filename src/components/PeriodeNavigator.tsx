@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { DatumKiezer } from "./DatumKiezer";
+import { WeekBalk } from "./WeekBalk";
 import { weekStartISO, weekEindISO, verschuifWeek, weekBereik, weekNummer } from "../lib/week";
 
 export type Periode = "week" | "maand" | "kwartaal" | "alles";
@@ -52,18 +51,8 @@ export function PeriodeNavigator({ periode, setPeriode, anker, setAnker, rechts 
       </div>
 
       {periode !== "alles" && (
-        <div className="flex items-center justify-between gap-2 rounded-xl border border-ink-200 bg-white p-2">
-          <button type="button" onClick={() => verschuif(-1)} className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-ink-200 px-3 py-1.5 text-sm font-semibold text-ink-600 hover:bg-ink-50"><ChevronLeft className="h-4 w-4" /> Vorige</button>
-          <div className="min-w-0 flex-1 px-1">
-            <DatumKiezer
-              value={anker}
-              onChange={(iso) => setAnker(iso || anker)}
-              weergave={sub ? `${label} · ${sub}` : label}
-              triggerClassName="flex w-full items-center justify-center gap-1.5 rounded-lg px-2 py-1 text-center text-sm font-bold text-ink-900 hover:bg-ink-50"
-            />
-          </div>
-          <button type="button" onClick={() => verschuif(1)} className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-ink-200 px-3 py-1.5 text-sm font-semibold text-ink-600 hover:bg-ink-50">Volgende <ChevronRight className="h-4 w-4" /></button>
-        </div>
+        <WeekBalk waarde={anker} label={label.charAt(0).toUpperCase() + label.slice(1)} sub={sub || undefined}
+          onVorige={() => verschuif(-1)} onVolgende={() => verschuif(1)} onKies={(iso) => setAnker(iso)} />
       )}
     </div>
   );
