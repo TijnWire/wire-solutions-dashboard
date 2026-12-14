@@ -488,15 +488,13 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
             <p className="text-sm text-ink-500">{bodem ? "Afspraken voor bodemonderzoek" : "Schouwafspraken"} per week. Het weeknummer volgt de gekozen datum.</p>
           </div>
           {/* Schouwafspraken: nieuwe afspraak en de Excel van de gekozen week naast elkaar, even breed. */}
-          <div className={bodem ? "" : "grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto"}>
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
             <button type="button" onClick={() => openNieuw()} className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-700">
               <Plus className="h-4 w-4 shrink-0" /> {bodem ? "Nieuwe afspraak" : "Nieuwe schouwafspraak"}
             </button>
-            {!bodem && (
-              <button type="button" onClick={download} disabled={bezig || week.length === 0} className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50">
-                <Download className="h-4 w-4 shrink-0" /> {bezig ? "Bezig…" : `Planning Week ${nr} Excel`}
-              </button>
-            )}
+            <button type="button" onClick={download} disabled={bezig || week.length === 0} className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50">
+              <Download className="h-4 w-4 shrink-0" /> {bezig ? "Bezig…" : bodem ? "Volledige planning Excel" : `Planning Week ${nr} Excel`}
+            </button>
           </div>
         </div>
       </div>
@@ -628,11 +626,6 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
             <DatumKiezer value={maandag} onChange={(iso) => iso && setMaandag(weekStartISO(iso))} weergave={`Week ${nr} · ${weekBereik(maandag, true)}`} />
           </div>
           <button type="button" onClick={() => setMaandag(verschuifWeek(maandag, 1))} className={knop} aria-label="Volgende week"><ChevronRight className="h-4 w-4" /></button>
-          {bodem && (
-            <button type="button" onClick={download} disabled={bezig || week.length === 0} className="ml-auto inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50">
-              <Download className="h-4 w-4" /> {bezig ? "Bezig…" : "Volledige planning (Excel)"}
-            </button>
-          )}
         </div>
         {wekenMetWerk.length > 0 && (
           <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
