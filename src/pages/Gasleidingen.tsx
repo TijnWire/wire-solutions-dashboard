@@ -1,3 +1,4 @@
+import { pdTekst } from "../lib/pd";
 // Gasleidingen — vervangen van de bestaande gasleidingen, per plaats een project.
 // ─────────────────────────────────────────────────────────────────────────────
 // De werkvolgorde staat in het scherm zelf, in drie stappen:
@@ -128,7 +129,7 @@ function ProjectLijst({ projecten, kies, isLeiding }: { projecten: GasProject[];
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <span className="truncate text-sm font-bold text-ink-900">{p.naam}</span>
-                      {p.pdNummer && <span className="shrink-0 rounded-md bg-ink-900 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white">{p.pdNummer}</span>}
+                      {p.pdNummer && <span className="shrink-0 rounded-md bg-ink-900 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white">{pdTekst(p.pdNummer)}</span>}
                     </div>
                     <div className="mt-0.5 text-xs text-ink-500">{t.totaal} adressen · {p.ploegen} {p.ploegen === 1 ? "ploeg" : "ploegen"}</div>
                     <div className="mt-2.5 space-y-1.5">
@@ -187,7 +188,7 @@ function ProjectDetail({ project: p, adressen, terug, isLeiding }: { project: Ga
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-xl font-bold text-ink-900">{p.naam}</h2>
-            {p.pdNummer && <span className="rounded-md bg-ink-900 px-2 py-0.5 text-xs font-bold tracking-wide text-white">{p.pdNummer}</span>}
+            {p.pdNummer && <span className="rounded-md bg-ink-900 px-2 py-0.5 text-xs font-bold tracking-wide text-white">{pdTekst(p.pdNummer)}</span>}
           </div>
           <p className="text-sm text-ink-500">
             Vervangen gasleidingen · {t.totaal} adressen in {straten.length} straten · {p.ploegen} {p.ploegen === 1 ? "ploeg" : "ploegen"} ({p.ploegen * 2} afspraken per dag)

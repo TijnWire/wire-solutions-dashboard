@@ -1,3 +1,4 @@
+import { pdTekst } from "../lib/pd";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { WeekBalk } from "../components/WeekBalk";
 import { ArrowLeft, Ban, CalendarClock, CalendarX, Archive, CheckCircle2, ChevronDown, Settings2, User as UserIcon, Clock, Download, FolderOpen, FolderPlus, Pencil, Phone, Plus, RotateCcw, Trash2, X } from "lucide-react";
@@ -189,7 +190,7 @@ export function Schouwafspraken({ soort = "schouw", extra }: { soort?: Soort; ex
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <span className="truncate text-sm font-bold text-ink-900">{m.naam}</span>
-                      {bodem && m.record?.pdNummer && <span className="shrink-0 rounded-md bg-ink-900 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white">{m.record.pdNummer}</span>}
+                      {bodem && m.record?.pdNummer && <span className="shrink-0 rounded-md bg-ink-900 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white">{pdTekst(m.record.pdNummer)}</span>}
                     </div>
                     <div className="mt-0.5 text-xs text-ink-500">
                       {(() => {
@@ -244,7 +245,7 @@ export function Schouwafspraken({ soort = "schouw", extra }: { soort?: Soort; ex
                       disabled={!m.record.pdNummer}
                       onClick={() => {
                         if (!m.record?.pdNummer) return;
-                        if (!confirm(`${m.naam} (${m.record.pdNummer}) naar het archief verplaatsen? Het project gaat dan ook naar de boekhouding om te factureren.`)) return;
+                        if (!confirm(`${m.naam} (${pdTekst(m.record.pdNummer)}) naar het archief verplaatsen? Het project gaat dan ook naar de boekhouding om te factureren.`)) return;
                         updateSchouwMap(m.record.id, { boekhouding: "te_factureren", afgerondOp: new Date().toISOString() });
                       }}
                       className="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-40"
@@ -581,7 +582,7 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
                 title={record?.pdNummer ? undefined : "Vul eerst het PD-nummer in"}
                 onClick={() => {
                   if (!record?.pdNummer) return;
-                  if (!confirm(`Bodemonderzoek ${overzicht.naam} (${record.pdNummer}) als afgerond aanvinken? Het gaat dan naar de boekhouding om te factureren.`)) return;
+                  if (!confirm(`Bodemonderzoek ${overzicht.naam} (${pdTekst(record.pdNummer)}) als afgerond aanvinken? Het gaat dan naar de boekhouding om te factureren.`)) return;
                   const nu = new Date().toISOString();
                   updateSchouwMap(record.id, { boekhouding: "te_factureren", afgerondOp: nu });
                 }}

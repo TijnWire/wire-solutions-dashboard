@@ -1,3 +1,4 @@
+import { pdTekst } from "../lib/pd";
 import { useState, useEffect, Fragment, useRef } from "react";
 import {
   Plus,
@@ -1460,7 +1461,7 @@ export function Brieven({ initieelRonde, initieelMap }: { initieelRonde?: string
                 <div className="truncate font-bold text-ink-900">{m.naam}</div>
                 <div className="text-xs text-ink-500">
                   {m.items.length} {m.items.length === 1 ? "straat" : "straten"} · <b>{m.items.reduce((n, r) => n + r.adressen.filter((a) => !a.ontbreekt).length, 0)} adressen te factureren</b>
-                  {m.items[0]?.pdNummer ? ` · ${m.items[0].pdNummer}` : ""}
+                  {m.items[0]?.pdNummer ? ` · ${pdTekst(m.items[0].pdNummer)}` : ""}
                   {gegooidOpLabel(m.items) ? ` · ${gegooidOpLabel(m.items)}` : ""}
                   {m.items[0]?.doorgestuurdOp ? ` · doorgestuurd ${datumKort(m.items[0].doorgestuurdOp.slice(0, 10))}` : ""}
                 </div>

@@ -1,3 +1,4 @@
+import { pdTekst } from "../lib/pd";
 // PV-staten — overzicht + acties voor de boekhouding.
 // Fases: wacht op goedkeuring (projectleider) → code binnen → ingediend bij financiële administratie → betaald.
 import { useState } from "react";
@@ -169,7 +170,7 @@ export function PvOverzicht({ facturen, bedrijf, updateFactuur, onStart }: { fac
                 <div key={f.id} className={rij + (nodig ? " bg-red-50/40" : "")}>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      {f.pdNummer && <span className="rounded-md bg-ink-900 px-2 py-0.5 text-xs font-bold tracking-wide text-white">{f.pdNummer}</span>}
+                      {f.pdNummer && <span className="rounded-md bg-ink-900 px-2 py-0.5 text-xs font-bold tracking-wide text-white">{pdTekst(f.pdNummer)}</span>}
                       <span className="text-sm font-semibold text-ink-900">Factuur {f.nummer}</span>
                       <span className="text-sm font-semibold text-ink-700">{euro(factuurTotalen(f).totaal)}</span>
                       <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${dgn >= 28 ? "bg-red-100 text-red-700" : dgn >= HERINNER_DAGEN ? "bg-amber-100 text-amber-800" : "bg-ink-100 text-ink-600"}`}>{dgn} dagen open</span>
@@ -203,7 +204,7 @@ export function PvOverzicht({ facturen, bedrijf, updateFactuur, onStart }: { fac
               <div key={f.id} className={rij}>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    {f.pdNummer && <span className="rounded-md bg-ink-900 px-2 py-0.5 text-xs font-bold tracking-wide text-white">{f.pdNummer}</span>}
+                    {f.pdNummer && <span className="rounded-md bg-ink-900 px-2 py-0.5 text-xs font-bold tracking-wide text-white">{pdTekst(f.pdNummer)}</span>}
                     <span className="text-sm font-semibold text-ink-900">Factuur {f.nummer}</span>
                     <span className="text-sm font-semibold text-ink-700">{euro(factuurTotalen(f).totaal)}</span>
                     <span className="rounded-md bg-emerald-100 px-2 py-0.5 font-mono text-xs font-bold text-emerald-800">{f.pv!.code || "zonder code"}</span>
@@ -234,7 +235,7 @@ export function PvOverzicht({ facturen, bedrijf, updateFactuur, onStart }: { fac
                 <div key={f.id} className={rij + (laat ? " bg-red-50/40" : "")}>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      {f.pdNummer && <span className="rounded-md bg-ink-900 px-2 py-0.5 text-xs font-bold tracking-wide text-white">{f.pdNummer}</span>}
+                      {f.pdNummer && <span className="rounded-md bg-ink-900 px-2 py-0.5 text-xs font-bold tracking-wide text-white">{pdTekst(f.pdNummer)}</span>}
                       <span className="text-sm font-semibold text-ink-900">Factuur {f.nummer}</span>
                       <span className="text-sm font-semibold text-ink-700">{euro(factuurTotalen(f).totaal)}</span>
                       {laat && <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-700"><AlertTriangle className="h-3 w-3" /> {dagenTussen(vv, vandaag)} dagen te laat</span>}

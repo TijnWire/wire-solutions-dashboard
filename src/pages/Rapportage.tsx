@@ -1,3 +1,4 @@
+import { pdTekst } from "../lib/pd";
 // Rapportage — een BI-dashboard (in de geest van Power BI) bovenop de data van de app zelf.
 // ─────────────────────────────────────────────────────────────────────────────
 // Eén filterbalk (periode + opdrachtgever) stuurt alle tegels, grafieken en de tabel tegelijk aan.
@@ -438,7 +439,7 @@ export function Rapportage() {
               <tbody className="divide-y divide-white/[.06]">
                 {openLijst.map(({ f, dagen, fase, laat }) => (
                   <tr key={f.id} onClick={() => navigeer("facturen", { factuur: f.id })} className="cursor-pointer hover:bg-white/[.04]">
-                    <td className="px-5 py-2.5"><div className="font-semibold">{f.nummer}</div>{f.pdNummer && <div className="text-xs text-white/40">{f.pdNummer}</div>}</td>
+                    <td className="px-5 py-2.5"><div className="font-semibold">{f.nummer}</div>{f.pdNummer && <div className="text-xs text-white/40">{pdTekst(f.pdNummer)}</div>}</td>
                     <td className="px-4 py-2.5 text-white/70">{f.klantNaam}</td>
                     <td className="px-4 py-2.5"><span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${laat ? "bg-rose-500/15 text-rose-300 ring-rose-400/30" : fase === "wacht" ? "bg-amber-400/15 text-amber-200 ring-amber-300/30" : fase === "goedgekeurd" ? "bg-lime-400/15 text-lime-200 ring-lime-300/30" : "bg-sky-400/15 text-sky-200 ring-sky-300/30"}`}>{laat ? "Te laat bij administratie" : FASE_LABEL[fase]}</span></td>
                     <td className="px-4 py-2.5 text-right font-semibold tabular-nums">{euro(incl(f))}</td>

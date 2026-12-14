@@ -1,3 +1,4 @@
+import { pdTekst } from "../lib/pd";
 import { useEffect, useRef, useState } from "react";
 import { Plus, FolderKanban, X, FileScan, CalendarRange, Send, ArrowUpRight, Check, ChevronRight, Database, Trash2 } from "lucide-react";
 import { WerknemerKiezer } from "../components/WerknemerKiezer";
@@ -384,7 +385,7 @@ export function Projecten({ initieelProject }: { initieelProject?: string }) {
               <div key={p.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-amber-200 bg-white p-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    {p.pdNummer && <span className="rounded-md bg-ink-900 px-2 py-0.5 text-xs font-bold tracking-wide text-white">{p.pdNummer}</span>}
+                    {p.pdNummer && <span className="rounded-md bg-ink-900 px-2 py-0.5 text-xs font-bold tracking-wide text-white">{pdTekst(p.pdNummer)}</span>}
                     <span className="truncate text-sm font-semibold text-ink-900">{p.naam}</span>
                   </div>
                   <div className="text-xs text-ink-500">{[p.wijk, p.afgerondOp ? `afgerond ${datumKort(p.afgerondOp)}` : ""].filter(Boolean).join(" · ")}</div>

@@ -17,7 +17,6 @@ export function Dagafspraken({ ingebed = false }: { ingebed?: boolean } = {}) {
   const { schouwafspraken, users, updateSchouw } = useApp();
   const [dag, setDag] = useState(() => toISO(new Date()));
   const [filter, setFilter] = useState<Filter>("alle");
-  const [open, setOpen] = useState(!ingebed);
   const naamVan = (id: string) => users.find((u) => u.id === id)?.naam ?? "";
 
   const vanDag = useMemo(() => schouwafspraken
@@ -35,8 +34,31 @@ export function Dagafspraken({ ingebed = false }: { ingebed?: boolean } = {}) {
   const pct = vanDag.length ? Math.round((klaar / vanDag.length) * 100) : 0;
   const vandaag = toISO(new Date());
 
+  const navigator = (
+    <WeekBalk waarde={dag} label={(dag === vandaag ? "Vandaag · " : "") + new Date(dag + "T12:00:00").toLocaleDateString("nl-NL", { weekday: "short", day: "numeric", month: "short" })}
+      onVorige={() => setDag(plusDag(dag, -1))} onVolgende={() => setDag(plusDag(dag, 1))} onKies={setDag} />
+  );
+  const filters = (
+    <div className="flex flex-wrap gap-2">
+      {([["alle", "Alles"], ["schouw", "Schouwafspraken"], ["bodem", "Bodemonderzoeken"]] as [Filter, string][]).map(([k, l]) => (
+        <button key={k} type="button" onClick={() => setFilter(k)} className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ${filter === k ? "bg-brand-600 text-white" : "bg-white text-ink-600 ring-1 ring-ink-200 hover:bg-ink-50"}`}>{l}</button>
+      ))}
+    </div>
+  );
+  // Ring met het percentage nagelopen.
+  const ring = (
+    <div className="relative h-20 w-20 shrink-0">
+      <svg viewBox="0 0 36 36" className="h-20 w-20 -rotate-90">
+        <circle cx="18" cy="18" r="15.5" fill="none" strokeWidth="3.5" stroke="rgba(150,100,50,.22)" />
+        {pct > 0 && <circle cx="18" cy="18" r="15.5" fill="none" strokeWidth="3.5" strokeLinecap="round" stroke="url(#dagRing)" strokeDasharray={`${(pct / 100) * 97.4} 97.4`} className="transition-all duration-700" />}
+        <defs><linearGradient id="dagRing" x1="0" x2="1"><stop offset="0" stopColor="#f97316" /><stop offset="1" stopColor="#4ade80" /></linearGradient></defs>
+      </svg>
+      <div className="absolute inset-0 flex items-center justify-center text-base font-extrabold tabular-nums text-ink-900">{pct}%</div>
+    </div>
+  );
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {!ingebed && <div className="flex items-start gap-3">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><CalendarCheck className="h-5 w-5" /></span>
         <div className="min-w-0">
@@ -45,39 +67,21 @@ export function Dagafspraken({ ingebed = false }: { ingebed?: boolean } = {}) {
         </div>
       </div>}
 
-      <WeekBalk waarde={dag} label={(dag === vandaag ? "Vandaag · " : "") + new Date(dag + "T12:00:00").toLocaleDateString("nl-NL", { weekday: "short", day: "numeric", month: "short" })}
-        onVorige={() => setDag(plusDag(dag, -1))} onVolgende={() => setDag(plusDag(dag, 1))} onKies={setDag} />
-
-      {open && <div className="flex flex-wrap gap-2">
-        {([["alle", "Alles"], ["schouw", "Schouwafspraken"], ["bodem", "Bodemonderzoeken"]] as [Filter, string][]).map(([k, l]) => (
-          <button key={k} type="button" onClick={() => setFilter(k)} className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ${filter === k ? "bg-brand-600 text-white" : "bg-white text-ink-600 ring-1 ring-ink-200 hover:bg-ink-50"}`}>{l}</button>
-        ))}
-      </div>}
-
-      {/* Samenvatting van de dag */}
-      <Card className="p-4 sm:p-5">
-        <div className="flex items-end justify-between gap-3">
-          <div>
+      {/* Eén kaart: dag kiezen, stand van de dag en filter */}
+      <Card className="space-y-4 p-4 sm:p-5">
+        {navigator}
+        <div className="flex items-center gap-4">
+          {ring}
+          <div className="min-w-0 flex-1">
             <div className="text-[11px] font-bold uppercase tracking-widest text-brand-600">Stand van de dag</div>
-            <div className="mt-1 text-3xl font-extrabold tabular-nums text-ink-900">{klaar}<span className="text-lg font-bold text-ink-400"> / {vanDag.length}</span></div>
+            <div className="mt-0.5 text-3xl font-extrabold tabular-nums text-ink-900">{klaar}<span className="text-lg font-bold text-ink-400"> / {vanDag.length}</span></div>
             <div className="text-xs text-ink-500">afspraken nagelopen · {perPlaats.length} {perPlaats.length === 1 ? "plaats" : "plaatsen"}</div>
           </div>
-          <div className="text-2xl font-extrabold tabular-nums text-brand-600">{pct}%</div>
         </div>
-        <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-ink-100">
-          <div className="h-full rounded-full bg-gradient-to-r from-orange-500 to-green-400 transition-all duration-700" style={{ width: `${pct}%` }} />
-        </div>
-        {ingebed && perPlaats.length > 0 && (
-          <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            {perPlaats.map(([plaats, lijst]) => (
-              <span key={plaats} className="rounded-full bg-ink-100 px-2.5 py-1 text-xs font-semibold text-ink-700">{plaats} <span className="tabular-nums opacity-70">{lijst.filter((a) => a.status === "Uitgevoerd").length}/{lijst.length}</span></span>
-            ))}
-            <button type="button" onClick={() => setOpen((o) => !o)} className="ml-auto rounded-lg px-3 py-1.5 text-xs font-semibold text-brand-600 hover:bg-ink-100">{open ? "Verbergen" : "Afspraken nalopen"}</button>
-          </div>
-        )}
+        {filters}
       </Card>
 
-      {!open ? null : perPlaats.length === 0 ? (
+      {perPlaats.length === 0 ? (
         <Card className="p-10 text-center">
           <CalendarCheck className="mx-auto h-10 w-10 text-ink-300" />
           <p className="mt-3 text-sm text-ink-500">Geen afspraken op {dagLang(dag)}.</p>
