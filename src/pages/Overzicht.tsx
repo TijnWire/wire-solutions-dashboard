@@ -135,7 +135,12 @@ function Operaties() {
   // ── KPI's ──
   const { ma: werkMa, vr: werkVr } = werkweek();
   const afsprakenWeek = afsprakenInWerkweek({ afspraken, schouwafspraken, saneringen, buurtaanpak, tauwOpdrachten }, werkMa, werkVr);
-  const lopend = lopendeProjecten({ rondes, tauwOpdrachten, saneringen, dossiers, schouwafspraken, buurtaanpak, voorschouwMappen }, wkStart);
+  // Bodemmappen waarvan elk adres afgesproken (of geweigerd) is, tellen niet meer als lopend project.
+  const volledigAfgesproken = new Set([...new Set(gasAdressen.filter((a) => a.projectId.startsWith("bodem:")).map((a) => a.projectId.slice(6)))].filter((k) => {
+    const c = bodemCijfers(bodemAdressen(k, gasAdressen, schouwafspraken.filter((a) => a.soort === "bodem" && !a.gearchiveerd && normPlaats(a.plaats) === k)));
+    return c.adressen > 0 && c.afgesproken + c.weigert >= c.adressen;
+  }));
+  const lopend = lopendeProjecten({ rondes, tauwOpdrachten, saneringen, dossiers, schouwafspraken, buurtaanpak, voorschouwMappen }, wkStart, volledigAfgesproken);
   const maanden6 = laatsteMaanden(6);
   const brievenMaand = brievenPerMaand(rondes, maanden6);
   const gegooidMaand = brievenMaand[brievenMaand.length - 1]?.gegooid ?? 0;

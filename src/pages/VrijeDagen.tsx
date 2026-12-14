@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeft, ChevronRight, Sun, Plane, CalendarDays, Clock } from "lucide-react";
+import { ArrowLeft, ChevronRight, Sun, Plane, CalendarDays } from "lucide-react";
 import { useApp } from "../store/AppContext";
 import { Card, Badge } from "../components/ui";
 import { StatCard } from "../components/StatCard";
@@ -9,12 +9,11 @@ import { werkdagenExclFeestdagen } from "../lib/feestdagen";
 // 22 vrije dagen per jaar; wie het hele jaar niet ziek is geweest, krijgt er 2 bij (24).
 const STANDAARD_VRIJE_DAGEN = 22;
 const BONUS_GEEN_ZIEKTE = 2;
-const STANDAARD_CONTRACT = 40;
+// Iedereen heeft 40 uur contract per maand (15-12-2026); niet meer per persoon aan te passen.
+const CONTRACT_UREN_MAAND = 40;
 const werkdagenTussen = werkdagenExclFeestdagen; // ma–vr, excl. feestdagen
-const uurTekst = (n: number) => (Number.isInteger(n) ? String(n) : (Math.round(n * 10) / 10).toString().replace(".", ","));
 const inputCls = "w-full rounded-lg border border-ink-200 bg-white px-2 py-1.5 text-center text-sm font-semibold text-ink-800 outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100";
 
-const contractUren = (u: User) => (u.contract?.uren != null ? u.contract.uren : STANDAARD_CONTRACT);
 const basisDagen = (u: User) => u.verlofDagenPerJaar ?? STANDAARD_VRIJE_DAGEN;
 const ziekDitJaar = (verlof: Verlof[], userId: string, jaar: number) =>
   verlof.some((v) => v.medewerkerId === userId && v.type === "Ziek" && v.status !== "Afgewezen" && v.van <= `${jaar}-12-31` && v.tot >= `${jaar}-01-01`);
@@ -31,17 +30,11 @@ export function opgenomenDagen(verlof: Verlof[], userId: string, van: string, to
       return s + werkdagenTussen(a, b);
     }, 0);
 }
-function urenTussen(urenstaat: { medewerkerId: string; datum: string; uren: number }[], userId: string, van?: string, tot?: string): number {
-  return urenstaat
-    .filter((x) => x.medewerkerId === userId && (!van || x.datum >= van) && (!tot || x.datum <= tot))
-    .reduce((s, x) => s + (Number(x.uren) || 0), 0);
-}
-
 const dagLabel = (iso: string) => new Date(iso + "T00:00:00").toLocaleDateString("nl-NL", { day: "numeric", month: "short", year: "numeric" });
 const verlofTint: Record<string, "green" | "indigo" | "red"> = { Vakantie: "green", Verlof: "indigo", Ziek: "red" };
 
 export function VrijeDagen() {
-  const { users, verlof, urenstaat, currentUser, updateUser } = useApp();
+  const { users, verlof, currentUser, updateUser } = useApp();
   const [detailId, setDetailId] = useState<string | null>(null);
 
   if (!currentUser) return null;
@@ -60,9 +53,6 @@ export function VrijeDagen() {
     const totaal = vrijeDagen(u, verlof, jaar);
     const op = opgenomenDagen(verlof, u.id, jaarStart, jaarEind);
     const over = totaal - op;
-    const dagUren = contractUren(u) / 5;
-    const urenJaar = urenTussen(urenstaat, u.id, jaarStart, jaarEind);
-    const urenTotaal = urenTussen(urenstaat, u.id);
     const historie = verlof
       .filter((v) => v.medewerkerId === u.id)
       .sort((a, b) => (a.van < b.van ? 1 : -1));
@@ -79,22 +69,22 @@ export function VrijeDagen() {
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-ink-800 text-base font-semibold text-white">{u.initialen}</span>
           <div className="min-w-0">
             <h2 className="truncate text-xl font-bold text-ink-900">{u.naam}</h2>
-            <p className="truncate text-sm text-ink-500">{eigen ? `Jouw vrije dagen & uren ${jaar}` : `${u.functie || "Medewerker"} · vrije dagen & uren ${jaar}`}</p>
+            <p className="truncate text-sm text-ink-500">{eigen ? `Jouw vrije dagen ${jaar}` : `${u.functie || "Medewerker"} · vrije dagen ${jaar}`}</p>
           </div>
         </div>
 
         {/* Bewerkbaar (alleen leiding): contract + vrije dagen/jaar */}
         {eigen ? (
           <Card className="flex flex-wrap gap-x-6 gap-y-1 p-4 text-sm text-ink-600">
-            <span>Contract: <strong className="text-ink-900">{contractUren(u)} uur/week</strong></span>
+            <span>Contract: <strong className="text-ink-900">{CONTRACT_UREN_MAAND} uur per maand</strong></span>
             <span>Vrije dagen per jaar: <strong className="text-ink-900">{basisDagen(u)}</strong>, of <strong className="text-ink-900">{basisDagen(u) + BONUS_GEEN_ZIEKTE}</strong> als je het hele jaar niet ziek bent.</span>
           </Card>
         ) : (
         <Card className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2">
-          <label className="space-y-1">
-            <span className="block text-xs font-semibold text-ink-500">Contract (uur/week)</span>
-            <input inputMode="numeric" value={String(contractUren(u))} onChange={(e) => { const n = parseInt(e.target.value.replace(/\D/g, ""), 10); updateUser(u.id, { contract: { ...(u.contract ?? {}), uren: Number.isFinite(n) ? n : 0 } }); }} className={inputCls} />
-          </label>
+          <div className="space-y-1">
+            <span className="block text-xs font-semibold text-ink-500">Contract</span>
+            <div className="rounded-lg border border-ink-200 px-2 py-1.5 text-center text-sm font-semibold text-ink-800">{CONTRACT_UREN_MAAND} uur per maand</div>
+          </div>
           <label className="space-y-1">
             <span className="block text-xs font-semibold text-ink-500">Vrije dagen per jaar</span>
             <input inputMode="numeric" value={String(basisDagen(u))} onChange={(e) => { const n = parseInt(e.target.value.replace(/\D/g, ""), 10); updateUser(u.id, { verlofDagenPerJaar: Number.isFinite(n) ? n : 0 }); }} className={inputCls} />
@@ -103,12 +93,11 @@ export function VrijeDagen() {
         </Card>
         )}
 
-        {/* Kerncijfers: dagen + uren */}
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatCard icon={Sun} label={`Vrije dagen ${jaar}`} value={`${totaal}`} sub={totaal > basisDagen(u) ? `incl. ${BONUS_GEEN_ZIEKTE} extra: niet ziek · ${uurTekst(totaal * dagUren)} u` : `${uurTekst(totaal * dagUren)} u`} tone="indigo" />
-          <StatCard icon={Plane} label="Opgenomen" value={`${op} ${op === 1 ? "dag" : "dagen"}`} sub={`${uurTekst(op * dagUren)} u`} tone="amber" />
-          <StatCard icon={CalendarDays} label="Nog over" value={`${over} ${over === 1 ? "dag" : "dagen"}`} sub={`${uurTekst(over * dagUren)} u`} tone={over < 0 ? "red" : "green"} />
-          <StatCard icon={Clock} label={`Gewerkt ${jaar}`} value={`${uurTekst(urenJaar)} u`} sub={`totaal ${uurTekst(urenTotaal)} u`} tone="green" />
+        {/* Kerncijfers: vrije dagen */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <StatCard icon={Sun} label={`Vrije dagen ${jaar}`} value={`${totaal}`} sub={totaal > basisDagen(u) ? `incl. ${BONUS_GEEN_ZIEKTE} extra: niet ziek` : undefined} tone="indigo" />
+          <StatCard icon={Plane} label="Opgenomen" value={`${op} ${op === 1 ? "dag" : "dagen"}`} tone="amber" />
+          <StatCard icon={CalendarDays} label="Nog over" value={`${over} ${over === 1 ? "dag" : "dagen"}`} tone={over < 0 ? "red" : "green"} />
         </div>
 
         {/* Verlofhistorie: wanneer is er verlof opgenomen */}
@@ -140,7 +129,7 @@ export function VrijeDagen() {
           )}
         </Card>
 
-        <p className="text-xs text-ink-400">"Nog over" = vrije dagen/jaar − opgenomen (goedgekeurde vakantie/verlof, werkdagen). Uren = dagen × (contract ÷ 5). Gewerkte uren komen uit de Urenstaat.</p>
+        <p className="text-xs text-ink-400">"Nog over" = vrije dagen/jaar − opgenomen (goedgekeurde vakantie/verlof, werkdagen).</p>
       </div>
     );
   }
@@ -150,7 +139,7 @@ export function VrijeDagen() {
     <div className="space-y-5">
       <div>
         <h2 className="text-xl font-bold text-ink-900">Vrije dagen</h2>
-        <p className="text-sm text-ink-500">Per medewerker de vrije dagen, opgenomen verlof en gewerkte uren. Klik op een kaart voor alle details en om het contract of de vrije dagen aan te passen.</p>
+        <p className="text-sm text-ink-500">Per medewerker de vrije dagen, het opgenomen verlof en het aantal uren contract. Klik op een naam voor alle details.</p>
       </div>
 
       {medewerkers.length === 0 ? (
@@ -185,8 +174,8 @@ export function VrijeDagen() {
                     </div>
                     <div className="w-px bg-ink-200" />
                     <div className="flex-1">
-                      <div className="text-lg font-bold text-ink-800">{uurTekst(urenTussen(urenstaat, u.id, jaarStart, jaarEind))}</div>
-                      <div className="text-[11px] text-ink-500">uur {jaar}</div>
+                      <div className="text-lg font-bold text-ink-800">{CONTRACT_UREN_MAAND}</div>
+                      <div className="text-[11px] text-ink-500">uur contract</div>
                     </div>
                   </div>
                 </Card>
@@ -196,7 +185,7 @@ export function VrijeDagen() {
         </div>
       )}
 
-      <p className="text-xs text-ink-400">"Opgenomen" telt de goedgekeurde vakantie- en verlofdagen (werkdagen ma–vr) van dit jaar; ziekte telt niet mee. Iedereen heeft {STANDAARD_VRIJE_DAGEN} vrije dagen per jaar; wie dit jaar niet ziek is geweest, krijgt er {BONUS_GEEN_ZIEKTE} bij ({STANDAARD_VRIJE_DAGEN + BONUS_GEEN_ZIEKTE}). De gewerkte uren komen uit de Urenstaat.</p>
+      <p className="text-xs text-ink-400">"Opgenomen" telt de goedgekeurde vakantie- en verlofdagen (werkdagen ma–vr) van dit jaar; ziekte telt niet mee. Iedereen heeft {STANDAARD_VRIJE_DAGEN} vrije dagen per jaar; wie dit jaar niet ziek is geweest, krijgt er {BONUS_GEEN_ZIEKTE} bij ({STANDAARD_VRIJE_DAGEN + BONUS_GEEN_ZIEKTE}).</p>
     </div>
   );
 }

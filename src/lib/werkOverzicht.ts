@@ -84,6 +84,8 @@ export function lopendWerk(b: Bronnen, wk?: WeekKeuze): WerkItem[] {
     const totaal = bodem ? bodemLijst.length : 0;
     const mensen = [...new Set([...toegewezenIds(m), ...afs.flatMap((a) => toegewezenIds(a as never))])];
     const boek = m.boekhouding === "te_factureren";
+    // Alle adressen afgesproken (bijv. Nieuwersluis): geen lopend werk meer, tenzij het al bij de boekhouding ligt.
+    if (bodem && !boek && totaal > 0 && klaar >= totaal) continue;
     uit.push({
       id: "sm-" + m.id, soort: bodem ? "Bodemonderzoek" : "Schouwafspraken", naam: m.naam, pd: m.pdNummer, mensen, klaar, totaal,
       eenheid: "afspraken gemaakt",

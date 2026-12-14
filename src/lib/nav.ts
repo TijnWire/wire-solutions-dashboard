@@ -81,8 +81,6 @@ export const NAV: NavItem[] = [
   { key: "afspraken", label: "Afspraken", icon: CalendarCheck, group: "Operatie", roles: LEIDING, verborgen: true },
   // Documenten staat nu als tabblad in Klanten & Documenten; de losse pagina blijft bereikbaar.
   { key: "documenten", label: "Documenten", icon: FileText, group: "Operatie", roles: LEIDING, verborgen: true },
-  // Afspraken per dag om na te lopen (14-12-2026), bovenaan in WIRE Solutions.
-  { key: "dagafspraken", label: "Afspraken", icon: CalendarCheck, group: "Operatie", roles: LEIDING },
   { key: "kennisbank", label: "Veelgestelde vragen", icon: BookOpen, group: "Operatie", roles: ALLE },
   // Werkprocessen: eigen menu-item onder Veelgestelde vragen (was een tabblad in Klanten & Documenten).
   { key: "werkprocessen", label: "Werkprocessen", icon: Workflow, group: "Operatie", roles: LEIDING },

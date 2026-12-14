@@ -24,7 +24,7 @@ export function AdresDetail({ adres, afspraken, onSluit, onOpen }: {
   const gepland = afspraken
     .filter((a) => !a.gearchiveerd && a.status !== "Geannuleerd" && a.datum && sleutel(a.straat, a.huisnummer) === k)
     .sort((a, b) => `${a.datum}${a.tijd}`.localeCompare(`${b.datum}${b.tijd}`));
-  const kaart = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${adres.straat} ${adres.nr} ${adres.postcode} ${adres.plaats}`.trim())}`;
+  const kaart = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${adres.straat} ${adres.nr} ${adres.postcode} ${adres.plaats.replace(/\s*\(\d+\).*$/, "")}`.trim())}`;
 
   return (
     <div className="fixed inset-x-0 top-0 z-[60] flex h-full items-end justify-center bg-black/50 supports-[height:100lvh]:h-[100lvh] sm:items-center sm:p-6" onClick={onSluit}>
@@ -56,7 +56,7 @@ export function AdresDetail({ adres, afspraken, onSluit, onOpen }: {
             </div>
           )}
           <a href={kaart} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-2xl border border-white/10 bg-black/25 px-4 py-3 hover:border-orange-300/40">
-            <MapPin className="h-4 w-4 shrink-0 text-orange-300" /><span className="text-sm font-semibold text-orange-200">Open in kaart</span>
+            <MapPin className="h-4 w-4 shrink-0 text-orange-300" /><span className="text-sm font-semibold text-orange-200">Open in Google Maps</span>
           </a>
         </div>
 

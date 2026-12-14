@@ -1,3 +1,4 @@
+import { normPlaats } from "./schouw";
 // Cijfers voor het bedrijfsdashboard (eigenaren en beheerders).
 // ─────────────────────────────────────────────────────────────────────────────
 // "Lopende projecten" telt per soort werk per regio: alle lopende saneringen in Regio Den Haag zijn samen
@@ -30,7 +31,7 @@ export function lopendeProjecten(bron: {
   schouwafspraken: Schouwafspraak[];
   buurtaanpak: Buurtaanpak[];
   voorschouwMappen: VoorschouwMap[];
-}, weekStartISO: string): LopendProject[] {
+}, weekStartISO: string, volledigAfgesproken?: Set<string>): LopendProject[] {
   const telling = new Map<string, LopendProject>();
   const tel = (soort: ProjectSoort, regio: string) => {
     const k = `${soort}|${regio}`;
@@ -48,6 +49,8 @@ export function lopendeProjecten(bron: {
   for (const a of bron.schouwafspraken) {
     if (a.status === "Geannuleerd") continue;
     if (a.datum && a.datum < weekStartISO) continue;
+    // Een bodemmap waarvan alle adressen al afgesproken zijn (bijv. Nieuwersluis) telt niet meer als lopend.
+    if (a.soort === "bodem" && volledigAfgesproken?.has(normPlaats(a.plaats))) continue;
     tel(a.soort === "bodem" ? "Bodemonderzoeken" : "Schouwafspraken", regioNaam(a.plaats));
   }
   const volgorde: ProjectSoort[] = ["Saneren", "Schouwafspraken", "Bodemonderzoeken", "Buurtaanpak", "Brieven", "Voorschouwen"];

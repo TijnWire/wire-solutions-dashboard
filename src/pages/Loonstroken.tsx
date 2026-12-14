@@ -5,10 +5,12 @@ import { useNav } from "../store/NavContext";
 import { DatumKiezer } from "../components/DatumKiezer";
 import { Keuze } from "../components/Keuze";
 import { Card, Badge, Bevestig } from "../components/ui";
-import { PERIODE_TYPES, boeteRest, boeteTermijn, type Loonstrook, type PeriodeType, type User } from "../lib/types";
+import { boeteRest, boeteTermijn, type Loonstrook, type PeriodeType, type User } from "../lib/types";
 import { leesBijlage } from "../lib/bijlage";
 
 const euro = (n: number) => n.toLocaleString("nl-NL", { style: "currency", currency: "EUR" });
+// Loonstroken alleen per maand of jaar (15-12-2026: de week-optie is weg).
+const PERIODE_TYPES: PeriodeType[] = ["Maand", "Jaar"];
 const veld = "w-full rounded-lg border border-ink-200 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
 const labelCls = "mb-1 block text-xs font-semibold text-ink-600";
 const toISO = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -50,7 +52,7 @@ function LoonstrookForm({ bestaande, onKlaar }: { bestaande?: Loonstrook; onKlaa
   const { users, boetes, addLoonstrook, updateLoonstrook, updateBoete } = useApp();
   // Standaardbedragen uit het contract van de medewerker (Medewerkers-pagina).
   const contractWaarden = (u?: User) => ({
-    periodeType: (u?.contract?.periodeType ?? "Maand") as PeriodeType,
+    periodeType: (u?.contract?.periodeType === "Jaar" ? "Jaar" : "Maand") as PeriodeType,
     bruto: u?.contract?.bruto ?? 0,
     bijtelling: u?.contract?.bijtelling ?? 0,
     netto: u?.contract?.netto ?? 0,

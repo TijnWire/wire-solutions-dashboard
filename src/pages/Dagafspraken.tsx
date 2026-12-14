@@ -13,10 +13,11 @@ const plusDag = (iso: string, n: number) => { const d = new Date(iso + "T12:00:0
 const dagLang = (iso: string) => new Date(iso + "T12:00:00").toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" });
 type Filter = "alle" | "schouw" | "bodem";
 
-export function Dagafspraken() {
+export function Dagafspraken({ ingebed = false }: { ingebed?: boolean } = {}) {
   const { schouwafspraken, users, updateSchouw } = useApp();
   const [dag, setDag] = useState(() => toISO(new Date()));
   const [filter, setFilter] = useState<Filter>("alle");
+  const [open, setOpen] = useState(!ingebed);
   const naamVan = (id: string) => users.find((u) => u.id === id)?.naam ?? "";
 
   const vanDag = useMemo(() => schouwafspraken
@@ -36,22 +37,22 @@ export function Dagafspraken() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-start gap-3">
+      {!ingebed && <div className="flex items-start gap-3">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><CalendarCheck className="h-5 w-5" /></span>
         <div className="min-w-0">
           <h2 className="text-xl font-bold text-ink-900">Afspraken</h2>
           <p className="text-sm text-ink-500">Alle afspraken per dag, om na te lopen en af te vinken.</p>
         </div>
-      </div>
+      </div>}
 
       <WeekBalk waarde={dag} label={(dag === vandaag ? "Vandaag · " : "") + new Date(dag + "T12:00:00").toLocaleDateString("nl-NL", { weekday: "short", day: "numeric", month: "short" })}
         onVorige={() => setDag(plusDag(dag, -1))} onVolgende={() => setDag(plusDag(dag, 1))} onKies={setDag} />
 
-      <div className="flex flex-wrap gap-2">
+      {open && <div className="flex flex-wrap gap-2">
         {([["alle", "Alles"], ["schouw", "Schouwafspraken"], ["bodem", "Bodemonderzoeken"]] as [Filter, string][]).map(([k, l]) => (
           <button key={k} type="button" onClick={() => setFilter(k)} className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ${filter === k ? "bg-brand-600 text-white" : "bg-white text-ink-600 ring-1 ring-ink-200 hover:bg-ink-50"}`}>{l}</button>
         ))}
-      </div>
+      </div>}
 
       {/* Samenvatting van de dag */}
       <Card className="p-4 sm:p-5">
@@ -66,9 +67,17 @@ export function Dagafspraken() {
         <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-ink-100">
           <div className="h-full rounded-full bg-gradient-to-r from-orange-500 to-green-400 transition-all duration-700" style={{ width: `${pct}%` }} />
         </div>
+        {ingebed && perPlaats.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+            {perPlaats.map(([plaats, lijst]) => (
+              <span key={plaats} className="rounded-full bg-ink-100 px-2.5 py-1 text-xs font-semibold text-ink-700">{plaats} <span className="tabular-nums opacity-70">{lijst.filter((a) => a.status === "Uitgevoerd").length}/{lijst.length}</span></span>
+            ))}
+            <button type="button" onClick={() => setOpen((o) => !o)} className="ml-auto rounded-lg px-3 py-1.5 text-xs font-semibold text-brand-600 hover:bg-ink-100">{open ? "Verbergen" : "Afspraken nalopen"}</button>
+          </div>
+        )}
       </Card>
 
-      {perPlaats.length === 0 ? (
+      {!open ? null : perPlaats.length === 0 ? (
         <Card className="p-10 text-center">
           <CalendarCheck className="mx-auto h-10 w-10 text-ink-300" />
           <p className="mt-3 text-sm text-ink-500">Geen afspraken op {dagLang(dag)}.</p>

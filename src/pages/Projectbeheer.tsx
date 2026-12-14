@@ -7,6 +7,7 @@ import { useApp } from "../store/AppContext";
 import { useNav } from "../store/NavContext";
 import { Card, Badge } from "../components/ui";
 import { Teller } from "../components/Teller";
+import { Dagafspraken } from "./Dagafspraken";
 
 const veld = "w-full rounded-lg border border-ink-200 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
 
@@ -40,11 +41,9 @@ export function Projectbeheer() {
     .filter((w) => !q || `${w.naam} ${w.sub ?? ""} ${w.pd ?? ""} ${w.soort} ${w.mensen.map(naamVanUser).join(" ")}`.toLowerCase().includes(q))
     .sort((a, b) => (a.bijBoekhouding ? 1 : 0) - (b.bijBoekhouding ? 1 : 0) || (a.deadline || "9999").localeCompare(b.deadline || "9999") || a.naam.localeCompare(b.naam, "nl"));
 
-  // Werk in drie banen: wat aandacht vraagt (deadline verlopen of binnen 7 dagen), wat loopt en wat bij de boekhouding ligt.
-  const aandacht = (w: WerkItem) => !w.bijBoekhouding && !!w.deadline && w.deadline <= over7;
+  // Werk in twee banen: wat loopt en wat bij de boekhouding ligt.
   const banen: { key: string; titel: string; uitleg: string; stip: string; lijst: WerkItem[] }[] = [
-    { key: "aandacht", titel: "Aandacht nodig", uitleg: "deadline verlopen of binnen 7 dagen", stip: "bg-red-500", lijst: werkGefilterd.filter(aandacht) },
-    { key: "loopt", titel: "Loopt", uitleg: "in uitvoering", stip: "bg-brand-500", lijst: werkGefilterd.filter((w) => !w.bijBoekhouding && !aandacht(w)) },
+    { key: "loopt", titel: "Loopt", uitleg: "in uitvoering", stip: "bg-brand-500", lijst: werkGefilterd.filter((w) => !w.bijBoekhouding) },
     { key: "boekhouding", titel: "Bij boekhouding", uitleg: "klaar om te factureren", stip: "bg-green-500", lijst: werkGefilterd.filter((w) => w.bijBoekhouding) },
   ];
   const perSoort = soorten.map((s) => ({ s, n: werk.filter((w) => w.soort === s).length })).sort((a, b) => b.n - a.n);
@@ -104,6 +103,9 @@ export function Projectbeheer() {
         )}
       </section>
 
+      {/* Stand van de dag: de afspraken van vandaag nalopen en afvinken */}
+      <Dagafspraken ingebed />
+
       {/* Zoeken en week kiezen in één balk */}
       <Card className="space-y-2 p-3">
         <div className="relative">
@@ -129,19 +131,19 @@ export function Projectbeheer() {
       {werkGefilterd.length === 0 ? (
         <Card className="p-8 text-center text-sm text-ink-500">{q ? "Niets gevonden met deze zoekterm." : weekMa ? `Geen afspraken of bezorgde brieven in week ${weekNummer(weekMa)}.` : "Er loopt op dit moment geen werk."}</Card>
       ) : (
-        <div className="grid gap-4 xl:grid-cols-3">
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           {banen.map((b) => (
             <div key={b.key} className="min-w-0 space-y-3">
               <div className="flex items-center gap-2 px-1">
                 <span className={`h-2.5 w-2.5 rounded-full ${b.stip}`} />
                 <h3 className="whitespace-nowrap text-sm font-bold uppercase tracking-wide text-ink-700">{b.titel}</h3>
                 <span className="rounded-full bg-ink-100 px-2 py-0.5 text-xs font-bold tabular-nums text-ink-600">{b.lijst.length}</span>
-                <span className="ml-auto hidden min-w-0 truncate text-xs text-ink-400 sm:inline xl:hidden 2xl:inline">{b.uitleg}</span>
+                <span className="ml-auto hidden min-w-0 truncate text-xs text-ink-400 sm:inline ">{b.uitleg}</span>
               </div>
               {b.lijst.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-ink-200 p-5 text-center text-xs text-ink-400">Niets in deze baan</div>
               ) : (
-                <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-1">
+                <div className={`grid gap-3 md:grid-cols-2 ${b.key === "loopt" ? "xl:grid-cols-2" : "xl:grid-cols-1"}`}>
                   {b.lijst.map((w, i) => <WerkKaart key={w.id} i={i} w={w} naamVanUser={naamVanUser} dag={dag} over7={over7} onOpen={() => navigeer(w.nav.key, w.nav.target)} />)}
                 </div>
               )}
