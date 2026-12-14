@@ -35,6 +35,9 @@ export type User = {
   // Geheime sleutel voor de persoonlijke agenda-link (telefoonagenda). Wie de link heeft, kan de agenda
   // lezen; "nieuwe link maken" vervangt de sleutel en maakt de oude link meteen ongeldig.
   agendaToken?: string;
+  // Saneren: de regio waarvoor deze medewerker als laatste een saneerformulier indiende. Bij het openen
+  // van Saneren staat die regio dan meteen aangevinkt (op elk toestel van deze medewerker).
+  saneerRegio?: string;
 };
 
 // Onderdelen die een beheerder van de eigenaar mag beheren

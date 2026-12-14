@@ -796,40 +796,42 @@ function RondeDetail({ ronde, onTerug }: { ronde: Brievenronde; onTerug: () => v
   );
 }
 
-// ── Nieuwe ronde aanmaken ──
-function NieuweRonde({ onKlaar }: { onKlaar: () => void }) {
-  const { addRonde, users, currentUser } = useApp();
-  const [straat, setStraat] = useState("");
-  const [postcode, setPostcode] = useState("");
+// ── Nieuwe opdracht aanmaken ──
+// Bij de start van een opdracht zijn straat, postcode en huisnummers nog niet bekend: die komen later
+// binnen (adreslijst importeren of "Adres toevoegen" in de map). Daarom maak je hier alleen de map aan:
+// PD-nummer, plaats/wijk (= de naam van de map) en eventueel de medewerker. In de map staat dan één lege
+// "houder"-ronde die vanzelf verdwijnt zodra het eerste adres wordt toegevoegd (zie isLegeHouder).
+function NieuweRonde({ onKlaar }: { onKlaar: (mapNaam?: string) => void }) {
+  const { addRonde, users, currentUser, rondes } = useApp();
   const [plaats, setPlaats] = useState("");
   const [pdCijfers, setPdCijfers] = useState("");
   const [toegewezen, setToegewezen] = useState<string[]>(
     currentUser?.rol === "monteur" ? [currentUser.id] : []
   );
   const toegewezenAan = toegewezen[0] ?? "";
-  const [van, setVan] = useState("");
-  const [tot, setTot] = useState("");
-  const [kant, setKant] = useState<"alle" | "oneven" | "even">("alle");
 
   const maak = () => {
-    if (!straat.trim()) return;
-    const v = parseInt(van, 10);
-    const t = parseInt(tot, 10);
-    const adressen = !isNaN(v) && !isNaN(t) ? maakReeks(v, t, kant) : [];
+    const basis = plaats.trim();
+    if (!basis) return;
+    // Mapnamen moeten uniek zijn, anders valt de nieuwe opdracht samen met een bestaande map.
+    const bezet = new Set(rondes.filter((r) => !r.verwijderd).map((r) => r.mapNaam || r.straat));
+    let mapNaam = basis;
+    for (let i = 2; bezet.has(mapNaam); i++) mapNaam = `${basis} (${i})`;
     addRonde({
-      straat: straat.trim(),
-      postcode: postcode.trim(),
-      plaats: plaats.trim(),
+      straat: "",
+      postcode: "",
+      plaats: basis,
+      mapNaam,
       ...toewijzingPatch(toegewezen),
       aangemaakt: new Date().toISOString(),
       // Direct toegewezen → "Bij werknemer", anders "Aangemaakt".
       status: toegewezenAan ? "toegewezen" : "nieuw",
       toegewezenOp: toegewezenAan ? new Date().toISOString() : undefined,
-      adressen,
-      regio: afleidRegio(postcode.trim(), plaats.trim()),
+      adressen: [],
+      regio: afleidRegio("", basis),
       pdNummer: pdWaarde(pdCijfers),
     });
-    onKlaar();
+    onKlaar(mapNaam);
   };
 
   const inputCls =
@@ -837,7 +839,7 @@ function NieuweRonde({ onKlaar }: { onKlaar: () => void }) {
 
   return (
     <div className="mx-auto max-w-xl space-y-5">
-      <button type="button" onClick={onKlaar} className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-500 hover:text-ink-800">
+      <button type="button" onClick={() => onKlaar()} className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-500 hover:text-ink-800">
         <ArrowLeft className="h-4 w-4" />
         Terug
       </button>
@@ -846,19 +848,10 @@ function NieuweRonde({ onKlaar }: { onKlaar: () => void }) {
       <Card className="space-y-4 p-5">
         <PdVeld cijfers={pdCijfers} onChange={setPdCijfers} />
         <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-ink-700">Straatnaam</span>
-          <input value={straat} onChange={(e) => setStraat(e.target.value)} placeholder="bijv. Dorpsstraat" className={inputCls} />
+          <span className="mb-1.5 block text-sm font-medium text-ink-700">Plaats / wijk</span>
+          <input value={plaats} onChange={(e) => setPlaats(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") maak(); }} placeholder="Rotterdam-Noord" className={inputCls} />
+          <span className="mt-1 block text-xs text-ink-400">Dit wordt de naam van de opdracht. Straten en huisnummers voeg je later toe in de map.</span>
         </label>
-        <div className="grid grid-cols-2 gap-4">
-          <label className="block">
-            <span className="mb-1.5 block text-sm font-medium text-ink-700">Postcode</span>
-            <input value={postcode} onChange={(e) => setPostcode(e.target.value)} placeholder="1234 AB" className={inputCls} />
-          </label>
-          <label className="block">
-            <span className="mb-1.5 block text-sm font-medium text-ink-700">Plaats / wijk</span>
-            <input value={plaats} onChange={(e) => setPlaats(e.target.value)} placeholder="Rotterdam-Noord" className={inputCls} />
-          </label>
-        </div>
         <label className="block">
           <span className="mb-1.5 block text-sm font-medium text-ink-700">Toewijzen aan medewerker</span>
           <WerknemerKiezer values={toegewezen} onChange={setToegewezen} users={users} leegLabel="— Nog niet toewijzen —" />
@@ -866,24 +859,18 @@ function NieuweRonde({ onKlaar }: { onKlaar: () => void }) {
             De medewerker ziet deze ronde direct op zijn eigen account.
           </span>
         </label>
-
-        <div className="border-t border-ink-100 pt-4">
-          <span className="mb-1.5 block text-sm font-medium text-ink-700">Huisnummers (optioneel — direct invullen)</span>
-          <div className="flex flex-wrap items-end gap-2">
-            <input value={van} onChange={(e) => setVan(e.target.value)} inputMode="numeric" placeholder="van" className="w-20 rounded-lg border border-ink-200 px-3 py-2 text-sm outline-none focus:border-brand-400" />
-            <input value={tot} onChange={(e) => setTot(e.target.value)} inputMode="numeric" placeholder="tot" className="w-20 rounded-lg border border-ink-200 px-3 py-2 text-sm outline-none focus:border-brand-400" />
-            <div className="w-28"><Keuze value={kant} onChange={(w) => setKant(w as typeof kant)} opties={[{ waarde: "alle", label: "Alle" }, { waarde: "oneven", label: "Oneven" }, { waarde: "even", label: "Even" }]} size="sm" title="Kant" /></div>
-          </div>
-        </div>
       </Card>
 
-      <button type="button" onClick={maak} className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">
+      <button type="button" onClick={maak} disabled={!plaats.trim()} className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-40">
         <Plus className="h-4 w-4" />
         Ronde aanmaken
       </button>
     </div>
   );
 }
+
+// Een nieuwe opdracht begint met een lege "houder" (geen straat, geen adressen) zodat de map bestaat.
+const isLegeHouder = (r: Brievenronde) => !r.straat.trim() && r.adressen.length === 0;
 
 // ── Hoofdcomponent ──
 // ── Groeperen per werkweek (zelfde layout als de TAUW-pagina) ──
@@ -922,7 +909,10 @@ function gegooidOpLabel(rondes: Brievenronde[]): string {
   return van === tot ? `gegooid ${DAG(van)}` : `gegooid ${DAG(van)} – ${DAG(tot)}`;
 }
 
-function mapStats(rondes: Brievenronde[]) {
+function mapStats(alle: Brievenronde[]) {
+  const echt = alle.filter((r) => !isLegeHouder(r));
+  const rondes = echt.length ? echt : alle;
+  const aantalStraten = echt.length;
   const teBezorgen = rondes.flatMap((r) => r.adressen.filter((a) => !a.ontbreekt));
   // "Afgegooid" én "Blanco" tellen als afgehandeld (allebei bezorgd; blanco = leeg papiertje gegeven).
   const afgehandeld = teBezorgen.filter((a) => a.status === "Gegooid" || a.status === "Blanco").length;
@@ -935,7 +925,7 @@ function mapStats(rondes: Brievenronde[]) {
     pd,
     alAfgerond,
     pct: teBezorgen.length ? Math.round((afgehandeld / teBezorgen.length) * 100) : 0,
-    regel: `${rondes.length} ${rondes.length === 1 ? "straat" : "straten"} · ${teBezorgen.length} adressen · ${openA} open${pd ? ` · ${pd}` : ""}${gegooidOpLabel(rondes) ? ` · ${gegooidOpLabel(rondes)}` : ""}${alAfgerond ? " · ✓ boekhouding" : ""}`,
+    regel: `${aantalStraten ? `${aantalStraten} ${aantalStraten === 1 ? "straat" : "straten"}` : "nog geen adressen"} · ${teBezorgen.length} adressen · ${openA} open${pd ? ` · ${pd}` : ""}${gegooidOpLabel(rondes) ? ` · ${gegooidOpLabel(rondes)}` : ""}${alAfgerond ? " · ✓ boekhouding" : ""}`,
   };
 }
 
@@ -1019,7 +1009,8 @@ function MapDetail({ naam, rondes, isLeiding, onOpenRonde, onTerug }: { naam: st
   }).map((r) => r.id).filter((id) => !bekend.has(id));
   if (nieuweIds.length) volgordeRef.current = [...volgordeRef.current, ...nieuweIds];
   const plek = new Map(volgordeRef.current.map((id, i) => [id, i]));
-  const straten = [...rondes].sort((a, b) => (plek.get(a.id) ?? 0) - (plek.get(b.id) ?? 0));
+  const straten = [...rondes].filter((r) => !isLegeHouder(r)).sort((a, b) => (plek.get(a.id) ?? 0) - (plek.get(b.id) ?? 0));
+  const houder = rondes.find(isLegeHouder);
   const { teBezorgen, openA, pct, alAfgerond, pd, regel } = mapStats(rondes);
   const deadline = rondes.find((r) => r.deadline)?.deadline ?? "";
   const toegewezen = toegewezenIds(rondes.find((r) => r.toegewezenAan));
@@ -1085,6 +1076,7 @@ function MapDetail({ naam, rondes, isLeiding, onOpenRonde, onTerug }: { naam: st
     const adres = nieuwAdres(nr, nieuw.toevoeging.trim());
     const bestaande = rondes.find((r) => r.straat.toLowerCase() === straat.toLowerCase() && r.postcode.toLowerCase() === postcode.toLowerCase());
     if (bestaande) updateRonde(bestaande.id, { adressen: [...bestaande.adressen, adres] });
+    else if (houder) updateRonde(houder.id, { straat, postcode, plaats, adressen: [adres] });
     else addRonde({ straat, postcode, plaats, mapNaam: naam, pdNummer: pd || undefined, aangemaakt: nu(), status: "nieuw", adressen: [adres] });
     setNieuw({ straat: "", huisnummer: "", toevoeging: "", postcode, plaats }); // klaar voor het volgende adres
   };
@@ -1196,6 +1188,11 @@ function MapDetail({ naam, rondes, isLeiding, onOpenRonde, onTerug }: { naam: st
           </div>
 
           <div className="space-y-3">
+            {straten.length === 0 && (
+              <p className="rounded-xl border border-dashed border-ink-200 bg-ink-50/60 px-4 py-5 text-center text-sm text-ink-500">
+                Nog geen adressen in deze opdracht. Voeg ze toe met <b className="text-ink-700">Adres toevoegen</b> hieronder.
+              </p>
+            )}
             {straten.map((r) => {
               const straatIds = r.adressen.filter((a) => !a.ontbreekt).map((a) => a.id);
               const straatVol = straatIds.length > 0 && straatIds.every((id) => sel.has(id));
@@ -1360,7 +1357,7 @@ export function Brieven({ initieelRonde, initieelMap }: { initieelRonde?: string
   }));
   const terugUitArchief = (items: Brievenronde[]) => items.forEach((r) => updateRonde(r.id, { gearchiveerd: false, gearchiveerdOp: undefined }));
 
-  if (nieuw) return <NieuweRonde onKlaar={() => setNieuw(false)} />;
+  if (nieuw) return <NieuweRonde onKlaar={(m) => { setNieuw(false); if (m) setMapDetail(m); }} />;
 
   const open = zichtbaar.find((r) => r.id === openId);
   if (open) return <RondeDetail ronde={open} onTerug={() => setOpenId(null)} />;

@@ -2,9 +2,10 @@ import { useState } from "react";
 import {
   Search, Plus, ArrowLeft, MapPin, Phone, Mail, Trash2, X,
   CalendarCheck, Mailbox, ClipboardCheck, FileText, Database, Image as ImageIcon, Download,
-  ChevronRight, Shovel, Building2, FolderArchive,
+  ChevronRight, Shovel, Building2, FolderArchive, Workflow,
 } from "lucide-react";
 import { Documenten } from "./Documenten";
+import { Werkprocessen } from "../components/Werkprocessen";
 import { useApp } from "../store/AppContext";
 import { Card, Badge, Bevestig } from "../components/ui";
 import { FotoKnoppen } from "../components/FotoKnoppen";
@@ -79,7 +80,7 @@ export function Klanten({ initieelKey }: { initieelKey?: string }) {
   const [bezig, setBezig] = useState(false);
   const [detailCat, setDetailCat] = useState<string | null>(null); // geopende projectsoort-filterpagina
   const [detailZoek, setDetailZoek] = useState("");
-  const [tab, setTab] = useState<"adressen" | "projecten" | "documenten">("projecten");
+  const [tab, setTab] = useState<"adressen" | "projecten" | "documenten" | "werkprocessen">("projecten");
   const [periode, setPeriode] = useState<Periode>("alles");
   const [anker, setAnker] = useState(() => new Date().toISOString().slice(0, 10));
 
@@ -329,7 +330,7 @@ export function Klanten({ initieelKey }: { initieelKey?: string }) {
       </div>
 
       {/* Twee even grote tabbladen: Projecten (afgeronde projecten) eerst, dan Adressen (centraal adresarchief) */}
-      <div className="grid w-full grid-cols-3 gap-1 rounded-xl border border-ink-200 bg-ink-100 p-1 shadow-card sm:w-[30rem]">
+      <div className="grid w-full grid-cols-2 gap-1 rounded-xl border border-ink-200 bg-ink-100 p-1 shadow-card sm:w-[42rem] sm:grid-cols-4">
         <button type="button" onClick={() => setTab("projecten")} className={`flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-brand-400 ${tab === "projecten" ? "bg-brand-600 text-white" : "text-ink-600 hover:bg-white"}`}>
           <FolderArchive className="h-4 w-4" /> Projecten
           <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${tab === "projecten" ? "bg-white/20 text-white" : "bg-ink-200 text-ink-600"}`}>{totaalGearchiveerd}</span>
@@ -341,10 +342,16 @@ export function Klanten({ initieelKey }: { initieelKey?: string }) {
         <button type="button" onClick={() => setTab("documenten")} className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-brand-400 ${tab === "documenten" ? "bg-brand-600 text-white" : "text-ink-600 hover:bg-white"}`}>
           <FileText className="h-4 w-4" /> Documenten
         </button>
+        <button type="button" onClick={() => setTab("werkprocessen")} className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-brand-400 ${tab === "werkprocessen" ? "bg-brand-600 text-white" : "text-ink-600 hover:bg-white"}`}>
+          <Workflow className="h-4 w-4" /> Werkprocessen
+        </button>
       </div>
 
       {/* Documenten: zoeken, sorteren en exporteren naar Excel (voorheen een apart menu-item) */}
       {tab === "documenten" && <Documenten />}
+
+      {/* Werkprocessen: per project de uitvoering van een opdracht van begin tot eind (wordt later ingericht) */}
+      {tab === "werkprocessen" && <Werkprocessen />}
 
       {/* Filterpagina per projectsoort — zoek direct op straat/huisnummer/postcode/plaats */}
       {tab === "projecten" && detailCat && detailProjectMap && (() => {

@@ -53,7 +53,7 @@ const datumNL = (iso: string) => {
 // Dat hoeft niemand in te vullen — het volgt uit de gekozen dag.
 
 // ── Nieuw dossier ──
-function NieuwDossier({ onKlaar, onAnnuleer }: { onKlaar: (pd: string) => void; onAnnuleer: () => void }) {
+function NieuwDossier({ onKlaar, onAnnuleer }: { onKlaar: (pd: string, regio: Regio) => void; onAnnuleer: () => void }) {
   const [regio, setRegio] = useState<Regio | "">("");
   const [gebouw, setGebouw] = useState("");
   const [omschrijving, setOmschrijving] = useState("");
@@ -83,7 +83,7 @@ function NieuwDossier({ onKlaar, onAnnuleer }: { onKlaar: (pd: string) => void; 
       });
       if (!r.ok) { setFout(r.fout ?? "Niet gelukt."); setWasHerstel(!!r.verwijderd); return; }
       await bewaarDossier({ pd_nummer: pdNet, regio, bijwerken: true });
-      onKlaar(pdNet);
+      onKlaar(pdNet, regio);
     } finally { setBezig(false); }
   };
 
@@ -176,7 +176,7 @@ function NieuwDossier({ onKlaar, onAnnuleer }: { onKlaar: (pd: string) => void; 
 
 // ── Overzicht ──
 export function SaneerDossiers({ archiefExtra, initieelPd }: { archiefExtra?: ReactNode; initieelPd?: string }) {
-  const { currentUser } = useApp();
+  const { currentUser, updateUser } = useApp();
   const [dossiers, setDossiers] = useState<Dossier[] | null>(null);
   const [nieuw, setNieuw] = useState(false);
   const [zoek, setZoek] = useState("");
@@ -190,8 +190,13 @@ export function SaneerDossiers({ archiefExtra, initieelPd }: { archiefExtra?: Re
   const [weergave, setWeergave] = useState<"lijst" | "agenda">("lijst");
 
   // Regio: alleen de lijst en agenda van die regio tonen (onthouden per toestel).
-  const [regioKeuze, setRegioKeuze] = useState<Regio | "">(() => { try { return (localStorage.getItem("wire.saneerRegio") as Regio) || ""; } catch { return ""; } });
+  // Heeft deze medewerker al eens een formulier ingediend voor een regio (bijv. Den Haag), dan staat die
+  // regio standaard aangevinkt zodra hij Saneren opent — op elk toestel, want het staat op zijn account.
+  const eigenRegio = (REGIOS as readonly string[]).includes(currentUser?.saneerRegio ?? "") ? (currentUser!.saneerRegio as Regio) : "";
+  const [regioKeuze, setRegioKeuze] = useState<Regio | "">(() => { if (eigenRegio) return eigenRegio; try { return (localStorage.getItem("wire.saneerRegio") as Regio) || ""; } catch { return ""; } });
   const kiesRegio = (r: Regio | "") => { setRegioKeuze(r); try { localStorage.setItem("wire.saneerRegio", r); } catch { /* */ } };
+  // Het account kan na het openen nog binnenkomen (synchronisatie): zet de standaardregio dan alsnog.
+  useEffect(() => { if (eigenRegio) setRegioKeuze(eigenRegio); }, [currentUser?.id, eigenRegio]);
 
   const laad = () => { void haalDossiers().then(setDossiers); };
   const openDossier = useCallback((pd: string) => setOpen(pd), []);
@@ -229,7 +234,7 @@ export function SaneerDossiers({ archiefExtra, initieelPd }: { archiefExtra?: Re
       `${d.pd_nummer} ${d.opdrachtgever} ${d.gebouw} ${d.omschrijving} ${d.regio}`.toLowerCase().includes(q));
   }, [basis, zoek]);
 
-  if (nieuw) return <NieuwDossier onAnnuleer={() => setNieuw(false)} onKlaar={(pd) => { setNieuw(false); laad(); setOpen(pd); }} />;
+  if (nieuw) return <NieuwDossier onAnnuleer={() => setNieuw(false)} onKlaar={(pd, regio) => { setNieuw(false); kiesRegio(regio); if (currentUser) updateUser(currentUser.id, { saneerRegio: regio }); laad(); setOpen(pd); }} />;
   if (open) return <SaneerFlow pd={open} onTerug={() => { setOpen(null); laad(); }} />;
 
   return (

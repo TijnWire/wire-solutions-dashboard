@@ -121,6 +121,16 @@ export function Schouwafspraken({ soort = "schouw", extra }: { soort?: Soort; ex
             const seg = (n: number) => `${c?.adressen ? (n / c.adressen) * 100 : 0}%`;
             const klaar = !!c && c.adressen > 0 && c.afgesproken + c.weigert >= c.adressen;
             const groen = klaar || !!m.record?.boekhouding;
+            // Schouwafspraken: dezelfde voortgangsbalk als bij Bodemonderzoeken. Wire houdt bij of de
+            // afspraak is gemaakt; afgehandeld = afgesproken (met datum) of geannuleerd.
+            const sch = !bodem && m.afspraken.length > 0 ? (() => {
+              const totaal = m.afspraken.length;
+              const geannuleerd = m.afspraken.filter((a) => a.status === "Geannuleerd").length;
+              const afgesproken = m.afspraken.filter((a) => a.status !== "Geannuleerd" && (!!a.datum || a.status === "Ingepland" || a.status === "Uitgevoerd")).length;
+              const open = totaal - geannuleerd - afgesproken;
+              return { totaal, geannuleerd, afgesproken, open, pct: Math.round(((afgesproken + geannuleerd) / totaal) * 100) };
+            })() : null;
+            const segS = (n: number) => `${sch?.totaal ? (n / sch.totaal) * 100 : 0}%`;
             return (
               <Card key={m.sleutel} className={`p-0 ${groen ? "!border-green-300 !bg-green-50" : ""}`}>
                 <button type="button" onClick={() => setGekozen(m.sleutel)} className={`flex w-full items-start gap-3 rounded-2xl p-4 text-left ${groen ? "hover:bg-green-100/60" : "hover:bg-ink-50"}`}>
@@ -149,6 +159,18 @@ export function Schouwafspraken({ soort = "schouw", extra }: { soort?: Soort; ex
                         </div>
                         <div className={`mt-1 text-[11px] font-semibold ${klaar ? "text-green-700" : "text-ink-500"}`}>
                           {klaar ? "Alle adressen afgehandeld" : `${Math.round(((c.afgesproken + c.weigert) / c.adressen) * 100)}% afgehandeld · nog ${c.adressen - c.afgesproken - c.weigert} open`}
+                        </div>
+                      </div>
+                    )}
+                    {sch && (
+                      <div className="mt-2.5">
+                        <div className="flex h-2.5 overflow-hidden rounded-full bg-ink-100" title={`${sch.afgesproken} afgesproken, ${sch.open} nog in te plannen, ${sch.geannuleerd} geannuleerd`}>
+                          <div className="h-full bg-green-500" style={{ width: segS(sch.afgesproken) }} />
+                          <div className="h-full bg-ink-200" style={{ width: segS(sch.open) }} />
+                          <div className="h-full bg-red-500" style={{ width: segS(sch.geannuleerd) }} />
+                        </div>
+                        <div className={`mt-1 text-[11px] font-semibold ${sch.open === 0 ? "text-green-700" : "text-ink-500"}`}>
+                          {sch.open === 0 ? "Alle afspraken gemaakt" : `${sch.pct}% afgehandeld · nog ${sch.open} in te plannen`}
                         </div>
                       </div>
                     )}
