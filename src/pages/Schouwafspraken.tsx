@@ -67,6 +67,7 @@ export function Schouwafspraken({ soort = "schouw", extra }: { soort?: Soort; ex
   }
 
   const huidigeWeek = weekStartISO(vandaagISO());
+  const volgendeWeek = verschuifWeek(huidigeWeek, 1);
   const vandaag = vandaagISO();
 
   const maakMap = () => {
@@ -121,14 +122,14 @@ export function Schouwafspraken({ soort = "schouw", extra }: { soort?: Soort; ex
             const seg = (n: number) => `${c?.adressen ? (n / c.adressen) * 100 : 0}%`;
             const klaar = !!c && c.adressen > 0 && c.afgesproken + c.weigert >= c.adressen;
             const groen = klaar || !!m.record?.boekhouding;
-            // Schouwafspraken: dezelfde voortgangsbalk als bij Bodemonderzoeken. Wire houdt bij of de
-            // afspraak is gemaakt; afgehandeld = afgesproken (met datum) of geannuleerd.
-            const sch = !bodem && m.afspraken.length > 0 ? (() => {
-              const totaal = m.afspraken.length;
-              const geannuleerd = m.afspraken.filter((a) => a.status === "Geannuleerd").length;
-              const afgesproken = m.afspraken.filter((a) => a.status !== "Geannuleerd" && (!!a.datum || a.status === "Ingepland" || a.status === "Uitgevoerd")).length;
-              const open = totaal - geannuleerd - afgesproken;
-              return { totaal, geannuleerd, afgesproken, open, pct: Math.round(((afgesproken + geannuleerd) / totaal) * 100) };
+            // Schouwafspraken worden een week vooruit gepland. De balk laat daarom altijd de VOLGENDE week
+            // zien: hoeveel tijdvakken van die week al een afspraak hebben (geannuleerd telt niet mee).
+            const sch = !bodem ? (() => {
+              const regels = bouwWeek(m.record ?? undefined, volgendeWeek, m.afspraken, m.naam).flatMap((d) => d.regels);
+              const totaal = regels.length;
+              if (!totaal) return null;
+              const gevuld = regels.filter((r) => r.afspraken.some((a) => a.status !== "Geannuleerd")).length;
+              return { totaal, gevuld, open: totaal - gevuld, pct: Math.round((gevuld / totaal) * 100) };
             })() : null;
             const segS = (n: number) => `${sch?.totaal ? (n / sch.totaal) * 100 : 0}%`;
             return (
@@ -164,13 +165,11 @@ export function Schouwafspraken({ soort = "schouw", extra }: { soort?: Soort; ex
                     )}
                     {sch && (
                       <div className="mt-2.5">
-                        <div className="flex h-2.5 overflow-hidden rounded-full bg-ink-100" title={`${sch.afgesproken} afgesproken, ${sch.open} nog in te plannen, ${sch.geannuleerd} geannuleerd`}>
-                          <div className="h-full bg-green-500" style={{ width: segS(sch.afgesproken) }} />
-                          <div className="h-full bg-ink-200" style={{ width: segS(sch.open) }} />
-                          <div className="h-full bg-red-500" style={{ width: segS(sch.geannuleerd) }} />
+                        <div className="flex h-2.5 overflow-hidden rounded-full bg-ink-100" title={`Week ${weekNummer(volgendeWeek)}: ${sch.gevuld} van ${sch.totaal} tijdvakken ingepland`}>
+                          <div className="h-full bg-green-500" style={{ width: segS(sch.gevuld) }} />
                         </div>
                         <div className={`mt-1 text-[11px] font-semibold ${sch.open === 0 ? "text-green-700" : "text-ink-500"}`}>
-                          {sch.open === 0 ? "Alle afspraken gemaakt" : `${sch.pct}% afgehandeld · nog ${sch.open} in te plannen`}
+                          {sch.open === 0 ? `Week ${weekNummer(volgendeWeek)} is vol gepland` : `Week ${weekNummer(volgendeWeek)}: ${sch.pct}% gepland · nog ${sch.open} ${sch.open === 1 ? "tijdvak" : "tijdvakken"} vrij`}
                         </div>
                       </div>
                     )}
