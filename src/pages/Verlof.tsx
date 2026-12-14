@@ -49,7 +49,7 @@ export function Verlof() {
       type: vType,
       van: vVan <= vTot ? vVan : vTot,
       tot: vTot >= vVan ? vTot : vVan,
-      // Altijd een aanvraag: die komt binnen bij Tijn of Roxanne om goed te keuren.
+      // Altijd een aanvraag: die komt binnen bij Roxanne om goed te keuren.
       status: "Aangevraagd",
       notitie: vNotitie.trim(),
     });
@@ -60,7 +60,7 @@ export function Verlof() {
   // de blob zodat de Agenda/kalender overal dezelfde status toont. Vóór deploy: terugval op de blob.
   const beslis = async (v: VerlofT, status: VerlofStatus) => {
     setFout("");
-    if (!magBoek) { setFout("Alleen Tijn of Roxanne kunnen verlof goedkeuren."); return; }
+    if (!magBoek) { setFout("Alleen Roxanne kan verlof goedkeuren."); return; }
     // Database-afdwinging waar beschikbaar; lukt dat niet (bijv. rol nog niet ingesteld) dan geldt de app-status.
     if (beschikbaar) await beslisVerlof(v.id, status, currentUser.email, currentUser.naam).catch(() => undefined);
     updateVerlof(v.id, { status });
@@ -71,12 +71,12 @@ export function Verlof() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold text-ink-900">Verlof</h2>
-          <p className="text-sm text-ink-500">Verlof aanvragen — Tijn of Roxanne keurt goed.</p>
+          <p className="text-sm text-ink-500">Verlof aanvragen — Roxanne keurt goed.</p>
         </div>
         {magBoek ? (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700 ring-1 ring-inset ring-green-200"><ShieldCheck className="h-3.5 w-3.5" /> Jij beoordeelt verlofaanvragen</span>
         ) : (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-ink-100 px-3 py-1 text-xs font-semibold text-ink-500"><Lock className="h-3.5 w-3.5" /> Goedkeuren doen Tijn en Roxanne</span>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-ink-100 px-3 py-1 text-xs font-semibold text-ink-500"><Lock className="h-3.5 w-3.5" /> Goedkeuren doet Roxanne</span>
         )}
       </div>
 
@@ -137,7 +137,7 @@ export function Verlof() {
         </div>
         <div><label className={labelCls}>Notitie (optioneel)</label><input value={vNotitie} onChange={(e) => setVNotitie(e.target.value)} placeholder="Bijv. reden of bijzonderheid" className={veld} /></div>
         <button type="button" onClick={opslaanVerlof} className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700"><Plus className="h-4 w-4" /> {vType === "Ziek" ? "Invullen" : "Aanvragen"}</button>
-        <p className="text-xs text-ink-400">{vType === "Ziek" ? "Je ziekmelding komt binnen bij Tijn en Roxanne." : "Je aanvraag komt binnen bij Tijn en Roxanne. Je ziet hieronder of hij is goedgekeurd."}</p>
+        <p className="text-xs text-ink-400">{vType === "Ziek" ? "Je ziekmelding komt binnen bij Roxanne." : "Je aanvraag komt binnen bij Roxanne. Je ziet hieronder of hij is goedgekeurd."}</p>
       </Card>
 
       {fout && <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{fout}</div>}

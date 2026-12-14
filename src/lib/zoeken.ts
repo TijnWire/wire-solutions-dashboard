@@ -11,6 +11,8 @@ export type ZoekItem = {
   navKey: string;
   projectId: string | null; // gekoppeld project (null = niet aan project gekoppeld)
   target?: { ronde?: string; locatie?: string; klantKey?: string; buurtaanpakId?: string; saneringId?: string; saneerPd?: string; gasProject?: string };
+  // Bij een adres: alles wat we ervan weten, voor het adresvenster (14-12-2026).
+  adres?: AdresRegel;
 };
 // Eén groep per project; items zonder project belanden in de "Overig"-groep (projectId null).
 export type ZoekGroep = { projectId: string | null; titel: string; wijk?: string; items: ZoekItem[] };
@@ -33,8 +35,8 @@ type ZoekData = {
 };
 
 // ── Adressen: elk adres dat ergens in de omgeving is opgeslagen, samengevoegd per adres ──
-type AdresBron = { label: string; navKey: string; target?: ZoekItem["target"] };
-type AdresRegel = { straat: string; nr: string; postcode: string; plaats: string; naam: string[]; tel: string[]; bronnen: AdresBron[] };
+export type AdresBron = { label: string; navKey: string; target?: ZoekItem["target"] };
+export type AdresRegel = { straat: string; nr: string; postcode: string; plaats: string; naam: string[]; tel: string[]; bronnen: AdresBron[] };
 
 function adresIndex(data: ZoekData, user: User, isLeiding: boolean): AdresRegel[] {
   const map = new Map<string, AdresRegel>();
@@ -165,6 +167,7 @@ export function zoekResultaten(query: string, data: ZoekData, user: User | null)
         navKey: hoofd.navKey,
         projectId: projectVoorPlaats(r.plaats, projects),
         target: hoofd.target,
+        adres: r,
       });
     });
 

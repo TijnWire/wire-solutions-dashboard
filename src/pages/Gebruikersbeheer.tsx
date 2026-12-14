@@ -630,22 +630,22 @@ export function Gebruikersbeheer() {
                   {u.initialen}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="truncate text-sm font-semibold text-ink-900">{u.naam}</span>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="min-w-0 break-words text-sm font-semibold text-ink-900">{u.naam}</span>
                     <Badge tone={rolTone[u.rol]}>{ROL_LABEL[u.rol]}{u.rol === "beheer" && u.werknemer ? " + Medewerker" : ""}</Badge>
                     {u.id === currentUser.id && <span className="text-xs text-ink-400">(jij)</span>}
                   </div>
-                  <div className="mt-0.5 flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs text-ink-500">
+                  <div className="mt-1 flex flex-col gap-0.5 text-xs text-ink-500 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4">
                     <span className="inline-flex items-center gap-1">
-                      <Briefcase className="h-3.5 w-3.5" />
+                      <Briefcase className="h-3.5 w-3.5 shrink-0" />
                       {u.functie}
                     </span>
-                    <span className="inline-flex items-center gap-1">
-                      <Mail className="h-3.5 w-3.5" />
-                      {u.email}
+                    <span className="inline-flex min-w-0 items-center gap-1">
+                      <Mail className="h-3.5 w-3.5 shrink-0" />
+                      <span className="min-w-0 break-all">{u.email}</span>
                     </span>
                     <span className="inline-flex items-center gap-1 text-ink-400">
-                      <Lock className="h-3.5 w-3.5" />
+                      <Lock className="h-3.5 w-3.5 shrink-0" />
                       wachtwoord versleuteld
                     </span>
                   </div>
@@ -654,7 +654,7 @@ export function Gebruikersbeheer() {
                 <button
                   type="button"
                   onClick={() => setOpen(u.id)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 px-3 py-1.5 text-sm font-medium text-ink-700 hover:bg-ink-50"
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-ink-200 px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50 sm:w-auto sm:py-1.5"
                 >
                   <Pencil className="h-3.5 w-3.5" />
                   Bewerken

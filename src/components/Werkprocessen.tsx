@@ -1,6 +1,6 @@
 // Werkprocessen: per project hoe een opdracht van begin tot eind wordt uitgevoerd.
 // ─────────────────────────────────────────────────────────────────────────────
-// Staat in de Database (Klanten & Documenten → Werkprocessen). Voor nu alleen de kopjes per project;
+// Eigen menu-item onder Veelgestelde vragen (groep WIRE Solutions). Voor nu alleen de kopjes per project;
 // de stappen per werkproces worden later ingevuld. Vul dan per project `stappen` in hieronder.
 import { Building2, CalendarClock, ClipboardCheck, Flame, Mailbox, Shovel, Waypoints, Workflow, type LucideIcon } from "lucide-react";
 import { Card } from "./ui";
@@ -52,6 +52,22 @@ export function Werkprocessen() {
           </Card>
         ))}
       </div>
+    </div>
+  );
+}
+
+// Losse pagina in het menu (onder Veelgestelde vragen).
+export function WerkprocessenPagina() {
+  return (
+    <div className="space-y-5">
+      <div className="flex items-start gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><Workflow className="h-5 w-5" /></span>
+        <div className="min-w-0">
+          <h2 className="text-xl font-bold text-ink-900">Werkprocessen</h2>
+          <p className="text-sm text-ink-500">Per project hoe een opdracht van begin tot eind wordt uitgevoerd.</p>
+        </div>
+      </div>
+      <Werkprocessen />
     </div>
   );
 }

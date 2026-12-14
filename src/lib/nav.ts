@@ -26,6 +26,7 @@ import {
   Briefcase,
   Megaphone,
   type LucideIcon,
+  Workflow,
 } from "lucide-react";
 import type { Role } from "./types";
 import { magMededelingPlaatsen } from "./mededelingen";
@@ -81,9 +82,10 @@ export const NAV: NavItem[] = [
   // Documenten staat nu als tabblad in Klanten & Documenten; de losse pagina blijft bereikbaar.
   { key: "documenten", label: "Documenten", icon: FileText, group: "Operatie", roles: LEIDING, verborgen: true },
   { key: "kennisbank", label: "Veelgestelde vragen", icon: BookOpen, group: "Operatie", roles: ALLE },
+  // Werkprocessen: eigen menu-item onder Veelgestelde vragen (was een tabblad in Klanten & Documenten).
+  { key: "werkprocessen", label: "Werkprocessen", icon: Workflow, group: "Operatie", roles: LEIDING },
   { key: "klanten", label: "Klanten & Documenten", icon: Database, group: "Operatie", roles: LEIDING },
 
-  { key: "projectbeheer", label: "Projectbeheer", icon: Briefcase, group: "Boekhouding", roles: LEIDING },
   { key: "facturen", label: "Facturen", icon: Receipt, group: "Boekhouding", roles: LEIDING },
   // Urenstaat is niet meer nodig (uit het menu op verzoek); de pagina en gegevens blijven bewaard.
   { key: "urenstaat", label: "Urenstaat", icon: Clock, group: "Boekhouding", roles: LEIDING, verborgen: true },
@@ -98,6 +100,8 @@ export const NAV: NavItem[] = [
   { key: "medewerkers", label: "Medewerkers", icon: Users, group: "Boekhouding", roles: LEIDING, verborgen: true },
 
   { key: "overzicht", label: "Dashboard", icon: LayoutDashboard, group: "Bedrijfsdata", roles: LEIDING },
+  // Projectbeheer tussen Dashboard en Team (14-12-2026).
+  { key: "projectbeheer", label: "Projectbeheer", icon: Briefcase, group: "Bedrijfsdata", roles: LEIDING },
   { key: "team", label: "Team", icon: Users, group: "Bedrijfsdata", roles: LEIDING },
   { key: "beheer", label: "Gebruikers & toegang", icon: UserCog, group: "Systeem", roles: LEIDING },
   // Bij de werknemer staat hier alleen het tabblad Sync & back-up: kan mijn telefoon bij de gegevens
@@ -110,7 +114,7 @@ export const GROUPS: NavGroup[] = ["Werk", "Projecten", "Operatie", "Boekhouding
 export const GROEP_LABEL: Record<NavGroup, string> = {
   Werk: "Voor mij",
   Projecten: "Projecten",
-  Operatie: "Database",
+  Operatie: "WIRE Solutions",
   Boekhouding: "Kantoor",
   Bedrijfsdata: "Inzicht",
   Systeem: "Achter de schermen",

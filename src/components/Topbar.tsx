@@ -155,9 +155,9 @@ export const Topbar = memo(function Topbar({
       <button type="button" onClick={onMenu} className="-ml-1 rounded-lg p-2 text-ink-600 hover:bg-ink-100 md:hidden" title="Menu">
         <Menu className="h-5 w-5" />
       </button>
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         <h1 className="truncate text-lg font-bold text-ink-900">{title}</h1>
-        <p className="text-xs text-ink-500">
+        <p className="truncate text-xs text-ink-500">
           {new Date().toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
         </p>
       </div>

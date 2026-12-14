@@ -36,10 +36,12 @@ import { Schouwafspraken } from "./pages/Schouwafspraken";
 import { Gasleidingen } from "./pages/Gasleidingen";
 import { Verlof } from "./pages/Verlof";
 import { Kennisbank } from "./pages/Kennisbank";
+import { WerkprocessenPagina } from "./components/Werkprocessen";
+import { AdresDetail } from "./components/AdresDetail";
 import { Instellingen } from "./pages/Instellingen";
 import { Klanten } from "./pages/Klanten";
 import { meldingenVoor, type Melding } from "./lib/meldingen";
-import { zoekResultaten, type ZoekItem } from "./lib/zoeken";
+import { zoekResultaten, type ZoekItem, type AdresRegel } from "./lib/zoeken";
 import { GebruikersToegang } from "./pages/GebruikersToegang";
 import { Module } from "./pages/Module";
 import { OfflineBanner } from "./components/OfflineBanner";
@@ -58,6 +60,9 @@ function Splash() {
 }
 
 const LAATSTE_PAGINA = "wire.laatstePagina"; // waar je gebleven was, zodat verversen je niet terugzet
+
+// Pagina's in het donkere thema van "Vraag het" (14-12-2026).
+const DONKER = new Set(["agenda", "mededelingen", "werkprocessen", "overzicht", "projectbeheer", "team"]);
 
 export default function App() {
   const { currentUser, hydrated, bedrijf, instellingen, verlof, taken, rondes, afspraken, voorschouwen, voorschouwMappen, klanten, facturen, users, kennis, projects, projectPosts, tauwOpdrachten, saneringen, buurtaanpak, schouwMappen, schouwafspraken, gasProjecten, gasAdressen, logout, synced } = useApp();
@@ -92,7 +97,9 @@ export default function App() {
   const logoutRef = useRef(logout); logoutRef.current = logout;
   const onLogout = useCallback(() => logoutRef.current(), []);
   const onMelding = useCallback((m: Melding) => { if (m.navKey) navigeer(m.navKey, m.target ?? null); }, [navigeer]);
-  const onResultaat = useCallback((it: ZoekItem) => navigeer(it.navKey, it.target ?? null), [navigeer]);
+  // Een adres opent eerst een venster met alle info; vandaar ga je door naar het onderdeel.
+  const [adresOpen, setAdresOpen] = useState<AdresRegel | null>(null);
+  const onResultaat = useCallback((it: ZoekItem) => { if (it.adres) setAdresOpen(it.adres); else navigeer(it.navKey, it.target ?? null); }, [navigeer]);
   const zoekRef = useRef({ afspraken, rondes, voorschouwen, klanten, facturen, users, kennis, projects, currentUser, schouwafspraken, buurtaanpak, saneringen, saneerAdressen, gasProjecten, gasAdressen });
   zoekRef.current = { afspraken, rondes, voorschouwen, klanten, facturen, users, kennis, projects, currentUser, schouwafspraken, buurtaanpak, saneringen, saneerAdressen, gasProjecten, gasAdressen };
   const onZoek = useCallback((zoekterm: string) => {
@@ -199,6 +206,8 @@ export default function App() {
         return <Medewerkers initieelMedewerker={target?.medewerker} />;
       case "kennisbank":
         return <Kennisbank />;
+      case "werkprocessen":
+        return <WerkprocessenPagina />;
       case "instellingen":
         return <Instellingen />;
       case "beheer":
@@ -213,6 +222,7 @@ export default function App() {
     {/* Herinnering om de aankondiging in het gebouw op te hangen. Staat hier en niet op de
         saneerpagina: je moet hem zien ook als je met iets anders bezig bent. */}
     <PosterHerinnering />
+    {adresOpen && <AdresDetail adres={adresOpen} afspraken={schouwafspraken} onSluit={() => setAdresOpen(null)} onOpen={(b) => { setAdresOpen(null); navigeer(b.navKey, b.target ?? null); }} />}
     {/* Meldt een nieuwe versie ook als de service worker zich niet laat vernieuwen — het geval op
         iOS waarbij de app anders van het beginscherm gegooid moest worden. */}
     <NieuweVersie />
@@ -224,7 +234,7 @@ export default function App() {
 
       {/* Uitschuifmenu op mobiel */}
       {menuOpen && (
-        <div className="fixed inset-0 z-40 md:hidden">
+        <div className="fixed inset-x-0 top-0 z-40 h-full supports-[height:100lvh]:h-[100lvh] md:hidden">
           <div className="absolute inset-0 bg-black/40" onClick={() => setMenuOpen(false)} />
           <div className="absolute left-0 top-0 h-full shadow-2xl">
             <button
@@ -240,7 +250,7 @@ export default function App() {
         </div>
       )}
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className={`flex min-w-0 flex-1 flex-col ${DONKER.has(active) ? "thema-donker" : ""}`}>
         <Topbar
           title={titel}
           onMenu={onMenu}
@@ -255,7 +265,7 @@ export default function App() {
         <OfflineBanner />
         {/* De key zorgt dat elke nieuwe pagina opnieuw mount, waardoor de schuif-animatie afspeelt. */}
         {/* id: deze kolom is wat er scrollt — zie lib/scroll.ts (detailpagina's beginnen bovenaan). */}
-        <main id={HOOFDINHOUD_ID} className="scrollbar-thin flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:p-6 md:pb-6">
+        <main id={HOOFDINHOUD_ID} className={`scrollbar-thin flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:p-6 md:pb-6`}>
           <div key={active} className="animate-slide-in-right">{render()}</div>
         </main>
       </div>

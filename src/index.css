@@ -27,6 +27,11 @@
     height: 100%;
     overflow: hidden;
   }
+  /* iOS (app op het beginscherm): 100% stopt soms boven de thuisbalk, waardoor er onderin een losse
+     lichte strook bleef staan. De "grote" viewporthoogte loopt door tot de onderrand (14-12-2026). */
+  @supports (height: 100lvh) {
+    html, body, #root { height: 100lvh; }
+  }
   /* Mobiel: de hele app iets compacter. Tailwind-afstanden en -tekst gebruiken rem, dus een
      kleinere basismaat verkleint alles proportioneel — zo past er meer op het scherm. */
   @media (max-width: 640px) {
@@ -195,3 +200,49 @@ input::placeholder { text-overflow: ellipsis; }
 textarea { line-height: 1.5; }
 input::placeholder, textarea::placeholder { color: rgb(148 163 184); opacity: 1; }
 
+
+/* ── Donker thema per pagina (14-12-2026): Agenda, Mededelingen, Werkprocessen, Dashboard, Projectbeheer
+   en Team in dezelfde donkere bruin-oranje stijl als "Vraag het". De pagina's zelf blijven gelijk;
+   binnen .thema-donker worden de lichte standaardkleuren omgezet. ── */
+.thema-donker {
+  background-color: #170a02;
+  background-image: radial-gradient(1200px 500px at 0% 0%, rgba(120,58,12,.35), transparent 60%), linear-gradient(180deg, #24110410 0%, #170a02 100%);
+  color: #fff4e6;
+  color-scheme: dark;
+}
+.thema-donker .bg-white, .thema-donker .bg-ink-50, .thema-donker .bg-white\/80, .thema-donker .bg-white\/90 { background-color: rgba(255,255,255,.045); }
+.thema-donker .bg-ink-100 { background-color: rgba(255,255,255,.08); }
+.thema-donker .bg-ink-200 { background-color: rgba(255,255,255,.14); }
+.thema-donker .bg-ink-50\/60, .thema-donker .bg-ink-50\/50 { background-color: rgba(255,255,255,.03); }
+.thema-donker .shadow-card, .thema-donker .shadow-sm { box-shadow: 0 18px 40px -28px rgba(0,0,0,.8); }
+.thema-donker .text-ink-950, .thema-donker .text-ink-900, .thema-donker .text-ink-800, .thema-donker .text-ink-700 { color: #fff4e6; }
+.thema-donker .text-ink-600, .thema-donker .text-ink-500 { color: rgba(255,244,230,.68); }
+.thema-donker .text-ink-400, .thema-donker .text-ink-300 { color: rgba(255,244,230,.45); }
+.thema-donker .border-ink-50, .thema-donker .border-ink-100, .thema-donker .border-ink-200, .thema-donker .border-ink-300 { border-color: rgba(255,255,255,.1); }
+.thema-donker .divide-ink-50 > :not([hidden]) ~ :not([hidden]), .thema-donker .divide-ink-100 > :not([hidden]) ~ :not([hidden]), .thema-donker .divide-ink-200 > :not([hidden]) ~ :not([hidden]) { border-color: rgba(255,255,255,.08); }
+.thema-donker .ring-ink-100, .thema-donker .ring-ink-200 { --tw-ring-color: rgba(255,255,255,.12); }
+.thema-donker .hover\:bg-ink-50:hover, .thema-donker .hover\:bg-ink-100:hover, .thema-donker .hover\:bg-white:hover { background-color: rgba(255,255,255,.08); }
+.thema-donker .hover\:text-ink-900:hover, .thema-donker .hover\:text-ink-800:hover, .thema-donker .hover\:text-ink-700:hover { color: #fff; }
+.thema-donker .bg-ink-800, .thema-donker .bg-ink-900 { background-color: #e08a33; }
+/* Oranje accenten */
+.thema-donker .bg-brand-50, .thema-donker .bg-brand-100 { background-color: rgba(240,138,36,.16); }
+.thema-donker .text-brand-600, .thema-donker .text-brand-700, .thema-donker .text-brand-800 { color: #fdba74; }
+.thema-donker .border-brand-100, .thema-donker .border-brand-200, .thema-donker .border-brand-300 { border-color: rgba(253,186,116,.3); }
+/* Gekleurde labels: doorschijnend op donker, met lichtere tekst */
+.thema-donker .bg-green-50, .thema-donker .bg-emerald-50, .thema-donker .bg-green-100, .thema-donker .bg-emerald-100 { background-color: rgba(34,197,94,.14); }
+.thema-donker .text-green-700, .thema-donker .text-green-800, .thema-donker .text-emerald-700, .thema-donker .text-emerald-800 { color: #86efac; }
+.thema-donker .bg-red-50, .thema-donker .bg-red-100 { background-color: rgba(239,68,68,.15); }
+.thema-donker .text-red-600, .thema-donker .text-red-700, .thema-donker .text-red-800 { color: #fca5a5; }
+.thema-donker .bg-amber-50, .thema-donker .bg-amber-100, .thema-donker .bg-yellow-50, .thema-donker .bg-orange-50 { background-color: rgba(245,158,11,.14); }
+.thema-donker .text-amber-700, .thema-donker .text-amber-800, .thema-donker .text-orange-700 { color: #fcd34d; }
+.thema-donker .bg-blue-50, .thema-donker .bg-sky-50, .thema-donker .bg-indigo-50, .thema-donker .bg-violet-50, .thema-donker .bg-purple-50, .thema-donker .bg-blue-100, .thema-donker .bg-sky-100 { background-color: rgba(96,165,250,.14); }
+.thema-donker .text-blue-700, .thema-donker .text-sky-700, .thema-donker .text-indigo-700, .thema-donker .text-violet-700, .thema-donker .text-purple-700, .thema-donker .text-blue-800 { color: #93c5fd; }
+.thema-donker .border-green-200, .thema-donker .border-red-200, .thema-donker .border-amber-200, .thema-donker .border-blue-200, .thema-donker .border-sky-200, .thema-donker .border-emerald-200 { border-color: rgba(255,255,255,.14); }
+/* Invoervelden */
+.thema-donker input:not([type=checkbox]):not([type=radio]), .thema-donker select, .thema-donker textarea { background-color: rgba(255,255,255,.06); color: #fff4e6; }
+.thema-donker input::placeholder, .thema-donker textarea::placeholder { color: rgba(255,244,230,.4); }
+/* Grafieken */
+.thema-donker .recharts-cartesian-axis-tick-value, .thema-donker .recharts-text { fill: rgba(255,244,230,.6); }
+.thema-donker .recharts-cartesian-grid line { stroke: rgba(255,255,255,.08); }
+/* Kopbalk mee in het donkere thema */
+.thema-donker > header { background-color: rgba(23,10,2,.85); border-color: rgba(255,255,255,.08); }
