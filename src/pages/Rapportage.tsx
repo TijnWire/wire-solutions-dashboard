@@ -80,7 +80,7 @@ function Tegel({ icon: Icon, label, waarde, sub, kleur, onClick }: { icon: typeo
   );
 }
 
-const tooltipStijl = { borderRadius: 12, border: "1px solid rgba(255,255,255,.12)", background: "rgba(15,10,8,.94)", color: "#fff", boxShadow: "0 12px 30px -12px rgba(0,0,0,.6)", fontSize: 12 };
+const tooltipStijl = { borderRadius: 12, border: "1px solid rgba(255,255,255,.12)", background: "rgba(31,15,4,.95)", color: "#fff", boxShadow: "0 12px 30px -12px rgba(0,0,0,.6)", fontSize: 12 };
 
 export function Rapportage() {
   const { facturen, rondes, schouwafspraken, verlof, users } = useApp();
@@ -241,17 +241,18 @@ export function Rapportage() {
     <div className="rap-futur relative overflow-hidden rounded-3xl p-3 text-white sm:p-6">
       <style>{`
         .rap-futur{background:
-          radial-gradient(700px 380px at 12% -8%, rgba(234,88,12,.28), transparent 60%),
-          radial-gradient(600px 420px at 100% 30%, rgba(56,189,248,.12), transparent 60%),
-          linear-gradient(180deg,#0d0a08 0%,#120d0a 100%);}
+          radial-gradient(700px 380px at 12% -8%, rgba(234,88,12,.32), transparent 60%),
+          linear-gradient(135deg, #3b1e07 0%, rgba(40,19,4,0) 55%),
+          linear-gradient(180deg,#2a1505 0%,#190b02 100%);
+          box-shadow:0 24px 60px -32px rgba(79,42,8,.75);}
         .rap-futur:before{content:"";position:absolute;inset:0;pointer-events:none;
           background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
           background-size:36px 36px;mask-image:linear-gradient(180deg,#000 0%,transparent 85%);}
-        .rap-paneel{position:relative;border-radius:1.25rem;border:1px solid rgba(255,255,255,.09);background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));
-          box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 24px 60px -36px rgba(234,88,12,.55);backdrop-filter:blur(8px)}
+        .rap-paneel{position:relative;border-radius:1.25rem;border:1px solid rgba(255,255,255,.1);background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.025));
+          box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 24px 60px -36px rgba(0,0,0,.7)}
         .rap-paneel:after{content:"";position:absolute;left:18px;right:18px;top:-1px;height:1px;background:linear-gradient(90deg,transparent,rgba(251,146,60,.7),transparent)}
         .rap-cijfer{background:linear-gradient(180deg,#fff,#fed7aa);-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums}
-        .rap-futur .recharts-tooltip-wrapper .recharts-default-tooltip{background:rgba(15,10,8,.92)!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:12px;color:#fff}
+        .rap-futur .recharts-tooltip-wrapper .recharts-default-tooltip{background:rgba(31,15,4,.95)!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:12px;color:#fff}
       `}</style>
       <div className="relative space-y-4 sm:space-y-5">
       {/* Kop + filterbalk */}

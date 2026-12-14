@@ -38,6 +38,7 @@ import { Verlof } from "./pages/Verlof";
 import { Kennisbank } from "./pages/Kennisbank";
 import { WerkprocessenPagina } from "./components/Werkprocessen";
 import { AdresDetail } from "./components/AdresDetail";
+import { Dagafspraken } from "./pages/Dagafspraken";
 import { Instellingen } from "./pages/Instellingen";
 import { Klanten } from "./pages/Klanten";
 import { meldingenVoor, type Melding } from "./lib/meldingen";
@@ -62,7 +63,7 @@ function Splash() {
 const LAATSTE_PAGINA = "wire.laatstePagina"; // waar je gebleven was, zodat verversen je niet terugzet
 
 // Pagina's in het donkere thema van "Vraag het" (14-12-2026).
-const DONKER = new Set(["agenda", "mededelingen", "werkprocessen", "overzicht", "projectbeheer", "team"]);
+const DONKER = new Set(["agenda", "mededelingen", "werkprocessen", "overzicht", "projectbeheer", "team", "dagafspraken"]);
 
 export default function App() {
   const { currentUser, hydrated, bedrijf, instellingen, verlof, taken, rondes, afspraken, voorschouwen, voorschouwMappen, klanten, facturen, users, kennis, projects, projectPosts, tauwOpdrachten, saneringen, buurtaanpak, schouwMappen, schouwafspraken, gasProjecten, gasAdressen, logout, synced } = useApp();
@@ -208,6 +209,8 @@ export default function App() {
         return <Kennisbank />;
       case "werkprocessen":
         return <WerkprocessenPagina />;
+      case "dagafspraken":
+        return <Dagafspraken />;
       case "instellingen":
         return <Instellingen />;
       case "beheer":

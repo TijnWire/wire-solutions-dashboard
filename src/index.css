@@ -189,7 +189,7 @@
 .mw-donker .bg-ink-800 { background-color: #e08a33; }
 .mw-donker .bg-brand-50 { background-color: rgba(240,138,36,.2); }
 .mw-donker .text-brand-700 { color: #fdba74; }
-.mw-donker .bg-red-50\/40 { background-color: rgba(248,113,113,.1); }
+.mw-donker .bg-red-50\/40 { background-color: rgba(0,0,0,.28); box-shadow: inset 3px 0 0 #ef4444; }
 .mw-donker .hover\:bg-ink-50:hover, .mw-donker .hover\:bg-ink-100:hover { background-color: rgba(255,255,255,.08); }
 
 /* ── Tekstvakken: netjes op de telefoon ──
@@ -238,3 +238,13 @@ input::placeholder, textarea::placeholder { color: rgb(148 163 184); opacity: 1;
 .thema-donker :is(.rounded-2xl, .rounded-xl, .rounded-3xl).bg-white :is(input, textarea)::placeholder { color: rgba(255,244,230,.4); }
 .thema-donker :is(.rounded-2xl, .rounded-xl, .rounded-3xl).bg-white :is(.recharts-cartesian-axis-tick-value, .recharts-text) { fill: rgba(255,244,230,.6); }
 .thema-donker :is(.rounded-2xl, .rounded-xl, .rounded-3xl).bg-white .recharts-cartesian-grid line { stroke: rgba(255,255,255,.08); }
+/* "Let op"-berichten in de chat: donker met een rode streep in plaats van een lichtroze vlak */
+.thema-donker :is(.rounded-2xl, .rounded-xl, .rounded-3xl).bg-white .bg-red-50\/40 { background-color: rgba(0,0,0,.28); box-shadow: inset 3px 0 0 #ef4444; }
+.thema-donker :is(.rounded-2xl, .rounded-xl, .rounded-3xl).bg-white :is(.bg-amber-100, .bg-red-100) { background-color: rgba(239,68,68,.16); }
+.thema-donker :is(.rounded-2xl, .rounded-xl, .rounded-3xl).bg-white :is(.bg-green-50, .bg-red-50) { background-color: rgba(255,255,255,.08); }
+
+/* ── Dashboard operaties: tegels die bij openen binnenschuiven ── */
+.op-in { animation: mw-op .7s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 70ms); }
+@keyframes op-balk { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.op-balk { transform-origin: left; animation: op-balk 1.2s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 70ms + .2s); }
+@media (prefers-reduced-motion: reduce) { .op-in, .op-balk { animation: none !important; } }

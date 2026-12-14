@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CalendarCheck, Mailbox, Receipt, HardHat, MapPin, Building2, FolderKanban, ArrowRight, Bell } from "lucide-react";
+import { CalendarCheck, Mailbox, Receipt, HardHat, MapPin, Building2, ArrowRight, Bell } from "lucide-react";
 import {
   ResponsiveContainer,
   BarChart,
@@ -11,7 +11,7 @@ import {
 } from "recharts";
 import type { ComponentType } from "react";
 import { Card, CardHeader } from "../components/ui";
-import { StatCard } from "../components/StatCard";
+import { Teller } from "../components/Teller";
 import { useApp } from "../store/AppContext";
 import { useNav } from "../store/NavContext";
 import { afsprakenInWerkweek, brievenPerMaand, laatsteMaanden, lopendeProjecten, werkweek, type DossierLicht } from "../lib/dashboardCijfers";
@@ -61,7 +61,7 @@ function AdresVoortgang({ titel, subtitel, eenheid, rijen, openen }: { titel: st
           ].map((k) => (
             <div key={k.label} className="rounded-xl border border-ink-100 bg-ink-50/60 p-3">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-ink-500"><span className={`h-2.5 w-2.5 rounded-[3px] ${k.kleur}`} /> {k.label}</div>
-              <div className="mt-1 text-2xl font-bold text-ink-900">{k.waarde}</div>
+              <div className="mt-1 text-2xl font-bold text-ink-900">{k.waarde.endsWith("%") ? <Teller waarde={Number(k.waarde.slice(0, -1))} opmaak={(n) => `${Math.round(n)}%`} /> : /^[\d.]+$/.test(k.waarde) ? <Teller waarde={Number(k.waarde.replace(/\./g, ""))} /> : k.waarde}</div>
               <div className="text-xs text-ink-500">{k.sub}</div>
             </div>
           ))}
@@ -76,7 +76,7 @@ function AdresVoortgang({ titel, subtitel, eenheid, rijen, openen }: { titel: st
                   <span className="font-semibold text-ink-900">{p.naam}</span>
                   <span className="text-xs text-ink-500">{p.adressen} adressen · {p.brieven} brieven bezorgd · <b className="text-green-700">{p.afgesproken} afgesproken</b>{p.weigert ? ` · ${p.weigert} weigert` : ""}</span>
                 </div>
-                <div className="flex h-3 overflow-hidden rounded-full bg-ink-100" title={`${p.afgesproken} afgesproken, ${p.alleenBrief} alleen brief, ${rest} nog geen brief, ${p.weigert} weigert`}>
+                <div className="op-balk flex h-3 overflow-hidden rounded-full bg-ink-100" title={`${p.afgesproken} afgesproken, ${p.alleenBrief} alleen brief, ${rest} nog geen brief, ${p.weigert} weigert`}>
                   <div className="h-full bg-green-500" style={{ width: seg(p.afgesproken) }} />
                   <div className="h-full bg-sky-400" style={{ width: seg(p.alleenBrief) }} />
                   <div className="h-full bg-ink-200" style={{ width: seg(rest) }} />
@@ -97,12 +97,13 @@ function AdresVoortgang({ titel, subtitel, eenheid, rijen, openen }: { titel: st
   );
 }
 
-function OperatieKaart({ icon: Icon, label, waarde, sub, onClick }: { icon: ComponentType<{ className?: string }>; label: string; waarde: number | string; sub: string; onClick: () => void }) {
+function OperatieKaart({ icon: Icon, label, waarde, sub, onClick, i = 0 }: { icon: ComponentType<{ className?: string }>; label: string; waarde: number | string; sub: string; onClick: () => void; i?: number }) {
   return (
-    <button type="button" onClick={onClick} className="group flex items-center gap-3 rounded-2xl border border-ink-200 bg-white p-4 text-left shadow-card transition hover:border-brand-300 hover:shadow-cardhover">
+    <button type="button" onClick={onClick} style={{ ["--i" as string]: i }} className="op-in group relative flex items-center gap-3 overflow-hidden rounded-2xl border border-ink-200 bg-white p-4 text-left shadow-card transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-cardhover">
+      <span className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-[radial-gradient(closest-side,rgba(240,138,36,.28),transparent)] opacity-0 transition group-hover:opacity-100" />
       <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><Icon className="h-5 w-5" /></div>
       <div className="min-w-0 flex-1">
-        <div className="text-2xl font-bold leading-none text-ink-900">{waarde}</div>
+        <div className="text-2xl font-bold leading-none text-ink-900">{typeof waarde === "number" ? <Teller waarde={waarde} /> : waarde}</div>
         <div className="mt-1 truncate text-sm font-semibold text-ink-700">{label}</div>
         <div className="truncate text-xs text-ink-400">{sub}</div>
       </div>
@@ -203,14 +204,37 @@ function Operaties() {
 
   return (
     <div className="space-y-6">
-      {/* KPI's */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <StatCard icon={FolderKanban} label="Lopende projecten" value={String(lopend.length)} sub="Per soort werk en regio" tone="green" />
-        <StatCard icon={CalendarCheck} label="Afspraken deze week" value={String(afsprakenWeek)} sub="Ma t/m vr" tone="green" />
-        <StatCard icon={Mailbox} label="Brieven gegooid" value={gegooidMaand.toLocaleString("nl-NL")} sub={`in ${maanden6[maanden6.length - 1].label.replace(" '", " 20")}`} tone="green" />
-        <StatCard icon={Receipt} label="Openstaande facturen" value={String(openFacturen.length)} sub={`${euro(openBedrag)} totaal`} tone="amber" />
-        <StatCard icon={HardHat} label="Medewerkers actief" value={`${actief} / ${werknemers.length}`} sub="Niet met verlof vandaag" tone="green" />
-      </div>
+      {/* Kop: de kerncijfers tellen bij het openen op */}
+      <section className="mw-paneel op-in relative isolate overflow-hidden rounded-3xl border border-white/10 p-5 text-white sm:p-7">
+        <div className="mw-gloed pointer-events-none absolute -right-20 -top-24 -z-10 h-80 w-80 rounded-full bg-[radial-gradient(closest-side,rgba(240,138,36,0.4),transparent)]" />
+        <div className="pointer-events-none absolute inset-0 -z-10 opacity-[.06] [background-image:linear-gradient(rgba(255,255,255,1)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,1)_1px,transparent_1px)] [background-size:32px_32px] [mask-image:linear-gradient(180deg,#000,transparent_80%)]" />
+        <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.2em] text-orange-300">
+          <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-400 opacity-70" /><span className="relative inline-flex h-2 w-2 rounded-full bg-green-400" /></span>
+          Live · {new Date().toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" })}
+        </div>
+        <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:items-end">
+          <div>
+            <div className="text-6xl font-extrabold leading-none tracking-tight sm:text-7xl"><Teller waarde={lopend.length} /></div>
+            <div className="mt-2 text-sm font-semibold text-white/80">Lopende projecten</div>
+            <div className="text-xs text-white/50">per soort werk en regio</div>
+          </div>
+          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-white/10 sm:grid-cols-4">
+            {([
+              { icon: CalendarCheck, label: "Afspraken deze week", n: afsprakenWeek, sub: "ma t/m vr" },
+              { icon: Mailbox, label: "Brieven gegooid", n: gegooidMaand, sub: maanden6[maanden6.length - 1].label.replace(" '", " 20") },
+              { icon: Receipt, label: "Open facturen", n: openFacturen.length, sub: euro(openBedrag) },
+              { icon: HardHat, label: "Medewerkers actief", n: actief, sub: `van ${werknemers.length} · niet met verlof` },
+            ]).map((k, i) => (
+              <div key={k.label} style={{ ["--i" as string]: i + 1 }} className="op-in bg-[#1f0f04]/70 p-3.5 sm:p-4">
+                <k.icon className="h-4 w-4 text-orange-300" />
+                <div className="mt-2 text-2xl font-bold sm:text-3xl"><Teller waarde={k.n} /></div>
+                <div className="mt-0.5 text-xs font-semibold text-white/80">{k.label}</div>
+                <div className="truncate text-[11px] text-white/45">{k.sub}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
       {/* Operaties — klikbaar overzicht van alle modules */}
       <div>
@@ -219,8 +243,8 @@ function Operaties() {
           <h2 className="text-sm font-bold uppercase tracking-wide text-ink-500">Operaties in één oogopslag</h2>
         </div>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {operaties.map((o) => (
-            <OperatieKaart key={o.key} icon={o.icon} label={o.label} waarde={o.waarde} sub={o.sub} onClick={() => navigeer(o.key)} />
+          {operaties.map((o, i) => (
+            <OperatieKaart key={o.key} i={i + 5} icon={o.icon} label={o.label} waarde={o.waarde} sub={o.sub} onClick={() => navigeer(o.key)} />
           ))}
         </div>
       </div>

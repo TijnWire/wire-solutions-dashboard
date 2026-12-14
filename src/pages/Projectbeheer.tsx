@@ -6,7 +6,7 @@ import { weekStartISO, weekEindISO, verschuifWeek, weekNummer, weekBereik } from
 import { useApp } from "../store/AppContext";
 import { useNav } from "../store/NavContext";
 import { Card, Badge } from "../components/ui";
-import { StatCard } from "../components/StatCard";
+import { Teller } from "../components/Teller";
 
 const veld = "w-full rounded-lg border border-ink-200 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
 
@@ -40,66 +40,128 @@ export function Projectbeheer() {
     .filter((w) => !q || `${w.naam} ${w.sub ?? ""} ${w.pd ?? ""} ${w.soort} ${w.mensen.map(naamVanUser).join(" ")}`.toLowerCase().includes(q))
     .sort((a, b) => (a.bijBoekhouding ? 1 : 0) - (b.bijBoekhouding ? 1 : 0) || (a.deadline || "9999").localeCompare(b.deadline || "9999") || a.naam.localeCompare(b.naam, "nl"));
 
+  // Werk in drie banen: wat aandacht vraagt (deadline verlopen of binnen 7 dagen), wat loopt en wat bij de boekhouding ligt.
+  const aandacht = (w: WerkItem) => !w.bijBoekhouding && !!w.deadline && w.deadline <= over7;
+  const banen: { key: string; titel: string; uitleg: string; stip: string; lijst: WerkItem[] }[] = [
+    { key: "aandacht", titel: "Aandacht nodig", uitleg: "deadline verlopen of binnen 7 dagen", stip: "bg-red-500", lijst: werkGefilterd.filter(aandacht) },
+    { key: "loopt", titel: "Loopt", uitleg: "in uitvoering", stip: "bg-brand-500", lijst: werkGefilterd.filter((w) => !w.bijBoekhouding && !aandacht(w)) },
+    { key: "boekhouding", titel: "Bij boekhouding", uitleg: "klaar om te factureren", stip: "bg-green-500", lijst: werkGefilterd.filter((w) => w.bijBoekhouding) },
+  ];
+  const perSoort = soorten.map((s) => ({ s, n: werk.filter((w) => w.soort === s).length })).sort((a, b) => b.n - a.n);
+  const initialen = (id: string) => naamVanUser(id).split(" ").filter(Boolean).map((d) => d[0]).slice(0, 2).join("").toUpperCase();
+
   return (
-    <div className="space-y-3 sm:space-y-6">
-      <div>
-        <h2 className="text-xl font-bold text-ink-900">Projectbeheer</h2>
-        <p className="text-sm text-ink-500">Al het lopende werk op één plek — brieven, bodemonderzoeken, buurtaanpak, gasleidingen, saneren en schouwafspraken: wie erop zit, hoeveel afspraken er gemaakt zijn, deadlines en wat bij de boekhouding ligt.</p>
-      </div>
+    <div className="space-y-4 sm:space-y-6">
+      {/* Kop met kerncijfers, verdeling per soort werk en de mensen die erop zitten */}
+      <section className="mw-paneel op-in relative isolate overflow-hidden rounded-3xl border border-white/10 p-5 text-white sm:p-7">
+        <div className="mw-gloed pointer-events-none absolute -left-16 -top-24 -z-10 h-72 w-72 rounded-full bg-[radial-gradient(closest-side,rgba(240,138,36,0.38),transparent)]" />
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
+            <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Projectbeheer</h2>
+            <p className="mt-1 text-sm text-white/65">Al het lopende werk op één plek inzichtelijk</p>
+          </div>
+          {alleMensen.size > 0 && (
+            <div className="flex items-center">
+              {[...alleMensen].slice(0, 7).map((id, i) => (
+                <span key={id} title={naamVanUser(id)} style={{ zIndex: 10 - i }} className="-ml-2 flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#2a1505] bg-gradient-to-br from-orange-400 to-orange-700 text-[11px] font-bold first:ml-0">{initialen(id)}</span>
+              ))}
+              {alleMensen.size > 7 && <span className="-ml-2 flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#2a1505] bg-white/15 text-[11px] font-bold">+{alleMensen.size - 7}</span>}
+            </div>
+          )}
+        </div>
 
-      {/* Kerncijfers */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard icon={Briefcase} label="Lopend werk" value={String(werk.length)} sub={`${soorten.length} onderdelen`} tone="green" />
-        <StatCard icon={Users} label="Mensen ingezet" value={String(alleMensen.size)} tone="indigo" />
-        <StatCard icon={Receipt} label="Bij boekhouding" value={String(bijBoekhouding)} sub="klaar om te factureren" tone="amber" />
-        <StatCard icon={AlertTriangle} label="Deadlines" value={String(deadlineTeLaat + deadlineBinnenkort)} sub={deadlineTeLaat ? `${deadlineTeLaat} verlopen · ${deadlineBinnenkort} deze week` : deadlineBinnenkort ? `${deadlineBinnenkort} binnen 7 dagen` : "niets dringends"} tone={deadlineTeLaat ? "red" : deadlineBinnenkort ? "amber" : "green"} />
-      </div>
+        <div className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-white/10 sm:grid-cols-4">
+          {[
+            { icon: Briefcase, label: "Lopend werk", n: werk.length, sub: `${soorten.length} onderdelen` },
+            { icon: Users, label: "Mensen ingezet", n: alleMensen.size, sub: "op dit werk" },
+            { icon: Receipt, label: "Bij boekhouding", n: bijBoekhouding, sub: "klaar om te factureren" },
+            { icon: AlertTriangle, label: "Deadlines", n: deadlineTeLaat + deadlineBinnenkort, sub: deadlineTeLaat ? `${deadlineTeLaat} verlopen` : deadlineBinnenkort ? "binnen 7 dagen" : "niets dringends", rood: deadlineTeLaat > 0 },
+          ].map((k, i) => (
+            <div key={k.label} style={{ ["--i" as string]: i + 1 }} className="op-in bg-[#1f0f04]/70 p-3.5 sm:p-4">
+              <k.icon className={`h-4 w-4 ${k.rood ? "text-red-400" : "text-orange-300"}`} />
+              <div className="mt-2 text-2xl font-bold sm:text-3xl"><Teller waarde={k.n} /></div>
+              <div className="text-xs font-semibold text-white/80">{k.label}</div>
+              <div className="truncate text-[11px] text-white/45">{k.sub}</div>
+            </div>
+          ))}
+        </div>
 
-      {/* Zoeken */}
-      <Card className="p-3">
+        {/* Verdeling per soort werk: één balk, tikken = filteren */}
+        {werk.length > 0 && (
+          <div className="mt-5">
+            <div className="op-balk flex h-2.5 overflow-hidden rounded-full bg-white/10">
+              {perSoort.map(({ s, n }) => <div key={s} className={`h-full ${SOORT_BALK[s]} ${soortFilter && soortFilter !== s ? "opacity-25" : ""}`} style={{ width: `${(n / werk.length) * 100}%` }} />)}
+            </div>
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              <button type="button" onClick={() => setSoortFilter("")} className={`rounded-full px-3 py-1 text-xs font-semibold transition ${!soortFilter ? "bg-white text-[#2a1505]" : "bg-white/10 text-white/75 hover:bg-white/20"}`}>Alles {werk.length}</button>
+              {perSoort.map(({ s, n }) => (
+                <button key={s} type="button" onClick={() => setSoortFilter(soortFilter === s ? "" : s)} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition ${soortFilter === s ? "bg-white text-[#2a1505]" : "bg-white/10 text-white/75 hover:bg-white/20"}`}>
+                  <span className={`h-2 w-2 rounded-full ${SOORT_BALK[s]}`} />{s} <span className="opacity-60">{n}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* Zoeken en week kiezen in één balk */}
+      <Card className="space-y-2 p-3">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
           <input value={zoek} onChange={(e) => setZoek(e.target.value)} placeholder="Zoek op naam, plaats, PD-nummer of medewerker…" className={veld + " pl-9 pr-9"} />
           {zoek && <button type="button" onClick={() => setZoek("")} className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-ink-400 hover:bg-ink-100" title="Wissen"><X className="h-4 w-4" /></button>}
         </div>
-      </Card>
-
-      {/* Week kiezen */}
-      <Card className="flex flex-wrap items-center gap-2 p-3">
-        <CalendarClock className="ml-1 h-4 w-4 text-ink-400" />
-        <button type="button" onClick={() => setWeekMa(null)} className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${!weekMa ? "bg-brand-600 text-white" : "text-ink-600 hover:bg-ink-100"}`}>Alle weken</button>
-        <div className="min-w-0 basis-full sm:basis-auto sm:flex-1">
-          <WeekBalk waarde={weekMa ?? weekStartISO(dag)}
-            label={weekMa ? `Week ${weekNummer(weekMa)}` : `Deze week (${weekNummer(dag)})`}
-            sub={weekMa ? weekBereik(weekMa) : undefined}
-            onVorige={() => setWeekMa(verschuifWeek(weekMa ?? weekStartISO(dag), -1))}
-            onVolgende={() => setWeekMa(verschuifWeek(weekMa ?? weekStartISO(dag), 1))}
-            onKies={(iso) => setWeekMa(weekStartISO(iso))} />
-        </div>
-        {weekMa && <span className="text-xs text-ink-500">{weekBereik(weekMa)} · schouwafspraken tonen de afspraken voor week {weekNummer(weekMa) + 1} (ze worden een week vooruit gepland)</span>}
-      </Card>
-
-      {/* Lopend werk uit alle onderdelen */}
-      <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="mr-1 text-sm font-bold text-ink-900">Lopend werk</h3>
-          {(["", ...soorten] as ("" | WerkSoort)[]).map((s) => (
-            <button key={s || "alle"} type="button" onClick={() => setSoortFilter(s)} className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${soortFilter === s ? "bg-brand-600 text-white" : "border border-ink-200 bg-white text-ink-600 hover:bg-ink-50"}`}>
-              {s || "Alles"} <span className="opacity-70">{s ? werk.filter((w) => w.soort === s).length : werk.length}</span>
-            </button>
+          <button type="button" onClick={() => setWeekMa(null)} className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition ${!weekMa ? "bg-brand-600 text-white" : "text-ink-600 hover:bg-ink-100"}`}><CalendarClock className="h-4 w-4" /> Alle weken</button>
+          <div className="min-w-0 basis-full sm:basis-auto sm:flex-1">
+            <WeekBalk waarde={weekMa ?? weekStartISO(dag)}
+              label={weekMa ? `Week ${weekNummer(weekMa)}` : `Deze week (${weekNummer(dag)})`}
+              sub={weekMa ? weekBereik(weekMa) : undefined}
+              onVorige={() => setWeekMa(verschuifWeek(weekMa ?? weekStartISO(dag), -1))}
+              onVolgende={() => setWeekMa(verschuifWeek(weekMa ?? weekStartISO(dag), 1))}
+              onKies={(iso) => setWeekMa(weekStartISO(iso))} />
+          </div>
+        </div>
+        {weekMa && <p className="px-1 text-xs text-ink-500">Schouwafspraken tonen de afspraken voor week {weekNummer(weekMa) + 1} (ze worden een week vooruit gepland).</p>}
+      </Card>
+
+      {/* Het werk in drie banen */}
+      {werkGefilterd.length === 0 ? (
+        <Card className="p-8 text-center text-sm text-ink-500">{q ? "Niets gevonden met deze zoekterm." : weekMa ? `Geen afspraken of bezorgde brieven in week ${weekNummer(weekMa)}.` : "Er loopt op dit moment geen werk."}</Card>
+      ) : (
+        <div className="grid gap-4 xl:grid-cols-3">
+          {banen.map((b) => (
+            <div key={b.key} className="min-w-0 space-y-3">
+              <div className="flex items-center gap-2 px-1">
+                <span className={`h-2.5 w-2.5 rounded-full ${b.stip}`} />
+                <h3 className="whitespace-nowrap text-sm font-bold uppercase tracking-wide text-ink-700">{b.titel}</h3>
+                <span className="rounded-full bg-ink-100 px-2 py-0.5 text-xs font-bold tabular-nums text-ink-600">{b.lijst.length}</span>
+                <span className="ml-auto hidden min-w-0 truncate text-xs text-ink-400 sm:inline xl:hidden 2xl:inline">{b.uitleg}</span>
+              </div>
+              {b.lijst.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-ink-200 p-5 text-center text-xs text-ink-400">Niets in deze baan</div>
+              ) : (
+                <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-1">
+                  {b.lijst.map((w, i) => <WerkKaart key={w.id} i={i} w={w} naamVanUser={naamVanUser} dag={dag} over7={over7} onOpen={() => navigeer(w.nav.key, w.nav.target)} />)}
+                </div>
+              )}
+            </div>
           ))}
         </div>
-        {werkGefilterd.length === 0 ? (
-          <Card className="p-8 text-center text-sm text-ink-500">{q ? "Niets gevonden met deze zoekterm." : weekMa ? `Geen afspraken of bezorgde brieven in week ${weekNummer(weekMa)}.` : "Er loopt op dit moment geen werk."}</Card>
-        ) : (
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {werkGefilterd.map((w) => <WerkKaart key={w.id} w={w} naamVanUser={naamVanUser} dag={dag} over7={over7} onOpen={() => navigeer(w.nav.key, w.nav.target)} />)}
-          </div>
-        )}
-      </div>
+      )}
     </div>
   );
 }
+
+const SOORT_BALK: Record<WerkSoort, string> = {
+  Brieven: "bg-orange-500",
+  Bodemonderzoek: "bg-amber-400",
+  Schouwafspraken: "bg-sky-400",
+  Buurtaanpak: "bg-violet-400",
+  Gasleidingen: "bg-red-500",
+  Saneren: "bg-teal-400",
+  TAUW: "bg-lime-400",
+};
 
 const SOORT_KLEUR: Record<WerkSoort, string> = {
   Brieven: "bg-orange-50 text-orange-700",
@@ -111,13 +173,13 @@ const SOORT_KLEUR: Record<WerkSoort, string> = {
   TAUW: "bg-lime-50 text-lime-800",
 };
 
-function WerkKaart({ w, naamVanUser, dag, over7, onOpen }: { w: WerkItem; naamVanUser: (id: string) => string; dag: string; over7: string; onOpen: () => void }) {
+function WerkKaart({ w, naamVanUser, dag, over7, onOpen, i = 0 }: { i?: number; w: WerkItem; naamVanUser: (id: string) => string; dag: string; over7: string; onOpen: () => void }) {
   const pct = w.totaal ? Math.round((w.klaar / w.totaal) * 100) : 0;
   const dl = w.deadline;
   const dlKleur = !dl || w.bijBoekhouding ? "text-ink-500" : dl < dag ? "font-semibold text-red-600" : dl <= over7 ? "font-semibold text-amber-700" : "text-ink-500";
   const voornamen = w.mensen.map((id) => naamVanUser(id).split(" ")[0]);
   return (
-    <button type="button" onClick={onOpen} className="group flex w-full min-w-0 flex-col gap-3 rounded-2xl border border-ink-200 bg-white p-4 text-left shadow-card transition hover:border-brand-300 hover:shadow-cardhover">
+    <button type="button" onClick={onOpen} style={{ ["--i" as string]: Math.min(i, 8) }} className="op-in group flex w-full min-w-0 flex-col gap-3 rounded-2xl border border-ink-200 bg-white p-4 text-left shadow-card transition hover:border-brand-300 hover:shadow-cardhover">
       <div className="flex w-full min-w-0 flex-wrap items-center gap-1.5">
         <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${SOORT_KLEUR[w.soort]}`}>{w.soort}</span>
         {w.pd && <span className="rounded-md bg-ink-900 px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-white">{w.pd}</span>}
@@ -140,7 +202,7 @@ function WerkKaart({ w, naamVanUser, dag, over7, onOpen }: { w: WerkItem; naamVa
             <span className="text-xs text-ink-500"><span className="font-semibold text-ink-800">{w.klaar}</span> van {w.totaal} {w.eenheid}</span>
             <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-xs font-bold tabular-nums ${pct === 100 ? "bg-green-50 text-green-700" : "bg-brand-50 text-brand-700"}`}>{pct}%</span>
           </div>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-ink-100"><div className={`h-full rounded-full ${pct === 100 ? "bg-green-500" : "bg-brand-500"}`} style={{ width: `${pct}%` }} /></div>
+          <div className="h-2 w-full overflow-hidden rounded-full bg-ink-100"><div className={`op-balk h-full rounded-full ${pct === 100 ? "bg-green-500" : "bg-brand-500"}`} style={{ width: `${pct}%` }} /></div>
         </div>
       )}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
