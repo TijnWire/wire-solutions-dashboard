@@ -1,6 +1,23 @@
 // Adreslijsten bodemonderzoeken (Afsprakenlijst Stedin | TAUW, 25-11-2026; Lexmond 30-11-2026), per plaats.
 // [straat, huisnummer, toevoeging, postcode, opmerking]
 export const BODEM_ADRESSEN_SEED: Record<string, [string, string, string, string, string][]> = {
+  // Berkel en Rodenrijs (14-12-2026, lijst Stedin) — incl. drie adressen in Bleiswijk en Industrieweg 34.
+  "Berkel en Rodenrijs": [
+    ["Kleihoogt", "3", "", "2651KV", "2 uur nodig"],
+    ["Kleihoogt", "4", "", "2651KV", "1 uur"],
+    ["Kleihoogt", "5", "", "2651KV", "1 uur"],
+    ["Kleihoogt", "15", "", "2651KV", "1 uur"],
+    ["Kleihoogt", "17", "", "2651KV", "2 uur nodig"],
+    ["Kleihoogt", "30", "", "2651KV", "1 uur"],
+    ["Kleihoogt", "32", "", "2651KV", "3 uur"],
+    ["Strikkade", "32", "", "2651KX", "Let op: hier dient de be… (opmerking loopt door op de Stedin-lijst, even nakijken)"],
+    ["Kleihoogt", "53", "", "2651KV", "1 uur"],
+    ["Kleihoogt", "55", "", "2651KV", "1 uur"],
+    ["Industrieweg", "34", "", "", ""],
+    ["Rottedijk", "5", "", "2665KS", "Bleiswijk · 1 uur"],
+    ["Kooilaan", "6", "", "2665KR", "Bleiswijk · 3 uur werk"],
+    ["Hoekeindseweg", "63", "", "2665KB", "Bleiswijk · 1 uur"],
+  ],
   "Loenen aan de Vecht": [
     ["Brederstraat", "3", "", "3632AD", ""],
     ["Brugstraat", "18", "", "3632EH", ""],

@@ -1887,6 +1887,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, sbSessie, syncKlaar, schouwMappen.length]);
 
+  // Berkel en Rodenrijs (14-12-2026): eigen bodem-map, zelfde aanpak als Lexmond.
+  useEffect(() => {
+    if (!hydrated || (supabaseAan && sbSessie && !syncKlaar)) return;
+    if (schouwMappen.some((m) => m.soort === "bodem" && normPlaats(m.naam) === "berkel en rodenrijs")) return;
+    if ((deletes["schouwMappen"] ?? {})["smap-bodem-berkel"]) return;
+    const nu = new Date().toISOString();
+    setSchouwMappen((prev) => (prev.some((m) => m.id === "smap-bodem-berkel") ? prev : [...prev, { id: "smap-bodem-berkel", naam: "Berkel en Rodenrijs", soort: "bodem", aangemaakt: nu, bijgewerktOp: nu }]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, sbSessie, syncKlaar, schouwMappen.length]);
+
   // Vangnet PD-nummer en opmerkingen bodem-mappen (04-12-2026). Elk toestel onthoudt lokaal wat het ooit
   // aan PD-nummer en opmerkingen per plaats heeft gezien. Valt er na het ophalen iets weg (een ander toestel
   // schreef een oudere kopie terug), dan zet dit toestel het terug. Bewust verwijderde opmerkingen
