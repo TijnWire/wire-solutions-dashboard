@@ -1,8 +1,8 @@
 // Adreslijsten bodemonderzoeken (Afsprakenlijst Stedin | TAUW, 25-11-2026; Lexmond 30-11-2026), per plaats.
 // [straat, huisnummer, toevoeging, postcode, opmerking]
 export const BODEM_ADRESSEN_SEED: Record<string, [string, string, string, string, string][]> = {
-  // Berkel en Rodenrijs (14-12-2026, lijst Stedin) — incl. drie adressen in Bleiswijk en Industrieweg 34.
-  "Berkel en Rodenrijs": [
+  // Berkel en Rodenrijs & Bleiswijk (14-12-2026, lijst Stedin). Industrieweg 34 is er weer af.
+  "Berkel en Rodenrijs & Bleiswijk": [
     ["Kleihoogt", "3", "", "2651KV", "2 uur nodig"],
     ["Kleihoogt", "4", "", "2651KV", "1 uur"],
     ["Kleihoogt", "5", "", "2651KV", "1 uur"],
@@ -112,7 +112,7 @@ export const BODEM_ADRESSEN_SEED: Record<string, [string, string, string, string
 // Later van de lijst gehaald (01-12-2026, Lexmond): Nieuwe Rijksweg 56A, Kom Lekdijk 90, De Laak 61A en 61,
 // Dorpsstraat 109, Kortenhoevensedijk 9A. De lijst hierboven blijft gelijk, zodat de vaste id's kloppen.
 // 09-12-2026: Kom Lekdijk 50 (bodem-lexmond-17) bestaat niet.
-export const BODEM_VERWIJDERD = ["bodem-lexmond-4", "bodem-lexmond-15", "bodem-lexmond-17", "bodem-lexmond-20", "bodem-lexmond-21", "bodem-lexmond-22", "bodem-lexmond-28", "bodem-loenen-aan-de-vecht-17", "bodem-loenen-aan-de-vecht-18", "bodem-vreeland-1", "bodem-lexmond-23", "bodem-lexmond-24"]; // 09-12: Loenen Oud Over 102 T1 en 127, Vreeland Breedstraat 9 weg; 11-12: Lexmond Dorpsstraat 99A en De Laak 36 weg
+export const BODEM_VERWIJDERD = ["bodem-lexmond-4", "bodem-lexmond-15", "bodem-lexmond-17", "bodem-lexmond-20", "bodem-lexmond-21", "bodem-lexmond-22", "bodem-lexmond-28", "bodem-loenen-aan-de-vecht-17", "bodem-loenen-aan-de-vecht-18", "bodem-vreeland-1", "bodem-lexmond-23", "bodem-lexmond-24", "bodem-berkel-en-rodenrijs-11", "bodem-berkel-en-rodenrijs-bleiswijk-11"]; // 14-12: Industrieweg 34 weg // 09-12: Loenen Oud Over 102 T1 en 127, Vreeland Breedstraat 9 weg; 11-12: Lexmond Dorpsstraat 99A en De Laak 36 weg
 // Adressen die niet bestaan, ook als ze met een ander id (bijv. handmatig) zijn toegevoegd: [project, straat, huisnummer+toevoeging].
 export const BODEM_BESTAAT_NIET: [string, string, string][] = [["bodem:lexmond", "kom lekdijk", "50"]];
 // Verbeterde straatnamen (op id).

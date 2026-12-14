@@ -1887,15 +1887,43 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, sbSessie, syncKlaar, schouwMappen.length]);
 
-  // Berkel en Rodenrijs (14-12-2026): eigen bodem-map, zelfde aanpak als Lexmond.
+  // Berkel en Rodenrijs & Bleiswijk (14-12-2026): eigen bodem-map, zelfde aanpak als Lexmond.
   useEffect(() => {
     if (!hydrated || (supabaseAan && sbSessie && !syncKlaar)) return;
-    if (schouwMappen.some((m) => m.soort === "bodem" && normPlaats(m.naam) === "berkel en rodenrijs")) return;
+    if (schouwMappen.some((m) => m.soort === "bodem" && (normPlaats(m.naam) === "berkel en rodenrijs & bleiswijk" || m.id === "smap-bodem-berkel"))) return;
     if ((deletes["schouwMappen"] ?? {})["smap-bodem-berkel"]) return;
     const nu = new Date().toISOString();
-    setSchouwMappen((prev) => (prev.some((m) => m.id === "smap-bodem-berkel") ? prev : [...prev, { id: "smap-bodem-berkel", naam: "Berkel en Rodenrijs", soort: "bodem", aangemaakt: nu, bijgewerktOp: nu }]));
+    setSchouwMappen((prev) => (prev.some((m) => m.id === "smap-bodem-berkel") ? prev : [...prev, { id: "smap-bodem-berkel", naam: "Berkel en Rodenrijs & Bleiswijk", soort: "bodem", aangemaakt: nu, bijgewerktOp: nu }]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, sbSessie, syncKlaar, schouwMappen.length]);
+
+  // Hernoemd (14-12-2026): "Berkel en Rodenrijs" → "Berkel en Rodenrijs & Bleiswijk". Map, adressen
+  // (met hun status) en eventuele afspraken gaan mee naar de nieuwe naam.
+  useEffect(() => {
+    if (!hydrated) return;
+    const OUD = "berkel en rodenrijs", NIEUW = "Berkel en Rodenrijs & Bleiswijk";
+    const oudId = "bodem-berkel-en-rodenrijs-", nieuwId = "bodem-berkel-en-rodenrijs-bleiswijk-";
+    const nu = new Date().toISOString();
+    if (schouwMappen.some((m) => m.soort === "bodem" && normPlaats(m.naam) === OUD))
+      setSchouwMappen((prev) => prev.map((m) => (m.soort === "bodem" && normPlaats(m.naam) === OUD ? { ...m, naam: NIEUW, bijgewerktOp: nu } : m)));
+    if (schouwafspraken.some((a) => a.soort === "bodem" && normPlaats(a.plaats) === OUD))
+      setSchouwafspraken((prev) => prev.map((a) => (a.soort === "bodem" && normPlaats(a.plaats) === OUD ? { ...a, plaats: NIEUW, bijgewerktOp: nu } : a)));
+    const oude = gasAdressen.filter((a) => a.projectId === `bodem:${OUD}`);
+    if (!oude.length) return;
+    setGasAdressen((prev) => {
+      let lijst = prev.filter((a) => a.projectId !== `bodem:${OUD}`);
+      for (const a of oude) {
+        const id = a.id.startsWith(oudId) ? nieuwId + a.id.slice(oudId.length) : a.id;
+        const bestaand = lijst.find((x) => x.id === id);
+        const verhuisd = { ...a, id, projectId: `bodem:${normPlaats(NIEUW)}`, plaats: NIEUW, bijgewerktOp: nu };
+        // Een open seed-adres op de nieuwe plek krijgt de status die al op de oude plek was ingevuld.
+        lijst = bestaand ? lijst.map((x) => (x.id === id && (x.status === "open" || (a.bijgewerktOp ?? "") > (x.bijgewerktOp ?? "")) ? verhuisd : x)) : [...lijst, verhuisd];
+      }
+      return lijst;
+    });
+    tomb("gasAdressen", ...oude.map((a) => a.id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, gasAdressen, schouwMappen.length, schouwafspraken.length]);
 
   // Vangnet PD-nummer en opmerkingen bodem-mappen (04-12-2026). Elk toestel onthoudt lokaal wat het ooit
   // aan PD-nummer en opmerkingen per plaats heeft gezien. Valt er na het ophalen iets weg (een ander toestel
