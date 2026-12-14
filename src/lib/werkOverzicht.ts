@@ -82,7 +82,7 @@ export function lopendWerk(b: Bronnen, wk?: WeekKeuze): WerkItem[] {
     const bodemLijst = bodem ? bodemAdressen(normPlaats(m.naam), b.gasAdressen, afs).filter((a) => a.status !== "weigert") : [];
     const klaar = bodem && bodemLijst.length ? bodemLijst.filter((a) => a.status === "afgesproken" || a.status === "vrij").length : afs.length;
     const totaal = bodem ? bodemLijst.length : 0;
-    const mensen = [...new Set(afs.flatMap((a) => toegewezenIds(a as never)))];
+    const mensen = [...new Set([...toegewezenIds(m), ...afs.flatMap((a) => toegewezenIds(a as never))])];
     const boek = m.boekhouding === "te_factureren";
     uit.push({
       id: "sm-" + m.id, soort: bodem ? "Bodemonderzoek" : "Schouwafspraken", naam: m.naam, pd: m.pdNummer, mensen, klaar, totaal,

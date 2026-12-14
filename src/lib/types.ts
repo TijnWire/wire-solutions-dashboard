@@ -550,6 +550,9 @@ export type SchouwMap = {
   // afgerond wordt aangevinkt, staat het bij de boekhouding (Roxanne) klaar om te factureren.
   pdNummer?: string;
   pdOp?: string;            // ISO — wanneer het PD-nummer is ingevuld/gewijzigd (het nieuwste wint bij samenvoegen)
+  // Bodemonderzoek: aan wie de map is toegewezen (14-12-2026). Zelfde opzet als bij brievenrondes.
+  toegewezenAan?: string;
+  extraToegewezen?: string[];
   opmerkingenWeg?: string[]; // id's van bewust verwijderde opmerkingen (zodat ze niet terugkomen)
   boekhouding?: BoekhoudStatus;
   afgerondOp?: string;

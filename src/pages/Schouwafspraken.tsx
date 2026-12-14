@@ -19,7 +19,7 @@ import {
   bouwWeek, dagenVanWeek, exportDagen, mapOverzicht, normPlaats, sorteerOpTijd, tijdLabel, tijdenVan, verwijderdeDagen, WEEKDAG_NAMEN, type MapOverzicht, tijdenVersie, heeftTweeBlokken, planningDagen
 } from "../lib/schouw";
 import { exporteerSchouwPlanning, exporteerBodemPlanning } from "../lib/schouwExcel";
-import { isToegewezen, toegewezenIds, toewijzingPatch } from "../lib/toewijzing";
+import { isToegewezen, kanUitvoeren, toegewezenIds, toewijzingPatch } from "../lib/toewijzing";
 
 const veld = "w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
 const labelCls = "mb-1 block text-xs font-semibold text-ink-600";
@@ -44,12 +44,14 @@ const SoortCtx = createContext<Soort>("schouw");
 
 // ───────────────────────── Overzicht: één map per stad / plaats ─────────────────────────
 export function Schouwafspraken({ soort = "schouw", extra }: { soort?: Soort; extra?: React.ReactNode }) {
-  const { schouwafspraken: alleAfspraken, schouwMappen: alleMappen, addSchouwMap, deleteSchouwMap, updateSchouwMap, currentUser, gasAdressen } = useApp();
+  const { schouwafspraken: alleAfspraken, schouwMappen: alleMappen, addSchouwMap, deleteSchouwMap, updateSchouwMap, currentUser, gasAdressen, users } = useApp();
   const bodem = soort === "bodem";
   const schouwafspraken = useMemo(() => alleAfspraken.filter((a) => (a.soort === "bodem") === bodem), [alleAfspraken, bodem]);
   const schouwMappen = useMemo(() => alleMappen.filter((m) => (m.soort === "bodem") === bodem), [alleMappen, bodem]);
   const [gekozen, setGekozen] = useState<string | null>(null);
   const [nieuw, setNieuw] = useState("");
+  // Bodemonderzoeken: na "Map aanmaken" eerst een scherm om PD-nummer en medewerkers in te vullen.
+  const [opzet, setOpzet] = useState<{ plaats: string; pd: string; wie: string[] } | null>(null);
 
   // Gearchiveerde afspraken (van vóór de mappen) horen niet meer in de weekplanning.
   const actief = useMemo(() => schouwafspraken.filter((s) => !s.gearchiveerd), [schouwafspraken]);
@@ -73,10 +75,54 @@ export function Schouwafspraken({ soort = "schouw", extra }: { soort?: Soort; ex
   const maakMap = () => {
     const naam = nieuw.trim().replace(/\s+/g, " ");
     if (!naam) return;
+    if (bodem && !mappen.some((m) => m.sleutel === normPlaats(naam))) { setOpzet({ plaats: naam, pd: "", wie: [] }); setNieuw(""); return; }
     if (!mappen.some((m) => m.sleutel === normPlaats(naam))) addSchouwMap(naam, bodem ? "bodem" : undefined);
     setNieuw("");
     setGekozen(normPlaats(naam));
   };
+
+  if (opzet) {
+    const bevestig = () => {
+      const naam = opzet.plaats.trim().replace(/\s+/g, " ");
+      if (!naam) return;
+      const bestaand = mappen.find((m) => m.sleutel === normPlaats(naam));
+      const id = bestaand?.record?.id ?? addSchouwMap(naam, "bodem");
+      const pd = opzet.pd.replace(/\D/g, "");
+      updateSchouwMap(id, { ...(pd ? { pdNummer: `PD${pd}`, pdOp: new Date().toISOString() } : {}), ...toewijzingPatch(opzet.wie) });
+      setOpzet(null);
+      setGekozen(normPlaats(naam));
+    };
+    const medewerkers = users.filter((u) => kanUitvoeren(u));
+    return (
+      <div className="mx-auto max-w-2xl space-y-5">
+        <button type="button" onClick={() => setOpzet(null)} className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-500 hover:text-ink-800"><ArrowLeft className="h-4 w-4" /> Terug</button>
+        <h2 className="text-xl font-bold text-ink-900">Nieuwe map bodemonderzoek</h2>
+        <Card className="space-y-5 p-5">
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-ink-700">PD-nummer <span className="text-ink-400">(niet verplicht)</span></span>
+            <div className="flex overflow-hidden rounded-xl border border-ink-200 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-100">
+              <span className="flex items-center border-r border-ink-200 bg-ink-50 px-4 text-sm font-bold text-ink-600">PD</span>
+              <input inputMode="numeric" value={opzet.pd} onChange={(e) => setOpzet({ ...opzet, pd: e.target.value.replace(/\D/g, "") })} placeholder="123456" className="min-w-0 flex-1 px-4 py-3 text-base tracking-wide outline-none" />
+            </div>
+            <span className="mt-1 block text-xs text-ink-400">Optioneel — koppelt dit project meteen aan de boekhouding.</span>
+          </label>
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-ink-700">Plaats / wijk</span>
+            <input value={opzet.plaats} onChange={(e) => setOpzet({ ...opzet, plaats: e.target.value })} placeholder="Bijvoorbeeld Lexmond" className={veld + " w-full"} />
+            <span className="mt-1 block text-xs text-ink-400">Dit wordt de naam van de map. Adressen en afspraken voeg je daarna toe in de map.</span>
+          </label>
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-ink-700">Toewijzen aan medewerker</span>
+            <WerknemerKiezer values={opzet.wie} onChange={(wie) => setOpzet({ ...opzet, wie })} users={medewerkers} leegLabel="— Nog niet toewijzen —" />
+            <span className="mt-1 block text-xs text-ink-400">De medewerker staat bij deze map in Projectbeheer.</span>
+          </label>
+        </Card>
+        <button type="button" onClick={bevestig} disabled={!opzet.plaats.trim()} className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-3 text-sm font-bold text-white hover:bg-brand-700 disabled:opacity-40">
+          <FolderPlus className="h-4 w-4" /> Map aanmaken
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">
