@@ -1,3 +1,4 @@
+import { PaginaIcoon } from "../components/PaginaIcoon";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -612,9 +613,12 @@ export function Voorschouwen({ initieelMap }: { initieelMap?: string }) {
     return (
       <div key="archief" className="space-y-3 sm:space-y-6 animate-slide-in-right">
         <WerkTabs tab={tab} setTab={setTab} klaar={gereedeMappen.length} archief={gearchiveerdeMappen.length} />
-        <div>
+        <div className="flex items-start gap-3">
+          <PaginaIcoon />
+        <div className="min-w-0">
           <h2 className="text-lg font-bold text-ink-900 sm:text-xl">Archief</h2>
           <p className="text-sm text-ink-500">Mappen die je hebt afgerond of gearchiveerd. Ze staan niet meer in het overzicht, maar blijven bewaard — zet ze met één klik terug.</p>
+        </div>
         </div>
 
         {gearchiveerdeMappen.length === 0 ? (
@@ -662,9 +666,12 @@ export function Voorschouwen({ initieelMap }: { initieelMap?: string }) {
     return (
       <div key="stedin" className="space-y-3 sm:space-y-6 animate-slide-in-right">
         <WerkTabs tab={tab} setTab={setTab} klaar={gereedeMappen.length} archief={gearchiveerdeMappen.length} />
-        <div>
+        <div className="flex items-start gap-3">
+          <PaginaIcoon />
+        <div className="min-w-0">
           <h2 className="text-lg font-bold text-ink-900 sm:text-xl">Klaar voor Stedin</h2>
           <p className="text-sm text-ink-500">Controleer elke map en verstuur 'm dan. Op de telefoon voegt de deel-knop de PDF's meteen als bijlage toe in je mail-app; op de laptop download ik de map (ZIP) en open ik een kant-en-klaar mailconcept.</p>
+        </div>
         </div>
 
         {gereedeMappen.length === 0 ? (
@@ -838,13 +845,16 @@ export function Voorschouwen({ initieelMap }: { initieelMap?: string }) {
       {isLeiding && <WerkTabs tab={tab} setTab={setTab} klaar={gereedeMappen.length} archief={gearchiveerdeMappen.length} />}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="flex items-start gap-3">
+          <PaginaIcoon />
+        <div className="min-w-0">
           <h2 className="text-lg font-bold text-ink-900 sm:text-xl">Voorschouwen</h2>
           <p className="text-sm text-ink-500">
             {isLeiding
               ? "Alle ingevulde voorschouwen van het team."
               : "Gegevens en foto’s worden geautomatiseerd verwerkt conform Stedin format"}
           </p>
+        </div>
         </div>
         <div className="flex flex-wrap gap-2">
           <button

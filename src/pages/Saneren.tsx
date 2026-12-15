@@ -1,3 +1,4 @@
+import { PaginaIcoon } from "../components/PaginaIcoon";
 import { Fragment, useRef, useState } from "react";
 import {
   ArrowLeft, Plus, Building2, Trash2, MessageCircle, Phone, ChevronRight, ChevronDown,
@@ -555,9 +556,12 @@ function OudeSaneringen({ initieelSanering, inArchief, onOpen }: { initieelSaner
   return (
     <div className="space-y-3 sm:space-y-6">
       <div className={inArchief ? "hidden" : "flex flex-wrap items-center justify-between gap-3"}>
-        <div>
+        <div className="flex items-start gap-3">
+          <PaginaIcoon />
+        <div className="min-w-0">
           <h2 className="text-lg font-bold text-ink-900 sm:text-xl">Saneren</h2>
           <p className="text-sm text-ink-500">Importeer Excel → project per wijk → werknemer maakt de afspraken → beheerder controleert en rondt af.</p>
+        </div>
         </div>
         {isLeiding && (
           <div className="flex flex-wrap items-center gap-2">

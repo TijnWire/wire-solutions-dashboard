@@ -1,3 +1,4 @@
+import { PaginaIcoon } from "../components/PaginaIcoon";
 import { useMemo, useState } from "react";
 import { Plane, Plus, Check, X, Trash2, ShieldCheck, Lock, CalendarDays } from "lucide-react";
 import { useApp } from "../store/AppContext";
@@ -69,9 +70,12 @@ export function Verlof() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="flex items-start gap-3">
+          <PaginaIcoon />
+        <div className="min-w-0">
           <h2 className="text-xl font-bold text-ink-900">Verlof</h2>
           <p className="text-sm text-ink-500">Verlof aanvragen — Roxanne keurt goed.</p>
+        </div>
         </div>
         {magBoek ? (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700 ring-1 ring-inset ring-green-200"><ShieldCheck className="h-3.5 w-3.5" /> Jij beoordeelt verlofaanvragen</span>

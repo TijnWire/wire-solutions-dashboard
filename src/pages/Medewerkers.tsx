@@ -1,3 +1,4 @@
+import { PaginaIcoon } from "../components/PaginaIcoon";
 import { useState, type ComponentType } from "react";
 import {
   ArrowLeft,
@@ -339,9 +340,12 @@ export function Medewerkers({ initieelMedewerker }: { initieelMedewerker?: strin
 
   return (
     <div className="space-y-6">
-      <div>
+      <div className="flex items-start gap-3">
+        <PaginaIcoon />
+      <div className="min-w-0">
         <h2 className="text-xl font-bold text-ink-900">Medewerkers</h2>
         <p className="text-sm text-ink-500">Persoonlijk dashboard per medewerker — klik op iemand voor het volledige overzicht.</p>
+      </div>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">

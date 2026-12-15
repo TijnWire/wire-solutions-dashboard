@@ -1,3 +1,4 @@
+import { PaginaIcoon } from "../components/PaginaIcoon";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Plus, FileSpreadsheet, CalendarRange } from "lucide-react";
 import { useApp } from "../store/AppContext";
@@ -59,9 +60,12 @@ export function Planning({ projectId }: { projectId?: string }) {
           <div className="rounded-lg bg-brand-50 p-2.5 text-brand-600">
             <CalendarRange className="h-5 w-5" />
           </div>
-          <div>
+          <div className="flex items-start gap-3">
+            <PaginaIcoon />
+          <div className="min-w-0">
             <h2 className="text-xl font-bold text-ink-900">Weekplanning</h2>
             <p className="text-sm text-ink-500">{project.naam} · {project.wijk}</p>
+          </div>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">

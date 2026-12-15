@@ -1,3 +1,4 @@
+import { PaginaIcoon } from "../components/PaginaIcoon";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Plus, ArrowLeft, Search, Loader2, AlertCircle,
@@ -241,11 +242,14 @@ export function SaneerDossiers({ archiefExtra, initieelPd }: { archiefExtra?: Re
     <div className="space-y-5">
 
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="flex items-start gap-3">
+          <PaginaIcoon />
+        <div className="min-w-0">
           <h2 className="text-xl font-bold text-ink-900">Saneren</h2>
           <p className="text-sm text-ink-500">
             Adressen inlezen, verdelen, en met iedereen in een portiek of straat dezelfde dag afspreken.
           </p>
+        </div>
         </div>
         <div className="flex flex-wrap gap-2">
           {isLeiding && (

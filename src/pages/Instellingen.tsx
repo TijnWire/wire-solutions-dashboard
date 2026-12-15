@@ -1,3 +1,4 @@
+import { PaginaIcoon } from "../components/PaginaIcoon";
 import { useEffect, useRef, useState } from "react";
 import { Building2, Activity, CheckCircle2, Info, AlertTriangle, Database, Pencil, Save, Lock, Plug, RefreshCw, Upload, Eye, ChevronRight, RotateCcw, Type, Check } from "lucide-react";
 import { useApp } from "../store/AppContext";
@@ -269,11 +270,14 @@ export function Instellingen() {
 
   return (
     <div className="space-y-5">
-      <div>
+      <div className="flex items-start gap-3">
+        <PaginaIcoon />
+      <div className="min-w-0">
         <h2 className="text-xl font-bold text-ink-900">Instellingen</h2>
         <p className="text-sm text-ink-500">
           {isLeiding ? "Weergave, bedrijfsgegevens, API-sleutels, sync & back-up en de systeemstatus van de app." : "Tekstgrootte en of dit apparaat meeloopt met de rest van het team."}
         </p>
+      </div>
       </div>
 
       <div className="flex flex-wrap gap-2 border-b border-ink-200">

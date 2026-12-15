@@ -1,3 +1,4 @@
+import { PaginaIcoon } from "../components/PaginaIcoon";
 import { useState } from "react";
 import { Mic, Volume2, Languages, ArrowRightLeft } from "lucide-react";
 import { Keuze } from "../components/Keuze";
@@ -134,9 +135,12 @@ function LiveVertaling() {
 export function Communicatie() {
   return (
     <div className="space-y-5">
-      <div>
+      <div className="flex items-start gap-3">
+        <PaginaIcoon />
+      <div className="min-w-0">
         <h2 className="text-xl font-bold text-ink-900">Communicatie</h2>
         <p className="text-sm text-ink-500">Live vertaling aan de deur — spreek en laat direct vertalen voor de bewoner.</p>
+      </div>
       </div>
 
       <LiveVertaling />

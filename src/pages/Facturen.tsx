@@ -1,3 +1,4 @@
+import { PaginaIcoon } from "../components/PaginaIcoon";
 import { pdTekst } from "../lib/pd";
 import { useEffect, useState } from "react";
 import { Plus, ArrowLeft, Download, Pencil, Trash2, Receipt, X, Users, Search, Mail, ArrowDownToLine, SlidersHorizontal, Save, Eye, Undo2, CheckCircle2, Hash, ClipboardCheck } from "lucide-react";
@@ -302,9 +303,12 @@ function OpdrachtgeverBeheer({ onKlaar }: { onKlaar: () => void }) {
     <div className="space-y-5">
       <button type="button" onClick={onKlaar} className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-500 hover:text-ink-800"><ArrowLeft className="h-4 w-4" /> Terug naar facturen</button>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
+        <div className="flex items-start gap-3">
+          <PaginaIcoon />
+        <div className="min-w-0">
           <h2 className="text-xl font-bold text-ink-900">Opdrachtgevers</h2>
           <p className="text-sm text-ink-500">Vaste klantgegevens om snel op een factuur te kiezen.</p>
+        </div>
         </div>
         {bewerkId === null && (
           <div className="flex flex-wrap items-center gap-2">
@@ -470,9 +474,12 @@ function UrenFactuur({ volgendNummer, opdrachtgevers, users, urenstaat, onGenere
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <button type="button" onClick={onKlaar} className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-500 hover:text-ink-800"><ArrowLeft className="h-4 w-4" /> Terug naar facturen</button>
-      <div>
+      <div className="flex items-start gap-3">
+        <PaginaIcoon />
+      <div className="min-w-0">
         <h2 className="text-xl font-bold text-ink-900">Factuur op uren</h2>
         <p className="text-sm text-ink-500">Kies een opdrachtgever en een periode. Zijn er medewerkers gekoppeld met uren in de Urenstaat, dan vult de app die automatisch in — anders krijg je een lege concept-factuur die je zelf invult. Alles is achteraf nog aan te passen.</p>
+      </div>
       </div>
 
       <Card className="space-y-4 p-4">
@@ -544,9 +551,12 @@ function TarievenBeheer({ bedrijf, updateBedrijf, onKlaar }: { bedrijf: Bedrijf;
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <button type="button" onClick={onKlaar} className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-500 hover:text-ink-800"><ArrowLeft className="h-4 w-4" /> Terug naar facturen</button>
-      <div>
+      <div className="flex items-start gap-3">
+        <PaginaIcoon />
+      <div className="min-w-0">
         <h2 className="text-xl font-bold text-ink-900">Tarieven</h2>
         <p className="text-sm text-ink-500">De standaard factuurregels (Brieven, Uren, …) met hun prijs. Ze verschijnen als snelknoppen bij het maken van een factuur — pas hier de prijs aan als er iets verandert.</p>
+      </div>
       </div>
 
       <Card className="space-y-3 p-4">
@@ -596,9 +606,12 @@ function NummeringBeheer({ bedrijf, facturen, updateBedrijf, onKlaar }: { bedrij
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <button type="button" onClick={onKlaar} className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-500 hover:text-ink-800"><ArrowLeft className="h-4 w-4" /> Terug naar facturen</button>
-      <div>
+      <div className="flex items-start gap-3">
+        <PaginaIcoon />
+      <div className="min-w-0">
         <h2 className="text-xl font-bold text-ink-900">Factuurnummering</h2>
         <p className="text-sm text-ink-500">Werk je met een oud systeem? Laat de nummering hier dóórlopen vanaf een startnummer, zodat je niet dubbel nummert. Nieuwe facturen krijgen dan automatisch het volgende nummer.</p>
+      </div>
       </div>
 
       <Card className="space-y-4 p-4">
@@ -840,9 +853,12 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="flex items-start gap-3">
+          <PaginaIcoon />
+        <div className="min-w-0">
           <h2 className="text-xl font-bold text-ink-900">Facturen</h2>
           <p className="text-sm text-ink-500">Maak facturen met jullie logo, en download ze als PDF.</p>
+        </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => setModus("opdrachtgevers")} className="inline-flex items-center gap-2 rounded-xl border border-ink-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 hover:bg-ink-50">

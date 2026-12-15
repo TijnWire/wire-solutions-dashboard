@@ -1,3 +1,4 @@
+import { PaginaIcoon } from "../components/PaginaIcoon";
 import { useState } from "react";
 import {
   Plus,
@@ -593,11 +594,14 @@ export function Gebruikersbeheer() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="flex items-start gap-3">
+          <PaginaIcoon />
+        <div className="min-w-0">
           <h2 className="text-xl font-bold text-ink-900">Gebruikersbeheer</h2>
           <p className="text-sm text-ink-500">
             Beheer inloggegevens, rollen en projecttoegang van het team.
           </p>
+        </div>
         </div>
         <div className="flex items-center gap-3">
           <span className="inline-flex items-center gap-1.5 text-sm text-ink-500">

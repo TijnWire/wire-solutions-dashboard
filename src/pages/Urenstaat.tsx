@@ -1,3 +1,4 @@
+import { PaginaIcoon } from "../components/PaginaIcoon";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, ChevronDown, Plus, Copy, Trash2, Wallet, FileSpreadsheet, SlidersHorizontal, Save, ArrowLeft, ArrowRight, Clock, CheckCircle2, Circle, Users2, Search, CalendarCheck, AlertCircle } from "lucide-react";
@@ -103,9 +104,12 @@ function UursoortBeheer({ bedrijf, updateBedrijf, onKlaar }: { bedrijf: Bedrijf;
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <button type="button" onClick={onKlaar} className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-500 hover:text-ink-800"><ArrowLeft className="h-4 w-4" /> Terug naar de urenstaat</button>
-      <div>
+      <div className="flex items-start gap-3">
+        <PaginaIcoon />
+      <div className="min-w-0">
         <h2 className="text-xl font-bold text-ink-900">Uursoorten</h2>
         <p className="text-sm text-ink-500">De soorten uren die je op een regel kunt kiezen (bijv. code UT35061 · UT Level II Engineer). Pas ze hier aan; ze verschijnen meteen in de keuzelijst.</p>
+      </div>
       </div>
       <Card className="space-y-3 p-4">
         <div className="hidden gap-2 px-1 text-xs font-semibold text-ink-500 sm:grid sm:grid-cols-[9rem_1fr_2rem]">

@@ -1,3 +1,4 @@
+import { PaginaIcoon } from "./PaginaIcoon";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { kanUitvoeren } from "../lib/toewijzing";
 import {
@@ -133,9 +134,12 @@ export function SaneerFlow({ pd, onTerug }: { pd: string; onTerug: () => void })
     return (
       <div className="space-y-4">
         <button type="button" onClick={onTerug} className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700"><ArrowLeft className="h-4 w-4" /> Alle dossiers</button>
-        <div>
+        <div className="flex items-start gap-3">
+          <PaginaIcoon />
+        <div className="min-w-0">
           <h2 className="text-xl font-bold text-ink-900">{dossier.gebouw || dossier.omschrijving || "Sanering"}</h2>
           <p className="text-sm text-ink-500">{[dossier.opdrachtgever, dossier.regio].filter(Boolean).join(" · ")}</p>
+        </div>
         </div>
         {mijn.length === 0 ? (
           <p className="rounded-xl bg-ink-50 px-4 py-3 text-sm text-ink-600">Er is nog geen groep aan jou toegewezen.</p>

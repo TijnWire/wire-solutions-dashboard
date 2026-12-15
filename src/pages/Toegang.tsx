@@ -1,3 +1,4 @@
+import { PaginaIcoon } from "../components/PaginaIcoon";
 import { useState } from "react";
 import { Lock, Check, ChevronDown } from "lucide-react";
 import { useApp } from "../store/AppContext";
@@ -40,13 +41,16 @@ export function Toegang() {
 
   return (
     <div className="space-y-6">
-      <div>
+      <div className="flex items-start gap-3">
+        <PaginaIcoon />
+      <div className="min-w-0">
         <h2 className="text-xl font-bold text-ink-900">Toegang</h2>
         <p className="text-sm text-ink-500">
           Per werknemer, ingedeeld zoals het menu. Klik op een kop om die groep open/dicht te klappen en vink aan welke
           onderdelen hij ziet. Onderdelen met een <Lock className="inline h-3 w-3" />-slotje ziet iedereen standaard — die
           staan altijd aan. Boekhouding, Klanten &amp; Database en beheer zijn sowieso niet toegankelijk voor werknemers.
         </p>
+      </div>
       </div>
 
       {werknemers.length === 0 ? (

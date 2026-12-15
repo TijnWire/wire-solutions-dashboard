@@ -1,3 +1,4 @@
+import { PaginaIcoon } from "../components/PaginaIcoon";
 import { useState } from "react";
 import {
   Plus,
@@ -646,9 +647,12 @@ export function Afspraken({ initieelLocatie }: { initieelLocatie?: string }) {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="flex items-start gap-3">
+          <PaginaIcoon />
+        <div className="min-w-0">
           <h2 className="text-xl font-bold text-ink-900">Afspraken</h2>
           <p className="text-sm text-ink-500">{isLeiding ? "Overzicht per woonwijk, straat of appartement." : "Jouw toegewezen afspraken."}</p>
+        </div>
         </div>
         <button type="button" onClick={() => setModus("nieuw")} className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-700">
           <Plus className="h-4 w-4" /> Nieuwe afspraakgroep

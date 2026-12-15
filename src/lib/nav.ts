@@ -6,7 +6,7 @@ import {
   Sun,
   FileText,
   Users,
-  Database,
+  Contact,
   BookOpen,
   UserCog,
   Settings,
@@ -79,12 +79,10 @@ export const NAV: NavItem[] = [
   // Afspraken staat niet meer in het menu (op verzoek). Pagina en gegevens blijven bestaan;
   // om het terug te zetten hoeft alleen `verborgen: true` weg.
   { key: "afspraken", label: "Afspraken", icon: CalendarCheck, group: "Operatie", roles: LEIDING, verborgen: true },
-  // Documenten staat nu als tabblad in Klanten & Documenten; de losse pagina blijft bereikbaar.
-  { key: "documenten", label: "Documenten", icon: FileText, group: "Operatie", roles: LEIDING, verborgen: true },
   { key: "kennisbank", label: "Veelgestelde vragen", icon: BookOpen, group: "Operatie", roles: ALLE },
   // Werkprocessen: eigen menu-item onder Veelgestelde vragen (was een tabblad in Klanten & Documenten).
   { key: "werkprocessen", label: "Werkprocessen", icon: Workflow, group: "Operatie", roles: LEIDING },
-  { key: "klanten", label: "Klanten & Documenten", icon: Database, group: "Operatie", roles: LEIDING },
+  { key: "klanten", label: "Klantgegevens", icon: Contact, group: "Operatie", roles: LEIDING },
 
   { key: "facturen", label: "Facturen", icon: Receipt, group: "Boekhouding", roles: LEIDING },
   // Urenstaat is niet meer nodig (uit het menu op verzoek); de pagina en gegevens blijven bewaard.
@@ -93,6 +91,8 @@ export const NAV: NavItem[] = [
   // zijn eigen regels zien (filter op medewerkerId) en alle knoppen om iets aan te maken, te wijzigen
   // of te verwijderen zijn leiding-only. Je eigen loonstrook is van jou; die van een ander niet.
   { key: "loonstroken", label: "Loonstroken", icon: Wallet, group: "Boekhouding", roles: ALLE },
+  // Documenten: eigen kopje onder Kantoor, direct na Loonstroken (15-12-2026).
+  { key: "documenten", label: "Documenten", icon: FileText, group: "Boekhouding", roles: LEIDING },
   // Werknemers zien op Vrije dagen en Verlof uitsluitend hun eigen gegevens.
   { key: "vrijedagen", label: "Vrije dagen", icon: Sun, group: "Boekhouding", roles: ALLE },
   { key: "verlof", label: "Verlof", icon: Plane, group: "Boekhouding", roles: ALLE },
@@ -114,7 +114,7 @@ export const GROUPS: NavGroup[] = ["Werk", "Projecten", "Operatie", "Boekhouding
 export const GROEP_LABEL: Record<NavGroup, string> = {
   Werk: "Voor mij",
   Projecten: "Projecten",
-  Operatie: "WIRE Solutions",
+  Operatie: "Hulpmiddelen",
   Boekhouding: "Kantoor",
   Bedrijfsdata: "Inzicht",
   Systeem: "Achter de schermen",

@@ -1,3 +1,4 @@
+import { PaginaIcoon } from "../components/PaginaIcoon";
 import { useState } from "react";
 import {
   Search, Plus, ArrowLeft, MapPin, Phone, Mail, Trash2, X,
@@ -321,9 +322,12 @@ export function Klanten({ initieelKey }: { initieelKey?: string }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="flex items-start gap-3">
+          <PaginaIcoon />
+        <div className="min-w-0">
           <h2 className="text-xl font-bold text-ink-900">Klanten & Documenten</h2>
           <p className="text-sm text-ink-500">Eén centraal archief — zoek elk adres terug met alle historie en foto's.</p>
+        </div>
         </div>
         {isLeiding && <button type="button" onClick={() => setNieuw(true)} className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-700"><Plus className="h-4 w-4" /> Nieuwe klant</button>}
       </div>

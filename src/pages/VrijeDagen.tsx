@@ -1,3 +1,4 @@
+import { PaginaIcoon } from "../components/PaginaIcoon";
 import { useState } from "react";
 import { ArrowLeft, ChevronRight, Sun, Plane, CalendarDays } from "lucide-react";
 import { useApp } from "../store/AppContext";
@@ -137,9 +138,12 @@ export function VrijeDagen() {
   // ── Overzicht: klikbare kaarten ──
   return (
     <div className="space-y-5">
-      <div>
+      <div className="flex items-start gap-3">
+        <PaginaIcoon />
+      <div className="min-w-0">
         <h2 className="text-xl font-bold text-ink-900">Vrije dagen</h2>
         <p className="text-sm text-ink-500">Per medewerker de vrije dagen, het opgenomen verlof en het aantal uren contract. Klik op een naam voor alle details.</p>
+      </div>
       </div>
 
       {medewerkers.length === 0 ? (

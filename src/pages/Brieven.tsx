@@ -1,3 +1,4 @@
+import { PaginaIcoon } from "../components/PaginaIcoon";
 import { pdTekst } from "../lib/pd";
 import { useState, useEffect, Fragment, useRef } from "react";
 import {
@@ -1444,9 +1445,12 @@ export function Brieven({ initieelRonde, initieelMap }: { initieelRonde?: string
     return (
       <div className="space-y-5">
         <WerkTabs tab={tab} setTab={setTab} klaar={perMap(klaarRondes).length} archief={perMap(archiefRondes).length} stedinLabel="Boekhouding" zonderArchief />
-        <div>
+        <div className="flex items-start gap-3">
+          <PaginaIcoon />
+        <div className="min-w-0">
           <h2 className="text-lg font-bold text-ink-900 sm:text-xl">Boekhouding</h2>
           <p className="text-sm text-ink-500">Mappen die volledig zijn afgegooid en naar de boekhouding zijn gestuurd. Hier pakt de administratie ze op: factureren en klaar.</p>
+        </div>
         </div>
         {groepen.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-ink-300 bg-white p-10 text-center">
@@ -1506,9 +1510,12 @@ export function Brieven({ initieelRonde, initieelMap }: { initieelRonde?: string
     return (
       <div className="space-y-5">
         <WerkTabs tab={tab} setTab={setTab} klaar={perMap(klaarRondes).length} archief={perMap(archiefRondes).length} stedinLabel="Boekhouding" zonderArchief />
-        <div>
+        <div className="flex items-start gap-3">
+          <PaginaIcoon />
+        <div className="min-w-0">
           <h2 className="text-lg font-bold text-ink-900 sm:text-xl">Archief</h2>
           <p className="text-sm text-ink-500">Afgehandeld werk. Alles blijft bewaard in de database — terugzetten kan altijd.</p>
+        </div>
         </div>
         {groepen.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-ink-300 bg-white p-10 text-center">
@@ -1591,9 +1598,12 @@ export function Brieven({ initieelRonde, initieelMap }: { initieelRonde?: string
       <WerkTabs tab={tab} setTab={setTab} klaar={perMap(klaarRondes).length} archief={perMap(archiefRondes).length} stedinLabel="Boekhouding" zonderArchief />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="flex items-start gap-3">
+          <PaginaIcoon />
+        <div className="min-w-0">
           <h2 className="text-lg font-bold text-ink-900 sm:text-xl">Brieven</h2>
           <p className="text-sm text-ink-500">Looproutes, ontbrekende huisnummers en bedrijfspanden.</p>
+        </div>
         </div>
         <div className="flex flex-wrap gap-2">
           <button

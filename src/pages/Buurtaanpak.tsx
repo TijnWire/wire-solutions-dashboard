@@ -1,3 +1,4 @@
+import { PaginaIcoon } from "../components/PaginaIcoon";
 import { useState, useMemo, useRef, useCallback, memo, Fragment } from "react";
 import { Plus, ArrowLeft, Trash2, Upload, MessageSquare, Send, Check, Copy, Cable, ChevronRight, Phone, Search, Download, CalendarDays } from "lucide-react";
 import { WerknemerKiezer } from "../components/WerknemerKiezer";
@@ -173,9 +174,12 @@ export function Buurtaanpak({ initieelId }: { initieelId?: string }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="flex items-start gap-3">
+          <PaginaIcoon />
+        <div className="min-w-0">
           <h2 className="text-xl font-bold text-ink-900">Buurtaanpak</h2>
           <p className="text-sm text-ink-500">Wijkplanning van de opdrachtgever (Stedin) omzetten naar afspraken — per straat, met bevestiging.</p>
+        </div>
         </div>
         {isLeiding && (
           <div className="flex flex-wrap items-center gap-2">

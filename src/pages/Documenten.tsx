@@ -1,3 +1,4 @@
+import { PaginaKop } from "../components/PaginaIcoon";
 import { useMemo, useState } from "react";
 import { Download, FileSpreadsheet, ArrowUp, ArrowDown, Search, ChevronDown } from "lucide-react";
 import { useApp } from "../store/AppContext";
@@ -101,7 +102,7 @@ export function Documenten() {
 
   return (
     <div className="space-y-5">
-      <p className="text-sm text-ink-500">Kies een soort, zoek of sorteer, vink aan en download als Excel (.xlsx).</p>
+      <PaginaKop titel="Documenten" sub="Kies een soort, zoek of sorteer, vink aan en download als Excel (.xlsx)." />
 
       {/* Soort */}
       <div className="flex flex-wrap gap-2">

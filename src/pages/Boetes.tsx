@@ -1,3 +1,4 @@
+import { PaginaIcoon } from "../components/PaginaIcoon";
 import { useState } from "react";
 import { Plus, ArrowLeft, Pencil, Trash2, AlertTriangle, Paperclip, Download, X, Wallet } from "lucide-react";
 import { useApp } from "../store/AppContext";
@@ -191,9 +192,12 @@ export function Boetes() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="flex items-start gap-3">
+          <PaginaIcoon />
+        <div className="min-w-0">
           <h2 className="text-xl font-bold text-ink-900">Boetes</h2>
           <p className="text-sm text-ink-500">{isLeiding ? "Registreer en beheer boetes van het team." : "Jouw boetes."}</p>
+        </div>
         </div>
         {isLeiding && (
           <button type="button" onClick={() => { setBewerk(undefined); setModus("formulier"); }} className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-700">

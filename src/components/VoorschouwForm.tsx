@@ -1,3 +1,4 @@
+import { PaginaIcoon } from "./PaginaIcoon";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, X, Save, Send, Folder, FolderPlus, Check, Search, ChevronDown } from "lucide-react";
 import { useApp } from "../store/AppContext";
@@ -265,11 +266,14 @@ export function VoorschouwForm({
         Terug naar overzicht
       </button>
 
-      <div>
+      <div className="flex items-start gap-3">
+        <PaginaIcoon />
+      <div className="min-w-0">
         <h2 className="text-xl font-bold text-ink-900">
           {bestaande ? "Voorschouw bewerken" : "Nieuwe voorschouw"}
         </h2>
         <p className="text-sm text-ink-500">Informatie voorschouw — Stedin</p>
+      </div>
       </div>
 
       {/* Map kiezen — waar moet dit document terechtkomen */}

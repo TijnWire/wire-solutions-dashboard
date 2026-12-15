@@ -1,3 +1,4 @@
+import { PaginaIcoon } from "../components/PaginaIcoon";
 import { Fragment, useEffect, useState } from "react";
 import { ArrowLeft, Plus, Shovel, FolderOpen, Trash2, MessageCircle, Phone, Navigation, FileDown, FileUp, Mail, Check, ChevronRight, ChevronDown, X, UserPlus, RotateCcw, Footprints, Search, Pencil, Archive } from "lucide-react";
 import { useApp } from "../store/AppContext";
@@ -950,9 +951,12 @@ export function Tauw({ initieelTauw }: { initieelTauw?: string }) {
       <WerkTabs tab={tab} setTab={setTab} klaar={klaarLijst.length} archief={archiefLijst.length} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="flex items-start gap-3">
+          <PaginaIcoon />
+        <div className="min-w-0">
           <h2 className="text-lg font-bold text-ink-900 sm:text-xl">Bodemonderzoeken</h2>
           <p className="text-sm text-ink-500">Bodemonderzoek en klantgegevens: adressen erin, langs de deuren, en terug naar de opdrachtgever.</p>
+        </div>
         </div>
         {isLeiding && (
           <button type="button" onClick={() => setNieuw(true)} className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">

@@ -1,3 +1,4 @@
+import { PaginaIcoon } from "../components/PaginaIcoon";
 import { useEffect, useState } from "react";
 import { Plus, ArrowLeft, Download, Pencil, Trash2, Upload, Wallet, Car, AlertTriangle, Wand2, Check, CheckSquare, Square, ClipboardList } from "lucide-react";
 import { useApp } from "../store/AppContext";
@@ -312,9 +313,12 @@ function LoonstrookGenerator({ startWeek, onKlaar }: { startWeek?: string; onKla
           <ClipboardList className="h-3.5 w-3.5 text-brand-600" /> Naar urenstaat
         </button>
       </div>
-      <div>
+      <div className="flex items-start gap-3">
+        <PaginaIcoon />
+      <div className="min-w-0">
         <h2 className="text-xl font-bold text-ink-900">Loonstroken uit urenstaat</h2>
         <p className="text-sm text-ink-500">Kies een periode. De app telt de gewerkte uren per medewerker uit de Urenstaat en maakt per persoon een concept-loonstrook (met bruto/netto/bijtelling uit hun contract). Alles blijft daarna handmatig aanpasbaar.</p>
+      </div>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[340px_1fr]">
@@ -455,9 +459,12 @@ export function Loonstroken({ loonWeek }: { loonWeek?: string }) {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="flex items-start gap-3">
+          <PaginaIcoon />
+        <div className="min-w-0">
           <h2 className="text-xl font-bold text-ink-900">Loonstroken</h2>
           <p className="text-sm text-ink-500">{isLeiding ? "Beheer loonstroken, bijtelling en boetes." : "Jouw loonstroken."}</p>
+        </div>
         </div>
         {isLeiding && (
           <div className="flex flex-wrap items-center gap-2">

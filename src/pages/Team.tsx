@@ -1,3 +1,4 @@
+import { PaginaKop } from "../components/PaginaIcoon";
 import { Users2 } from "lucide-react";
 import { useApp } from "../store/AppContext";
 import { Card } from "../components/ui";
@@ -11,6 +12,7 @@ export function Team() {
 
   return (
     <div className="space-y-6">
+      <PaginaKop titel="Team" sub="Iedereen in het team en op hoeveel lopende projecten ze zitten." />
       {/* Teamoverzicht */}
       <Card>
         <div className="flex items-center justify-between border-b border-ink-100 px-5 py-4">

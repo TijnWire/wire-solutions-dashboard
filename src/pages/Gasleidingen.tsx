@@ -1,3 +1,4 @@
+import { PaginaIcoon } from "../components/PaginaIcoon";
 import { pdTekst } from "../lib/pd";
 // Gasleidingen — vervangen van de bestaande gasleidingen, per plaats een project.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -77,9 +78,12 @@ function ProjectLijst({ projecten, kies, isLeiding }: { projecten: GasProject[];
 
   return (
     <div className="space-y-5">
-      <div>
+      <div className="flex items-start gap-3">
+        <PaginaIcoon />
+      <div className="min-w-0">
         <h2 className="text-xl font-bold text-ink-900">Gasleidingen</h2>
         <p className="text-sm text-ink-500">Vervangen van de bestaande gasleidingen. Per plaats een project: brieven bezorgen, afspraken maken (telefonisch of aan de deur) en inplannen in twee tijdsblokken per dag.</p>
+      </div>
       </div>
 
       {isLeiding && (

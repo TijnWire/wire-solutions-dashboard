@@ -1,3 +1,4 @@
+import { PaginaIcoon } from "../components/PaginaIcoon";
 import { pdTekst } from "../lib/pd";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { WeekBalk } from "../components/WeekBalk";
@@ -127,9 +128,12 @@ export function Schouwafspraken({ soort = "schouw", extra }: { soort?: Soort; ex
 
   return (
     <div className="space-y-5">
-      <div>
+      <div className="flex items-start gap-3">
+        <PaginaIcoon />
+      <div className="min-w-0">
         <h2 className="text-xl font-bold text-ink-900">{bodem ? "Bodemonderzoeken" : "Schouwafspraken"}</h2>
         <p className="text-sm text-ink-500">Per stad of plaats een map. Open een map, kies de week en vul de afspraken in; de planning voor {bodem ? "de opdrachtgever" : "Stedin"} wordt geautomatiseerd verwerkt in Excel.</p>
+      </div>
       </div>
       {extra}
 
@@ -531,9 +535,12 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
           <ArrowLeft className="h-4 w-4" /> Alle mappen
         </button>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
+          <div className="flex items-start gap-3">
+            <PaginaIcoon />
+          <div className="min-w-0">
             <h2 className="text-xl font-bold text-ink-900">{overzicht.naam}</h2>
             <p className="text-sm text-ink-500">{bodem ? "Afspraken voor bodemonderzoek" : "Schouwafspraken"} per week. Het weeknummer volgt de gekozen datum.</p>
+          </div>
           </div>
           {/* Schouwafspraken: nieuwe afspraak en de Excel van de gekozen week naast elkaar, even breed. */}
           <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">

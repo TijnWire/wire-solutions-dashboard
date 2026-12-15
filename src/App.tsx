@@ -1,6 +1,6 @@
 import { leesTekstgrootte, pasTekstgrootteToe } from "./lib/tekstgrootte";
 import { bodemTeFactureren } from "./lib/schouw";
-import { useEffect, useState, useMemo, useCallback, useRef } from "react";
+import { useEffect, useState, useMemo, useCallback, useRef, useLayoutEffect } from "react";
 import { X } from "lucide-react";
 import { useSaneerAdressen } from "./lib/saneerAdresCache";
 import { Sidebar } from "./components/Sidebar";
@@ -38,9 +38,11 @@ import { Verlof } from "./pages/Verlof";
 import { Kennisbank } from "./pages/Kennisbank";
 import { WerkprocessenPagina } from "./components/Werkprocessen";
 import { AdresDetail } from "./components/AdresDetail";
+import { Klantgegevens } from "./pages/Klantgegevens";
+import { PaginaSleutel } from "./components/PaginaIcoon";
+import { scrollNaarBoven } from "./lib/scroll";
 import { Dagafspraken } from "./pages/Dagafspraken";
 import { Instellingen } from "./pages/Instellingen";
-import { Klanten } from "./pages/Klanten";
 import { meldingenVoor, type Melding } from "./lib/meldingen";
 import { zoekResultaten, type ZoekItem, type AdresRegel } from "./lib/zoeken";
 import { GebruikersToegang } from "./pages/GebruikersToegang";
@@ -63,7 +65,7 @@ function Splash() {
 const LAATSTE_PAGINA = "wire.laatstePagina"; // waar je gebleven was, zodat verversen je niet terugzet
 
 // Pagina's in het donkere thema van "Vraag het" (14-12-2026).
-const DONKER = new Set(["agenda", "mededelingen", "werkprocessen", "overzicht", "projectbeheer", "team", "dagafspraken"]);
+const DONKER = new Set(["agenda", "mededelingen", "werkprocessen", "overzicht", "projectbeheer", "team", "dagafspraken", "klanten"]);
 
 export default function App() {
   const { currentUser, hydrated, bedrijf, instellingen, verlof, taken, rondes, afspraken, voorschouwen, voorschouwMappen, klanten, facturen, users, kennis, projects, projectPosts, tauwOpdrachten, saneringen, buurtaanpak, schouwMappen, schouwafspraken, gasProjecten, gasAdressen, logout, synced } = useApp();
@@ -108,6 +110,8 @@ export default function App() {
     return zoekResultaten(zoekterm, { afspraken: z.afspraken, rondes: z.rondes, voorschouwen: z.voorschouwen, klanten: z.klanten, facturen: z.facturen, users: z.users, kennis: z.kennis, projects: z.projects, schouwafspraken: z.schouwafspraken, buurtaanpak: z.buurtaanpak, saneringen: z.saneringen, saneerAdressen: z.saneerAdressen, gasProjecten: z.gasProjecten, gasAdressen: z.gasAdressen }, z.currentUser);
   }, []);
   const navContextValue = useMemo(() => ({ navigeer }), [navigeer]);
+  // Ander kopje geopend → altijd bovenaan de nieuwe pagina beginnen (15-12-2026).
+  useLayoutEffect(() => { scrollNaarBoven(); }, [active, target]);
   // Aantal afgerond werk dat naar de boekhouding is gestuurd en nog gefactureerd moet worden → badge op Facturen.
   const teFactureren = useMemo(
     () =>
@@ -190,7 +194,7 @@ export default function App() {
       case "communicatie":
         return <Communicatie />;
       case "klanten":
-        return <Klanten />;
+        return <Klantgegevens zoek={onZoek} onAdres={setAdresOpen} />;
       case "documenten":
         return <Documenten />;
       case "facturen":
@@ -269,7 +273,7 @@ export default function App() {
         {/* De key zorgt dat elke nieuwe pagina opnieuw mount, waardoor de schuif-animatie afspeelt. */}
         {/* id: deze kolom is wat er scrollt — zie lib/scroll.ts (detailpagina's beginnen bovenaan). */}
         <main id={HOOFDINHOUD_ID} className={`scrollbar-thin flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:p-6 md:pb-6`}>
-          <div key={active} className="animate-slide-in-right">{render()}</div>
+          <PaginaSleutel.Provider value={active}><div key={active} className="animate-slide-in-right">{render()}</div></PaginaSleutel.Provider>
         </main>
       </div>
 

@@ -1,3 +1,4 @@
+import { PaginaIcoon } from "../components/PaginaIcoon";
 import { Megaphone, MessagesSquare } from "lucide-react";
 import { useApp } from "../store/AppContext";
 import { Card } from "../components/ui";
@@ -25,13 +26,16 @@ export function Mededelingen() {
 
   return (
     <div className="space-y-5">
-      <div>
+      <div className="flex items-start gap-3">
+        <PaginaIcoon />
+      <div className="min-w-0">
         <h2 className="text-xl font-bold text-ink-900">Mededelingen</h2>
         <p className="text-sm text-ink-500">
           {isLeiding
             ? "Stuur links een melding naar het team; rechts zie je in de chat alles langskomen."
             : "Alle mededelingen van de beheerder voor het team."}
         </p>
+      </div>
       </div>
 
       {isLeiding ? (

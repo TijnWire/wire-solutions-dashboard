@@ -1,3 +1,4 @@
+import { PaginaKop } from "../components/PaginaIcoon";
 import { useEffect, useState } from "react";
 import { CalendarCheck, Mailbox, Receipt, HardHat, MapPin, Building2, ArrowRight, Bell } from "lucide-react";
 import {
@@ -350,6 +351,7 @@ export function Overzicht() {
   );
   return (
     <div className="space-y-5">
+      <PaginaKop titel="Dashboard" sub="Operaties van vandaag en de rapportage met trends en geldstromen." />
       <div className="flex gap-2 border-b border-ink-200">
         {knop("operaties", "Operaties", LayoutGrid)}
         {knop("rapportage", "Rapportage", BarChart3)}

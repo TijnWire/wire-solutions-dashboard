@@ -1,3 +1,4 @@
+import { PaginaIcoon } from "../components/PaginaIcoon";
 import { useState, useEffect, useMemo } from "react";
 import { ChevronLeft, ChevronRight, Plus, X, Trash2, CalendarDays, Plane, CheckSquare, Square, Filter, Cake, Megaphone, PartyPopper, Video, type LucideIcon } from "lucide-react";
 import { useApp } from "../store/AppContext";
@@ -231,9 +232,12 @@ export function Agenda() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="flex items-start gap-3">
+          <PaginaIcoon />
+        <div className="min-w-0">
           <h2 className="text-xl font-bold text-ink-900">Agenda</h2>
           <p className="text-sm text-ink-500">Verlof, meetings, mededelingen, verjaardagen en feestdagen.</p>
+        </div>
         </div>
         {/* "Ziek melden" en "Verlof aanvragen" zijn hier weg (14-12-2026): ziekmelden gaat telefonisch. */}
       </div>
