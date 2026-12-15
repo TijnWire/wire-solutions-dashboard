@@ -1897,6 +1897,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, sbSessie, syncKlaar, schouwMappen.length]);
 
+  // Loenersloot (15-12-2026): eigen bodem-map met 21 adressen uit de Stedin-lijst.
+  useEffect(() => {
+    if (!hydrated || (supabaseAan && sbSessie && !syncKlaar)) return;
+    if (schouwMappen.some((m) => m.soort === "bodem" && (normPlaats(m.naam) === "loenersloot" || m.id === "smap-bodem-loenersloot"))) return;
+    if ((deletes["schouwMappen"] ?? {})["smap-bodem-loenersloot"]) return;
+    const nu = new Date().toISOString();
+    setSchouwMappen((prev) => (prev.some((m) => m.id === "smap-bodem-loenersloot") ? prev : [...prev, { id: "smap-bodem-loenersloot", naam: "Loenersloot", soort: "bodem", aangemaakt: nu, bijgewerktOp: nu }]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, sbSessie, syncKlaar, schouwMappen.length]);
+
   // Hernoemd (14-12-2026): "Berkel en Rodenrijs" → "Berkel en Rodenrijs & Bleiswijk". Map, adressen
   // (met hun status) en eventuele afspraken gaan mee naar de nieuwe naam.
   useEffect(() => {

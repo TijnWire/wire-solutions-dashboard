@@ -1,6 +1,30 @@
 // Adreslijsten bodemonderzoeken (Afsprakenlijst Stedin | TAUW, 25-11-2026; Lexmond 30-11-2026), per plaats.
 // [straat, huisnummer, toevoeging, postcode, opmerking]
 export const BODEM_ADRESSEN_SEED: Record<string, [string, string, string, string, string][]> = {
+  // Loenersloot (15-12-2026, lijst Stedin).
+  "Loenersloot": [
+    ["Binnenweg", "9", "", "3634AD", ""],
+    ["Binnenweg", "59", "", "3634AE", ""],
+    ["Binnenweg", "51", "", "3634AE", ""],
+    ["Binnenweg", "93", "", "3634AG", ""],
+    ["Binnenweg", "77", "", "3634AG", ""],
+    ["Binnenweg", "22", "", "3634AH", ""],
+    ["Binnenweg", "24", "A", "3634AH", ""],
+    ["Binnenweg", "28", "", "3634AH", ""],
+    ["Angstelpad", "2", "", "3634AM", ""],
+    ["Angstelpad", "12", "", "3634AM", ""],
+    ["Angstelpad", "14", "", "3634AM", ""],
+    ["Angstelpad", "18", "", "3634AM", ""],
+    ["Angstelpad", "20", "", "3634AM", ""],
+    ["Rijksstraatweg", "204", "", "3634AN", ""],
+    ["Rijksstraatweg", "202", "", "3634AN", ""],
+    ["Rijksstraatweg", "206", "", "3634AN", ""],
+    ["Rijksstraatweg", "244", "B", "3634AN", ""],
+    ["Rijksstraatweg", "242", "", "3634AN", ""],
+    ["Rijksstraatweg", "238", "", "3634AN", ""],
+    ["Slotlaan", "13", "", "3634AP", ""],
+    ["Rijksstraatweg", "248", "", "3634AN", ""],
+  ],
   // Berkel en Rodenrijs & Bleiswijk (14-12-2026, lijst Stedin). Industrieweg 34 is er weer af.
   "Berkel en Rodenrijs & Bleiswijk": [
     ["Kleihoogt", "3", "", "2651KV", "2 uur nodig"],
