@@ -25,9 +25,9 @@ const WERKPROCESSEN: Werkproces[] = [
         keuze: [{ titel: "Adressen", uitleg: "Elke brief hoort bij één adres." }, { titel: "Blanco's", uitleg: "Brieven zonder adres, per straat te verdelen." }],
       },
       { fase: "Uitvoeren", icon: Route, titel: "Route aanmaken", uitleg: "De beste plek om te parkeren en de kortste looproute." },
-      { fase: "Uitvoeren", icon: Mail, titel: "Extra blanco brieven bepalen", uitleg: "Hoeveel blanco's extra mee moeten voor adressen die niet op de lijst staan." },
+      { fase: "Uitvoeren", icon: Mail, titel: "Extra blanco brieven printen", uitleg: "De tool in 'Brieven' berekent hoeveel blanco's extra nodig zijn." },
       { fase: "Uitvoeren", icon: CheckCircle2, titel: "Afgegooid bevestigen per straat", uitleg: "Per straat in het systeem aangeven dat de brieven bezorgd zijn." },
-      { fase: "Afronden", icon: BellRing, titel: "Melding & controle leidinggevende", uitleg: "De leidinggevende krijgt een melding en controleert de opdracht." },
+      { fase: "Afronden", icon: BellRing, titel: "Bevestigen opdracht", uitleg: "De leidinggevende krijgt de gegooide brieven binnen en bevestigt de opdracht met één knop." },
       { fase: "Afronden", icon: Send, titel: "Bevestiging opdrachtgever", uitleg: "De opdrachtgever krijgt bevestigd dat alles bezorgd is." },
     ],
   },
@@ -39,6 +39,7 @@ const WERKPROCESSEN: Werkproces[] = [
       { fase: "Uitvoeren", icon: Mail, titel: "Aankondigingsbrief", uitleg: "De bewoners krijgen een brief dat het werk eraan komt." },
       { fase: "Uitvoeren", icon: Phone, titel: "Contact met bewoner", uitleg: "Bellen of langsgaan om het bodemonderzoek in te plannen." },
       { fase: "Uitvoeren", icon: ClipboardList, titel: "Informatie invoeren", uitleg: "De afspraak en wat de bewoner vertelt in het systeem zetten." }, { fase: "Afronden", icon: CheckCircle2, titel: "Controleren & bevestigen", uitleg: "Nakijken of alles klopt en bevestigen in het systeem." }, { fase: "Afronden", icon: CalendarCheck, titel: "Toevoegen aan planning", uitleg: "Bij de planning van de andere adressen in dezelfde plaats zetten." },
+      { fase: "Afronden", icon: Archive, titel: "Project naar archief", uitleg: "Als alles is afgesproken gaat het project naar het archief, met de planning als Excel." },
     ],
   },
   {
@@ -47,6 +48,7 @@ const WERKPROCESSEN: Werkproces[] = [
       { fase: "Voorbereiden", icon: FileInput, titel: "Adressenlijst invoeren", uitleg: "De adressen van de opdrachtgever in het systeem zetten." }, { fase: "Voorbereiden", icon: MapPin, titel: "Regio bepalen", uitleg: "In welke plaats of wijk het werk is." }, { fase: "Uitvoeren", icon: Mail, titel: "Aankondigingsbrief", uitleg: "De bewoners krijgen een brief dat het werk eraan komt." },
       { fase: "Uitvoeren", icon: Phone, titel: "Contact met bewoner", uitleg: "Een moment plannen om de gasleiding te vervangen." },
       { fase: "Uitvoeren", icon: ClipboardList, titel: "Informatie invoeren", uitleg: "De afspraak en wat de bewoner vertelt in het systeem zetten." }, { fase: "Afronden", icon: CheckCircle2, titel: "Controleren & bevestigen", uitleg: "Nakijken of alles klopt en bevestigen in het systeem." }, { fase: "Afronden", icon: CalendarCheck, titel: "Toevoegen aan planning", uitleg: "Bij de planning van de andere adressen in dezelfde plaats zetten." },
+      { fase: "Afronden", icon: Archive, titel: "Project naar archief", uitleg: "Het afgeronde project gaat naar het archief, met de adreslijst en planning als Excel." },
     ],
   },
   {
@@ -57,7 +59,7 @@ const WERKPROCESSEN: Werkproces[] = [
       { fase: "Voorbereiden", icon: UserPlus, titel: "Medewerker toewijzen", uitleg: "Wie belt en maakt de afspraken voor dit formulier." },
       { fase: "Uitvoeren", icon: Phone, titel: "Contact bewoners & afspraken maken", uitleg: "Alle bewoners benaderen en een afspraak vastleggen." },
       {
-        fase: "Uitvoeren", icon: GitBranch, titel: "Uitvoeringsdatum controleren", uitleg: "Kunnen alle bewoners op de geplande dag?",
+        fase: "Uitvoeren", icon: GitBranch, titel: "Uitvoeringsdatum bevestigen met bewoners", uitleg: "Kunnen alle bewoners op de geplande dag?",
         keuze: [
           { titel: "Datum blijft staan", uitleg: "Alle bewoners kunnen op de geplande dag." },
           { titel: "Datum wijzigen", uitleg: "Alle bewoners de nieuwe datum laten weten." },
@@ -74,6 +76,7 @@ const WERKPROCESSEN: Werkproces[] = [
       { fase: "Voorbereiden", icon: FileInput, titel: "Adressenlijst invoeren", uitleg: "De adressen van de opdrachtgever in het systeem zetten." }, { fase: "Voorbereiden", icon: MapPin, titel: "Regio bepalen", uitleg: "In welke plaats of wijk het werk is." },
       { fase: "Uitvoeren", icon: Phone, titel: "Contact met bewoner", uitleg: "Een schouwmoment met de bewoner plannen." },
       { fase: "Uitvoeren", icon: ClipboardList, titel: "Informatie invoeren", uitleg: "De afspraak en wat de bewoner vertelt in het systeem zetten." }, { fase: "Afronden", icon: CheckCircle2, titel: "Controleren & bevestigen", uitleg: "Nakijken of alles klopt en bevestigen in het systeem." }, { fase: "Afronden", icon: CalendarCheck, titel: "Toevoegen aan planning", uitleg: "Bij de planning van de andere adressen in dezelfde plaats zetten." },
+      { fase: "Afronden", icon: Archive, titel: "Planning naar archief", uitleg: "Na de week staat de planning per map in het archief, als Excel te downloaden." },
     ],
   },
   {
@@ -85,6 +88,7 @@ const WERKPROCESSEN: Werkproces[] = [
       { fase: "Afronden", icon: CheckCircle2, titel: "Controleren & bevestigen", uitleg: "Nakijken of alles klopt en bevestigen in het systeem." },
       { fase: "Afronden", icon: FileText, titel: "Formulier opmaken", uitleg: "Het voorschouwformulier netjes klaarmaken." },
       { fase: "Afronden", icon: FolderPlus, titel: "Toevoegen aan map", uitleg: "Bij de map met de andere adressen in dezelfde plaats zetten." },
+      { fase: "Afronden", icon: Archive, titel: "Map naar archief", uitleg: "De afgeronde map gaat naar het archief, met alle voorschouwen als Excel." },
     ],
   },
 ];

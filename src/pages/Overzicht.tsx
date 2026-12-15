@@ -126,8 +126,8 @@ function Operaties() {
   // ── KPI's ──
   const { ma: werkMa, vr: werkVr } = werkweek();
   const afsprakenWeek = afsprakenInWerkweek({ afspraken: [], schouwafspraken, saneringen, buurtaanpak, tauwOpdrachten }, werkMa, werkVr);
-  // Lopende projecten (16-12-2026): elk saneerformulier is 1 project; bij brieven, bodemonderzoeken, buurtaanpak,
-  // gasleidingen en schouwafspraken is elke map / elk project 1 project — dezelfde lijst als in Projectbeheer.
+  // Lopende projecten (16-12-2026): Saneren is in totaal 1 project, Schouwafspraken ook. Bodemonderzoeken,
+  // Buurtaanpak en Gasleidingen tellen per map / project. Brieven zijn geen projecten en tellen niet mee.
   const werk = lopendWerk({ rondes, schouwMappen, schouwafspraken, buurtaanpak, gasProjecten, gasAdressen, saneringen, tauwOpdrachten });
   // Schouwafspraken lopen altijd door (elke week nieuwe afspraken); de rest is af als alles gedaan is.
   const isAf = (w: WerkItem) => w.bijBoekhouding || (w.soort !== "Schouwafspraken" && ((w.totaal > 0 && w.klaar >= w.totaal) || w.status === "Klaar" || w.status === "Afgerond"));
@@ -136,7 +136,10 @@ function Operaties() {
   const somKlaar = (l: WerkItem[]) => l.reduce((t, w) => t + w.klaar, 0);
   const somTotaal = (l: WerkItem[]) => l.reduce((t, w) => t + w.totaal, 0);
   const dossiersOpen = dossiers.filter((d) => { const eind = d.uitvoering_tot || d.uitvoering_van; return d.status !== "afgeboekt" && !(eind && eind < vandaag); });
-  const lopend = { length: lopendWerkItems.length + dossiersOpen.length };
+  const lopend = { length:
+    lopendWerkItems.filter((w) => w.soort === "Bodemonderzoek" || w.soort === "Buurtaanpak" || w.soort === "Gasleidingen").length
+    + (lopendWerkItems.some((w) => w.soort === "Schouwafspraken") ? 1 : 0)
+    + (dossiersOpen.length > 0 ? 1 : 0) };
   const maanden6 = laatsteMaanden(6);
   const brievenMaand = brievenPerMaand(rondes, maanden6);
   const gegooidMaand = brievenMaand[brievenMaand.length - 1]?.gegooid ?? 0;
@@ -212,7 +215,7 @@ function Operaties() {
           <div>
             <div className="text-6xl font-extrabold leading-none tracking-tight sm:text-7xl"><Teller waarde={lopend.length} /></div>
             <div className="mt-2 text-sm font-semibold text-white/80">Lopende projecten</div>
-            <div className="text-xs text-white/50">per map, project of saneerformulier</div>
+            <div className="text-xs text-white/50">saneren en schouwafspraken tellen elk als 1</div>
           </div>
           <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-white/10 sm:grid-cols-4">
             {([

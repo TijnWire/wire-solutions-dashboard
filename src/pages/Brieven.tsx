@@ -1,3 +1,4 @@
+import { BlancoBerekening } from "../components/BlancoBerekening";
 import { DocumentKnop } from "../components/DocumentKnop";
 import { exporteerDocumentenExcel } from "../lib/excel";
 import { PaginaIcoon } from "../components/PaginaIcoon";
@@ -27,7 +28,7 @@ import {
   Mail,
   Receipt,
 } from "lucide-react";
-import { Navigation, ExternalLink, FileUp, Folder, Pencil, Send, CheckCircle2, Archive } from "lucide-react";
+import { Navigation, ExternalLink, FileUp, Folder, Pencil, Send, CheckCircle2, Archive, Calculator } from "lucide-react";
 import { useProjectFilter } from "../components/ProjectFilter";
 import { WerkTabs } from "../components/WerkTabs";
 import { useApp } from "../store/AppContext";
@@ -421,7 +422,7 @@ function RondeDetail({ ronde, onTerug }: { ronde: Brievenronde; onTerug: () => v
 
           {status === "ter_controle" && (isLeiding ? (
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" onClick={goedkeuren} className={knopPrimair}><Check className="h-4 w-4" /> Goedkeuren</button>
+              <button type="button" onClick={goedkeuren} className={knopPrimair}><Check className="h-4 w-4" /> Bevestigen</button>
               <button type="button" onClick={terugNaarWerknemer} className={knopKlein}><RotateCcw className="h-3.5 w-3.5" /> Terug naar werknemer</button>
             </div>
           ) : ikBenToegewezen ? (
@@ -987,12 +988,16 @@ function MapRij({ naam, rondes, isLeiding, onOpen }: { naam: string; rondes: Bri
 // De map op een eigen pagina: map-brede acties (naam, PD-nummer, deadline, toewijzen, route,
 // boekhouding) en de adressen per straat in looproute-volgorde.
 function MapDetail({ naam, rondes, isLeiding, onOpenRonde, onTerug }: { naam: string; rondes: Brievenronde[]; isLeiding: boolean; onOpenRonde: (id: string) => void; onTerug: () => void }) {
-  const { updateRonde, addRonde, users } = useApp();
+  const { updateRonde, addRonde, users, currentUser } = useApp();
   // Begin bovenaan: anders blijf je hangen op de scrollpositie van het overzicht.
   useEffect(() => { scrollNaarBoven(); }, []);
   const [naamBewerk, setNaamBewerk] = useState<string | null>(null);
   const [pdBewerk, setPdBewerk] = useState(false);
   const [routeOpen, setRouteOpen] = useState(false);
+  const [blancoOpen, setBlancoOpen] = useState(false);
+  // Bevestigen opdracht (16-12-2026): straten die ter controle bij de leidinggevende liggen in één keer bevestigen.
+  const terControle = rondes.filter((r) => r.status === "ter_controle");
+  const bevestigOpdracht = () => { const nu = new Date().toISOString(); for (const r of terControle) updateRonde(r.id, { status: "gecontroleerd", gecontroleerdDoor: currentUser?.id, gecontroleerdOp: nu }); };
   const [vraagBoek, setVraagBoek] = useState(false);
   const [boekKlaar, setBoekKlaar] = useState(0); // >0 → succes-popup met aantal verzonden adressen
   const [sel, setSel] = useState<Set<string>>(new Set()); // geselecteerde adres-id's voor bulk-acties
@@ -1139,8 +1144,20 @@ function MapDetail({ naam, rondes, isLeiding, onOpenRonde, onTerug }: { naam: st
 
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => setRouteOpen((o) => !o)} className="inline-flex items-center gap-2 rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm font-semibold text-ink-700 hover:bg-ink-50"><Route className="h-4 w-4" /> Google Maps route{routeDelen.length > 1 ? ` (${routeDelen.length} delen)` : ""}</button>
+            <button type="button" onClick={() => setBlancoOpen((o) => !o)} className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold ${blancoOpen ? "border-amber-400 bg-amber-50 text-amber-700" : "border-ink-200 bg-white text-ink-700 hover:bg-ink-50"}`}><Calculator className="h-4 w-4" /> Extra blanco's</button>
             {isLeiding && !alAfgerond && <button type="button" onClick={() => setVraagBoek(true)} className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-700"><Receipt className="h-4 w-4" /> Hele map naar boekhouding</button>}
           </div>
+          {isLeiding && terControle.length > 0 && (
+            <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-green-200 bg-green-50 px-4 py-3">
+              <CheckCircle2 className="h-5 w-5 shrink-0 text-green-600" />
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-bold text-ink-900">Brieven gegooid — klaar om te bevestigen</div>
+                <div className="text-xs text-ink-500">{terControle.length} {terControle.length === 1 ? "straat ligt" : "straten liggen"} bij jou ter controle.</div>
+              </div>
+              <button type="button" onClick={bevestigOpdracht} className="inline-flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-bold text-white hover:bg-green-700"><Check className="h-4 w-4" /> Bevestigen opdracht</button>
+            </div>
+          )}
+          {blancoOpen && <BlancoBerekening rondes={rondes} />}
           {routeOpen && (
             <div className="flex flex-wrap gap-2">
               {routeDelen.length === 0 ? <span className="text-xs text-ink-400">Geen adressen.</span> : routeDelen.map((d, i) => (
