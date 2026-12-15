@@ -196,8 +196,8 @@ export function Schouwafspraken({ soort = "schouw", extra }: { soort?: Soort; ex
                       {weken.map(({ maandag, n }) => (
                         <div key={maandag} className="flex flex-wrap items-center gap-3 px-4 py-2.5 pl-[68px]">
                           <div className="min-w-0 flex-1">
-                            <div className="text-sm font-semibold text-ink-800">Week {weekNummer(maandag)}</div>
-                            <div className="text-xs text-ink-500">{n} {n === 1 ? "afspraak" : "afspraken"}</div>
+                            <div className="text-sm font-semibold text-ink-800">Week {weekNummer(maandag)} · {weekJaar(maandag)}</div>
+                            <div className="text-xs text-ink-500">{weekBereik(maandag, true)} · {n} {n === 1 ? "afspraak" : "afspraken"}</div>
                           </div>
                           <DocumentKnop label={`Planning week ${weekNummer(maandag)}`} onClick={() => {
                             const { plaats, volgnummer } = schouwExportNaam(m.naam, new Set(users.map((u) => u.naam.split(" ")[0].toLowerCase())));
@@ -341,6 +341,8 @@ export function Schouwafspraken({ soort = "schouw", extra }: { soort?: Soort; ex
 
 // Weken (maandagen) van de hele bodemplanning: de dagen van de ingestelde periode plus de weken waar
 // afspraken op staan. Zonder beide: alleen de getoonde week.
+// Het jaar van een (ISO-)week: dat van de donderdag, zodat week 1 van 2027 ook 2027 heet.
+const weekJaar = (maandag: string) => { const d = new Date(maandag + "T12:00:00"); d.setDate(d.getDate() + 3); return d.getFullYear(); };
 // Documenten in het archief (15-12-2026): de Excel van een map buiten de map zelf kunnen downloaden.
 function bodemTijdRecord(record: SchouwMap | undefined, naam: string): SchouwMap {
   const basis = record ?? ({ id: "", naam, aangemaakt: "", bijgewerktOp: "" } as SchouwMap);
@@ -651,13 +653,21 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
             <p className="text-sm text-ink-500">{bodem ? "Afspraken voor bodemonderzoek" : "Schouwafspraken"} per week. Het weeknummer volgt de gekozen datum.</p>
           </div>
           </div>
-          {/* Schouwafspraken: nieuwe afspraak en de Excel van de gekozen week naast elkaar, even breed. */}
-          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
-            <button type="button" onClick={() => openNieuw()} className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-700">
-              <Plus className="h-4 w-4 shrink-0" /> {bodem ? "Nieuwe afspraak" : "Nieuwe schouwafspraak"}
+          {/* Nieuwe afspraak en de Excel naast elkaar: twee gelijke tegels met icoon, titel en korte uitleg (16-12-2026). */}
+          <div className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:min-w-[440px]">
+            <button type="button" onClick={() => openNieuw()} className="group flex min-w-0 items-center gap-2.5 rounded-2xl bg-gradient-to-b from-orange-500 to-orange-600 p-2.5 text-left text-white shadow-[inset_0_1px_0_rgba(255,255,255,.25)] transition hover:brightness-105 active:scale-[.98] sm:p-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/20"><Plus className="h-5 w-5" /></span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-bold">Nieuwe afspraak</span>
+                <span className="block truncate text-[11px] text-white/75">{bodem ? "bodemonderzoek" : `inplannen · week ${nr}`}</span>
+              </span>
             </button>
-            <button type="button" onClick={download} disabled={bezig || week.length === 0} className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50">
-              <Download className="h-4 w-4 shrink-0" /> {bezig ? "Bezig…" : bodem ? "Volledige planning Excel" : `Planning Week ${nr} Excel`}
+            <button type="button" onClick={download} disabled={bezig || week.length === 0} className="group flex min-w-0 items-center gap-2.5 rounded-2xl border border-emerald-200 bg-white p-2.5 text-left transition hover:border-emerald-400 hover:bg-emerald-50 active:scale-[.98] disabled:opacity-50 sm:p-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white"><Download className="h-5 w-5" /></span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-bold text-ink-900">{bezig ? "Bezig…" : bodem ? "Excel planning" : `Excel week ${nr}`}</span>
+                <span className="block truncate text-[11px] text-ink-500">{bodem ? "volledige planning" : "planning voor Stedin"}</span>
+              </span>
             </button>
           </div>
         </div>

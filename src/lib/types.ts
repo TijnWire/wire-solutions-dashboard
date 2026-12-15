@@ -128,6 +128,7 @@ export type Mededeling = {
   projectId?: string; // optioneel gekoppeld project
   gerichtAan?: string; // user id; leeg = hele team  (oud: één persoon — nieuwe mededelingen gebruiken gerichtAanIds)
   gerichtAanIds?: string[]; // meerdere personen aangevinkt; leeg/afwezig (en geen gerichtAan) = hele team
+  alleenVoor?: string[]; // strikt: alleen deze mensen (ook geen andere leiding), bijv. een teruggestuurd project
   belangrijk: boolean; // "let op" — extra opvallend
   deadline?: string; // ISO yyyy-mm-dd — optionele deadline voor de taak
   vastgepind?: boolean; // bovenaan vastgezet

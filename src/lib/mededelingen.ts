@@ -9,7 +9,10 @@ export function ontvangersVan(m: Pick<Mededeling, "gerichtAan" | "gerichtAanIds"
 
 // Leiding ziet alles, de plaatser ook; een werknemer ziet team-brede mededelingen en die aan hem gericht zijn.
 export function isMededelingVoor(m: Mededeling, userId: string, isLeiding: boolean): boolean {
-  if (isLeiding || m.auteurId === userId) return true;
+  if (m.auteurId === userId) return true;
+  // Teruggestuurd project e.d.: alleen wie het deed + Tijn en Roxanne, ook niet de overige leiding.
+  if (m.alleenVoor?.length) return m.alleenVoor.includes(userId);
+  if (isLeiding) return true;
   const ontv = ontvangersVan(m);
   return ontv.length === 0 || ontv.includes(userId);
 }

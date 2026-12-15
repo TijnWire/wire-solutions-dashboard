@@ -1463,12 +1463,12 @@ export function Brieven({ initieelRonde, initieelMap }: { initieelRonde?: string
     const groepen = perMap(klaarRondes);
     return (
       <div className="space-y-5">
-        <WerkTabs tab={tab} setTab={setTab} klaar={perMap(klaarRondes).length} archief={perMap(archiefRondes).length} stedinLabel="Boekhouding" zonderArchief />
+        <WerkTabs tab={tab} setTab={setTab} klaar={perMap(klaarRondes).length} archief={perMap(archiefRondes).length} stedinLabel="Archief" zonderArchief />
         <div className="flex items-start gap-3">
           <PaginaIcoon />
         <div className="min-w-0">
-          <h2 className="text-lg font-bold text-ink-900 sm:text-xl">Boekhouding</h2>
-          <p className="text-sm text-ink-500">Mappen die volledig zijn afgegooid en naar de boekhouding zijn gestuurd. Hier pakt de administratie ze op: factureren en klaar.</p>
+          <h2 className="text-lg font-bold text-ink-900 sm:text-xl">Archief</h2>
+          <p className="text-sm text-ink-500">Opdrachten die volledig zijn afgegooid en bevestigd, met hun documenten. De administratie factureert ze vanuit hier.</p>
         </div>
         </div>
         {groepen.length === 0 ? (
@@ -1528,7 +1528,7 @@ export function Brieven({ initieelRonde, initieelMap }: { initieelRonde?: string
     const groepen = perMap(archiefRondes);
     return (
       <div className="space-y-5">
-        <WerkTabs tab={tab} setTab={setTab} klaar={perMap(klaarRondes).length} archief={perMap(archiefRondes).length} stedinLabel="Boekhouding" zonderArchief />
+        <WerkTabs tab={tab} setTab={setTab} klaar={perMap(klaarRondes).length} archief={perMap(archiefRondes).length} stedinLabel="Archief" zonderArchief />
         <div className="flex items-start gap-3">
           <PaginaIcoon />
         <div className="min-w-0">
@@ -1619,7 +1619,7 @@ export function Brieven({ initieelRonde, initieelMap }: { initieelRonde?: string
 
   return (
     <div className="space-y-3 sm:space-y-6">
-      <WerkTabs tab={tab} setTab={setTab} klaar={perMap(klaarRondes).length} archief={perMap(archiefRondes).length} stedinLabel="Boekhouding" zonderArchief />
+      <WerkTabs tab={tab} setTab={setTab} klaar={perMap(klaarRondes).length} archief={perMap(archiefRondes).length} stedinLabel="Archief" zonderArchief />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-start gap-3">

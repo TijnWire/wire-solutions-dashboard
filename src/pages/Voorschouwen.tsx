@@ -1,5 +1,4 @@
 import { DocumentKnop } from "../components/DocumentKnop";
-import { exporteerDocumentenExcel } from "../lib/excel";
 import { PaginaIcoon } from "../components/PaginaIcoon";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -245,7 +244,7 @@ function MapSelect({ value, mappen, onKies }: {
 }
 
 export function Voorschouwen({ initieelMap }: { initieelMap?: string }) {
-  const { bedrijf, voorschouwen, voorschouwMappen, users, currentUser, deleteVoorschouw, updateVoorschouw, addVoorschouwMap, updateVoorschouwMap, deleteVoorschouwMap } = useApp();
+  const { voorschouwen, voorschouwMappen, users, currentUser, deleteVoorschouw, updateVoorschouw, addVoorschouwMap, updateVoorschouwMap, deleteVoorschouwMap } = useApp();
   const [modus, setModus] = useState<"lijst" | "formulier">("lijst");
   const [bewerk, setBewerk] = useState<Voorschouw | undefined>(undefined);
   const [voorinvul, setVoorinvul] = useState<Partial<Voorschouw> | undefined>(undefined);
@@ -643,20 +642,11 @@ export function Voorschouwen({ initieelMap }: { initieelMap?: string }) {
                       {m.archiefPdf ? " · dossier vastgelegd" : ""}
                     </div>
                   </div>
-                  {/* Het vastgelegde dossier: alle PDF's van deze map, met de foto's erin. Dat is wat
-                      je van een afgehandelde map nog nodig hebt. */}
-                  {m.archiefPdf && (
-                    <a href={fotoUrl(m.archiefPdf)} target="_blank" rel="noreferrer" download
-                      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-ink-200 bg-white px-3 py-2 text-xs font-semibold text-ink-700 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700">
-                      <FolderArchive className="h-3.5 w-3.5" /> Dossier
-                    </a>
-                  )}
-                  {/* Document (15-12-2026): de voorschouwen van deze map als Excel, zoals eerder onder Documenten. */}
-                  <DocumentKnop label="Excel" onClick={() => exporteerDocumentenExcel(voorschouwen.filter((v) => v.mapId === m.id).map((v) => ({
-                    Straat: v.straatnaam, Postcode: v.postcode, Plaats: v.plaats || "Onbekend", "Aantal woningen": v.aantalWoningen, Gasloos: v.gasloos,
-                    Blokverwarming: v.blokverwarming, Stijgleidingen: v.aantalStijgleidingen, "Foto's": v.fotos.length, Status: v.status,
-                    "Ingevuld door": users.find((u) => u.id === v.ingevuldDoor)?.naam ?? "", Datum: new Date(v.aangemaakt).toLocaleDateString("nl-NL"),
-                  })), { bedrijfsnaam: bedrijf.naam, titel: `Voorschouwen ${m.naam}`, bestandsnaam: `Voorschouwen_${m.naam.replace(/[^\w-]+/g, "_")}`, opsteller: currentUser?.naam })} />
+                  {/* Document (16-12-2026): alle voorschouwen van deze map als PDF (het vastgelegde dossier, anders nu gemaakt). */}
+                  <DocumentKnop pdf label="PDF's" onClick={() => {
+                    if (m.archiefPdf) window.open(fotoUrl(m.archiefPdf), "_blank");
+                    else void downloadVoorschouwenZip(voorschouwen.filter((v) => v.mapId === m.id));
+                  }} />
                   <button type="button" onClick={() => terugUitArchief(m)} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-ink-200 bg-white px-3 py-2 text-xs font-semibold text-ink-700 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700">
                     <ArrowLeft className="h-3.5 w-3.5" /> Terugzetten
                   </button>

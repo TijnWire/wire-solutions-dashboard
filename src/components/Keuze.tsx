@@ -68,19 +68,31 @@ export function Keuze({ value, onChange, opties, placeholder = "Kies…", disabl
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
     // Sluiten bij scrollen van de achtergrond (anders staat het menu op de verkeerde plek),
     // maar NIET als je in de lijst zelf naar beneden scrollt.
-    const bijScroll = (e: Event) => { if (popRef.current?.contains(e.target as Node)) return; setOpen(false); };
-    const bijResize = () => setOpen(false);
+    // Op de telefoon schuift het toetsenbord omhoog zodra je in het zoekveld tikt: dat geeft een resize en
+    // een scroll. Dan het menu NIET sluiten (anders kon je niet zoeken, 16-12-2026), maar boven het toetsenbord houden.
+    const typt = () => !!zoekRef.current && document.activeElement === zoekRef.current;
+    const bijScroll = (e: Event) => { if (popRef.current?.contains(e.target as Node) || typt()) return; setOpen(false); };
+    const bijResize = () => {
+      if (!typt()) { setOpen(false); return; }
+      const vv = window.visualViewport;
+      const r = btnRef.current?.getBoundingClientRect();
+      if (!vv || !r) return;
+      const zicht = vv.height + vv.offsetTop;
+      setPos((p) => p && { ...p, top: Math.max(8 + vv.offsetTop, Math.min(r.bottom + 4, zicht - Math.min(hoogte, vv.height - 16) - 8)) });
+    };
     document.addEventListener("mousedown", buiten);
     document.addEventListener("keydown", esc);
     window.addEventListener("scroll", bijScroll, true);
     window.addEventListener("resize", bijResize);
+    window.visualViewport?.addEventListener("resize", bijResize);
     return () => {
       document.removeEventListener("mousedown", buiten);
       document.removeEventListener("keydown", esc);
       window.removeEventListener("scroll", bijScroll, true);
       window.removeEventListener("resize", bijResize);
+      window.visualViewport?.removeEventListener("resize", bijResize);
     };
-  }, [open, zoekbaar]);
+  }, [open, zoekbaar, hoogte]);
 
   const huidig = opties.find((o) => o.waarde === value);
   const kies = (w: string) => { onChange(w); setOpen(false); };

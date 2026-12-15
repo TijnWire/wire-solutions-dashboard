@@ -88,7 +88,7 @@ const WERKPROCESSEN: Werkproces[] = [
       { fase: "Afronden", icon: CheckCircle2, titel: "Controleren & bevestigen", uitleg: "Nakijken of alles klopt en bevestigen in het systeem." },
       { fase: "Afronden", icon: FileText, titel: "Formulier opmaken", uitleg: "Het voorschouwformulier netjes klaarmaken." },
       { fase: "Afronden", icon: FolderPlus, titel: "Toevoegen aan map", uitleg: "Bij de map met de andere adressen in dezelfde plaats zetten." },
-      { fase: "Afronden", icon: Archive, titel: "Map naar archief", uitleg: "De afgeronde map gaat naar het archief, met alle voorschouwen als Excel." },
+      { fase: "Afronden", icon: Archive, titel: "Map naar archief", uitleg: "De afgeronde map gaat naar het archief, met alle voorschouwen als PDF." },
     ],
   },
 ];

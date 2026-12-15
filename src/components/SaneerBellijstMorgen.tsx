@@ -12,6 +12,27 @@ const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
 const dagLang = (s: string) => new Date(s + "T00:00:00").toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" });
 
 // De dag(en) die morgen gebeld moeten zijn: morgen, en op vrijdag tot en met maandag.
+// Rustig, zakelijk: een ring die meeloopt met de voortgang, een vinkje als alles af is, en een
+// zacht ademende stip zolang er nog iets te doen is.
+function VoortgangIcoon({ klaar, totaal, kleur, spoor, children }: { klaar: number; totaal: number; kleur: string; spoor: string; children: React.ReactNode }) {
+  const pct = totaal ? klaar / totaal : 0;
+  const af = totaal > 0 && klaar >= totaal;
+  const omtrek = 2 * Math.PI * 19;
+  return (
+    <span className="relative flex h-12 w-12 shrink-0 items-center justify-center">
+      <svg viewBox="0 0 44 44" className="absolute inset-0 h-12 w-12 -rotate-90">
+        <circle cx="22" cy="22" r="19" fill="none" stroke={spoor} strokeWidth="3" />
+        <circle cx="22" cy="22" r="19" fill="none" stroke={af ? "#16a34a" : kleur} strokeWidth="3" strokeLinecap="round"
+          strokeDasharray={omtrek} strokeDashoffset={omtrek * (1 - pct)} className="transition-[stroke-dashoffset] duration-700 ease-out" />
+      </svg>
+      <span className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors duration-500 ${af ? "bg-green-600 text-white" : "bg-white text-ink-700 shadow-sm"}`}>
+        {af ? <Check className="sb-pop h-4 w-4" /> : children}
+      </span>
+      {totaal > 0 && !af && <span className="sb-adem absolute right-0 top-0 h-2.5 w-2.5 rounded-full ring-2 ring-white" style={{ background: kleur }} />}
+    </span>
+  );
+}
+
 export function belDagen(vandaag = new Date()): string[] {
   const uit: string[] = [];
   const d = new Date(vandaag);
@@ -112,16 +133,8 @@ export function SaneerBellijstMorgen({ dossiers }: { dossiers: Dossier[] }) {
       <Card className="overflow-hidden p-0">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-100 bg-brand-50 px-4 py-3">
           <div className="flex items-center gap-3">
-            {/* Rinkelende telefoon met uitdijende golven zolang er nog gebeld moet worden (16-12-2026) */}
-            <span className="relative flex h-11 w-11 shrink-0 items-center justify-center">
-              {lijst.some((x) => !gebeld[x.adres.id]) && <>
-                <span className="sb-golf absolute inset-0 rounded-full bg-brand-400/40" />
-                <span className="sb-golf absolute inset-0 rounded-full bg-brand-400/30 [animation-delay:.6s]" />
-              </>}
-              <span className={`relative flex h-11 w-11 items-center justify-center rounded-full text-white shadow-[inset_0_1px_0_rgba(255,255,255,.3)] ${lijst.length && lijst.every((x) => gebeld[x.adres.id]) ? "bg-green-500" : "bg-gradient-to-b from-orange-500 to-orange-600"}`}>
-                {lijst.length && lijst.every((x) => gebeld[x.adres.id]) ? <Check className="sb-pop h-5 w-5" /> : <PhoneCall className={`h-5 w-5 ${lijst.length ? "sb-bel" : "sb-zweef"}`} />}
-              </span>
-            </span>
+            {/* Voortgangsring rond het icoon: vult zich per gebeld adres; zachte statusstip zolang er nog werk is (16-12-2026). */}
+            <VoortgangIcoon klaar={lijst.filter((x) => gebeld[x.adres.id]).length} totaal={lijst.length} kleur="#ea580c" spoor="#fed7aa"><PhoneCall className="h-[18px] w-[18px]" /></VoortgangIcoon>
             <div>
               <h3 className="text-sm font-bold text-ink-900">Vandaag bellen</h3>
               <p className="text-xs text-ink-600">Afspraken van {periode} — vandaag nabellen.</p>
@@ -154,17 +167,7 @@ export function SaneerBellijstMorgen({ dossiers }: { dossiers: Dossier[] }) {
       <Card className="overflow-hidden p-0">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-100 bg-sky-50 px-4 py-3">
           <div className="flex items-center gap-3">
-            {/* Zwevend berichtje met typ-puntjes zolang er nog SMS'jes uit moeten (16-12-2026) */}
-            <span className="relative flex h-11 w-11 shrink-0 items-center justify-center">
-              <span className={`relative flex h-11 w-11 items-center justify-center rounded-full text-white shadow-[inset_0_1px_0_rgba(255,255,255,.3)] ${metNummer.length && metNummer.every((x) => verstuurd[x.adres.id]) ? "bg-green-500" : "bg-gradient-to-b from-sky-400 to-sky-600"}`}>
-                {metNummer.length && metNummer.every((x) => verstuurd[x.adres.id]) ? <Check className="sb-pop h-5 w-5" /> : <MessageSquare className="sb-zweef h-5 w-5" />}
-              </span>
-              {!(metNummer.length && metNummer.every((x) => verstuurd[x.adres.id])) && (
-                <span className="absolute -right-2 -top-1.5 flex items-center gap-0.5 rounded-full bg-white px-1.5 py-1 shadow-card ring-1 ring-sky-100">
-                  <span className="sb-dot h-1 w-1 rounded-full bg-sky-500" /><span className="sb-dot h-1 w-1 rounded-full bg-sky-500 [animation-delay:.15s]" /><span className="sb-dot h-1 w-1 rounded-full bg-sky-500 [animation-delay:.3s]" />
-                </span>
-              )}
-            </span>
+            <VoortgangIcoon klaar={metNummer.filter((x) => verstuurd[x.adres.id]).length} totaal={metNummer.length} kleur="#0284c7" spoor="#bae6fd"><MessageSquare className="h-[18px] w-[18px]" /></VoortgangIcoon>
             <div>
               <h3 className="text-sm font-bold text-ink-900">Vandaag SMS versturen</h3>
               <p className="text-xs text-ink-600">Herinnering voor {periode} — altijd een dag van tevoren.</p>

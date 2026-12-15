@@ -1,3 +1,4 @@
+import { toegewezenIds } from "../lib/toewijzing";
 import { PaginaIcoon } from "../components/PaginaIcoon";
 import { pdTekst } from "../lib/pd";
 import { useEffect, useState } from "react";
@@ -72,7 +73,7 @@ const presetsVan = (b: Bedrijf): FactuurPreset[] => (b.factuurPresets?.length ? 
 
 // ── Factuur aanmaken / bewerken ──
 function FactuurForm({ bestaande, initieel, onKlaar, onOpgeslagen }: { bestaande?: Factuur; initieel?: Omit<Factuur, "id">; onKlaar: () => void; onOpgeslagen?: () => void }) {
-  const { bedrijf, facturen, addFactuur, updateFactuur, opdrachtgevers } = useApp();
+  const { bedrijf, facturen, addFactuur, updateFactuur, opdrachtgevers, schouwMappen, schouwafspraken } = useApp();
   const [f, setF] = useState<Omit<Factuur, "id">>(
     bestaande ?? initieel ?? {
       nummer: volgendFactuurNummer(facturen, bedrijf),
@@ -100,6 +101,22 @@ function FactuurForm({ bestaande, initieel, onKlaar, onOpgeslagen }: { bestaande
   // Een regel met al een omschrijving (bijv. "Auto") blijft gewoon staan.
   const addPreset = (regel: FactuurRegel) => set({ regels: [...f.regels.filter((r) => r.omschrijving.trim() !== ""), regel] });
   const delRegel = (i: number) => set({ regels: f.regels.filter((_, idx) => idx !== i) });
+  // Uurloon bij bodemonderzoek (16-12-2026): het aantal = het aantal afspraken in de bodemmap(pen) met dit PD-nummer.
+  const pdSchoon = (v?: string) => (v ?? "").replace(/\s+/g, "").toUpperCase();
+  const bodemAfspraken = (() => {
+    const pd = pdSchoon(f.pdNummer);
+    if (!pd) return 0;
+    const namen = new Set(schouwMappen.filter((m) => m.soort === "bodem" && pdSchoon(m.pdNummer) === pd).map((m) => m.naam.trim().toLowerCase()));
+    if (!namen.size) return 0;
+    return schouwafspraken.filter((a) => a.soort === "bodem" && a.status !== "Geannuleerd" && namen.has((a.plaats ?? "").trim().toLowerCase())).length;
+  })();
+  const isUurloon = (o: string) => /uurloon|uren/i.test(o);
+  useEffect(() => {
+    if (!bodemAfspraken) return;
+    if (!f.regels.some((r) => isUurloon(r.omschrijving) && !r.aantal)) return;
+    setF((x) => ({ ...x, regels: x.regels.map((r) => (isUurloon(r.omschrijving) && !r.aantal ? { ...r, aantal: bodemAfspraken } : r)) }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bodemAfspraken, f.regels]);
   // Klantvelden in één keer invullen vanuit een opgeslagen opdrachtgever.
   const kiesOpdrachtgever = (id: string) => {
     const o = opdrachtgevers.find((x) => x.id === id);
@@ -220,7 +237,7 @@ function FactuurForm({ bestaande, initieel, onKlaar, onOpgeslagen }: { bestaande
         ))}
         <div className="flex flex-wrap items-center gap-2">
           {presetsVan(bedrijf).map((p) => (
-            <button key={p.id} type="button" onClick={() => addPreset({ omschrijving: p.label, aantal: 1, prijs: p.prijs })} className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 px-2.5 py-1.5 text-sm font-semibold text-ink-700 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700">
+            <button key={p.id} type="button" onClick={() => addPreset({ omschrijving: p.label, aantal: isUurloon(p.label) && bodemAfspraken ? bodemAfspraken : 1, prijs: p.prijs })} className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 px-2.5 py-1.5 text-sm font-semibold text-ink-700 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700">
             <Plus className="h-4 w-4" /> {p.label} ({euro(p.prijs)})
           </button>
           ))}
@@ -700,7 +717,7 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
   const [anker, setAnker] = useState(() => new Date().toISOString().slice(0, 10));
   const [statusFilter, setStatusFilter] = useState<"" | FactuurFase>("");
   // Boekhouder-actie op inkomend werk: terugsturen naar het veld en/of een melding plaatsen.
-  const [issue, setIssue] = useState<null | { naam: string; projectId?: string; reopen: () => void }>(null);
+  const [issue, setIssue] = useState<null | { naam: string; projectId?: string; reopen: () => void; betrokkenen?: string[] }>(null);
   const [reden, setReden] = useState("");
 
   // Maakt automatisch een concept-factuur op basis van een doorgeschakeld project:
@@ -778,13 +795,15 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
   const openMap = (rs: Brievenronde[]) => rs[0]?.mapNaam ? navigeer("brieven", { brievenMap: rs[0].mapNaam }) : navigeer("brieven", { ronde: rs[0]?.id });
 
   // Terugsturen/melding: open de modal; bij terugsturen zet reopen() het werk terug in het veld.
-  const startIssue = (naam: string, reopen: () => void, projectId?: string) => { setReden(""); setIssue({ naam, reopen, projectId }); };
+  // Teruggestuurd / opmerking (16-12-2026): alleen zichtbaar voor wie het project deed, plus Tijn en Roxanne.
+  const startIssue = (naam: string, reopen: () => void, projectId?: string, betrokkenen: string[] = []) => { setReden(""); setIssue({ naam, reopen, projectId, betrokkenen }); };
   const verwerkIssue = (terugsturen: boolean) => {
     if (!issue) return;
     const r = reden.trim();
     if (currentUser && (r || terugsturen)) {
       const prefix = terugsturen ? "⚠️ Teruggestuurd door de boekhouding" : "📌 Opmerking van de boekhouding";
-      addMededeling({ auteurId: currentUser.id, tekst: `${prefix} — ${issue.naam}${r ? `: ${r}` : ""}`, belangrijk: true, projectId: issue.projectId });
+      const alleenVoor = [...new Set([...(issue.betrokkenen ?? []), "u-tijn", "u-roxanne"])];
+      addMededeling({ auteurId: currentUser.id, tekst: `${prefix} — ${issue.naam}${r ? `: ${r}` : ""}`, belangrijk: true, projectId: issue.projectId, gerichtAanIds: alleenVoor, alleenVoor });
     }
     if (terugsturen) issue.reopen();
     setIssue(null); setReden("");
@@ -918,7 +937,7 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
                 </div>
                 <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                   <button type="button" onClick={() => openProject(p.id)} className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 px-3 py-2 text-sm font-semibold text-ink-700 hover:bg-ink-50"><Eye className="h-4 w-4" /> Bekijken</button>
-                  <button type="button" onClick={() => startIssue([p.pdNummer, p.naam].filter(Boolean).join(" · "), () => updateProject(p.id, { boekhouding: undefined, doorgestuurdOp: undefined, afgerondOp: undefined }), p.id)} className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-700 hover:bg-amber-100"><Undo2 className="h-4 w-4" /> Terugsturen</button>
+                  <button type="button" onClick={() => startIssue([p.pdNummer, p.naam].filter(Boolean).join(" · "), () => updateProject(p.id, { boekhouding: undefined, doorgestuurdOp: undefined, afgerondOp: undefined }), p.id, p.toegewezenAan ?? [])} className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-700 hover:bg-amber-100"><Undo2 className="h-4 w-4" /> Terugsturen</button>
                   <button type="button" onClick={() => nieuweVanProject(p)} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-700"><Plus className="h-4 w-4" /> Factuur maken</button>
                 </div>
               </div>
@@ -935,7 +954,7 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
                 </div>
                 <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                   <button type="button" onClick={() => openBuurt(b.id)} className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 px-3 py-2 text-sm font-semibold text-ink-700 hover:bg-ink-50"><Eye className="h-4 w-4" /> Bekijken</button>
-                  <button type="button" onClick={() => startIssue([b.pdNummer, b.naam].filter(Boolean).join(" · "), () => updateBuurtaanpak(b.id, { boekhouding: undefined, doorgestuurdOp: undefined }))} className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-700 hover:bg-amber-100"><Undo2 className="h-4 w-4" /> Terugsturen</button>
+                  <button type="button" onClick={() => startIssue([b.pdNummer, b.naam].filter(Boolean).join(" · "), () => updateBuurtaanpak(b.id, { boekhouding: undefined, doorgestuurdOp: undefined }), undefined, toegewezenIds(b))} className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-700 hover:bg-amber-100"><Undo2 className="h-4 w-4" /> Terugsturen</button>
                   <button type="button" onClick={() => nieuweVanBuurt(b)} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-700"><Plus className="h-4 w-4" /> Factuur maken</button>
                 </div>
               </div>
@@ -952,7 +971,7 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
                 </div>
                 <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                   <button type="button" onClick={() => navigeer("tauw")} className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 px-3 py-2 text-sm font-semibold text-ink-700 hover:bg-ink-50"><Eye className="h-4 w-4" /> Bekijken</button>
-                  <button type="button" onClick={() => startIssue([g.pd, `Bodemonderzoek ${g.mappen.map((m) => m.naam).join(", ")}`].filter(Boolean).join(" · "), () => { for (const m of g.mappen) updateSchouwMap(m.id, { boekhouding: undefined, afgerondOp: undefined }); })} className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-700 hover:bg-amber-100"><Undo2 className="h-4 w-4" /> Terugsturen</button>
+                  <button type="button" onClick={() => startIssue([g.pd, `Bodemonderzoek ${g.mappen.map((m) => m.naam).join(", ")}`].filter(Boolean).join(" · "), () => { for (const m of g.mappen) updateSchouwMap(m.id, { boekhouding: undefined, afgerondOp: undefined }); }, undefined, g.mappen.flatMap((m) => toegewezenIds(m)))} className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-700 hover:bg-amber-100"><Undo2 className="h-4 w-4" /> Terugsturen</button>
                   <button type="button" onClick={() => nieuweVanBodem(g)} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-700"><Plus className="h-4 w-4" /> Factuur maken</button>
                 </div>
               </div>
@@ -969,7 +988,7 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
                 </div>
                 <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                   <button type="button" onClick={() => openMap(m.rondes)} className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 px-3 py-2 text-sm font-semibold text-ink-700 hover:bg-ink-50"><Eye className="h-4 w-4" /> Bekijken</button>
-                  <button type="button" onClick={() => startIssue([m.pd, m.naam].filter(Boolean).join(" · "), () => m.rondes.forEach((r) => updateRonde(r.id, { boekhouding: undefined, doorgestuurdOp: undefined, status: "toegewezen", verstuurdOp: undefined })))} className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-700 hover:bg-amber-100"><Undo2 className="h-4 w-4" /> Terugsturen</button>
+                  <button type="button" onClick={() => startIssue([m.pd, m.naam].filter(Boolean).join(" · "), () => m.rondes.forEach((r) => updateRonde(r.id, { boekhouding: undefined, doorgestuurdOp: undefined, status: "toegewezen", verstuurdOp: undefined })), undefined, m.rondes.flatMap((r) => toegewezenIds(r)))} className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-700 hover:bg-amber-100"><Undo2 className="h-4 w-4" /> Terugsturen</button>
                   <button type="button" onClick={() => nieuweVanMap(m)} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-700"><Plus className="h-4 w-4" /> Factuur maken</button>
                 </div>
               </div>
