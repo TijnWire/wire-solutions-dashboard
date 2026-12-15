@@ -429,6 +429,8 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
       status: "vrij", naam: form.naam.trim(), telefoon: form.telefoon.trim() || undefined, opmerking: form.notitie.trim() || undefined,
       datum: undefined, blok: undefined, afgesprokenOp: new Date().toISOString(), afgesprokenDoor: currentUser.id,
     });
+    // Een bestaande afspraak wordt "vrij in te plannen": de afspraak zelf vervalt.
+    if (bewerkId) deleteSchouw(bewerkId);
     sluit();
   };
   const vrijLijst = bodem ? lijstAdressen.filter((x) => x.status === "vrij") : [];
@@ -440,7 +442,11 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
     const a = document.createElement("a"); a.href = url; a.download = `Vrij_in_te_plannen_${overzicht.naam.replace(/\s+/g, "_")}.csv`; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   };
-  const formLijst = form?.lijstId ? lijstAdressen.find((x) => x.id === form.lijstId) : undefined;
+  // Bij bewerken van een bodemafspraak zoeken we het adres in de lijst op straat + huisnummer, zodat
+  // "Vrij in te plannen" en "Weigert" ook daar kunnen (15-12-2026).
+  const nrSleutel = (v: string) => v.replace(/\s+/g, "").toLowerCase();
+  const formLijst = form?.lijstId ? lijstAdressen.find((x) => x.id === form.lijstId)
+    : bodem && bewerkId && form ? lijstAdressen.find((x) => x.straat.trim().toLowerCase() === form.straat.trim().toLowerCase() && nrSleutel(`${x.huisnummer}${x.toevoeging ?? ""}`) === nrSleutel(form.huisnummer)) : undefined;
   const set = (p: Partial<FormState>) => setForm((f) => (f ? { ...f, ...p } : f));
 
   const opslaan = () => {
@@ -753,7 +759,8 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
               )}
             </div>
             <div><label className={labelCls}>Opmerkingen (optioneel)</label><textarea value={form.notitie} onChange={(e) => set({ notitie: e.target.value })} rows={2} placeholder="Bijvoorbeeld: bel 15 min van tevoren" className={veld + " resize-none"} /></div>
-            {bewerkId && (
+            {/* Status alleen bij schouwafspraken; bij bodemonderzoek volgt die uit vrij / weigert (15-12-2026). */}
+            {bewerkId && !bodem && (
               <div className="max-w-xs">
                 <label className={labelCls}>Status</label>
                 <Keuze value={form.status} onChange={(w) => set({ status: w as SchouwStatus })} opties={SCHOUW_STATUSSEN.map((st) => ({ waarde: st, label: st }))} title="Status" />
@@ -765,14 +772,14 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
                 <Plus className="h-4 w-4" /> {bewerkId ? "Opslaan" : "Toevoegen"}
               </button>
               <button type="button" onClick={sluit} className="inline-flex items-center justify-center rounded-lg border border-ink-200 bg-white px-5 py-2.5 text-sm font-semibold text-ink-700 hover:bg-ink-50">Annuleren</button>
-              {bodem && formLijst && !bewerkId && formLijst.status !== "weigert" && formLijst.status !== "vrij" && (
+              {bodem && formLijst && formLijst.status !== "weigert" && formLijst.status !== "vrij" && (
                 <button type="button" onClick={zetVrij} disabled={!form.naam.trim()} title={form.naam.trim() ? "Bewoner plant zelf vrij in — geen vaste datum en tijd" : "Vul eerst de naam van de bewoner in"}
                   className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-green-300 bg-green-50 px-4 py-2.5 text-sm font-semibold text-green-800 hover:bg-green-100 disabled:opacity-40"><CalendarClock className="h-4 w-4" /> Vrij in te plannen</button>
               )}
-              {formLijst && !bewerkId && (formLijst.status === "weigert" || formLijst.status === "vrij" ? (
+              {formLijst && (!bewerkId || bodem) && (formLijst.status === "weigert" || formLijst.status === "vrij" ? (
                 <button type="button" onClick={() => { updateGasAdressen([formLijst.id], { status: "open" }); sluit(); }} className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-ink-200 px-4 py-2.5 sm:ml-auto text-sm font-semibold text-ink-700 hover:bg-ink-50">Weer open zetten</button>
               ) : (
-                <button type="button" onClick={() => { if (confirm(`${formLijst.straat} ${formLijst.huisnummer}${formLijst.toevoeging ? ` ${formLijst.toevoeging}` : ""}: bewoner werkt niet mee?`)) { updateGasAdressen([formLijst.id], { status: "weigert" }); sluit(); } }}
+                <button type="button" onClick={() => { if (confirm(`${formLijst.straat} ${formLijst.huisnummer}${formLijst.toevoeging ? ` ${formLijst.toevoeging}` : ""}: bewoner werkt niet mee?`)) { updateGasAdressen([formLijst.id], { status: "weigert" }); if (bewerkId) deleteSchouw(bewerkId); sluit(); } }}
                   className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-red-600 bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-red-700 sm:ml-auto"><Ban className="h-4 w-4" /> Weigert</button>
               ))}
             </div>
