@@ -111,8 +111,17 @@ export function SaneerBellijstMorgen({ dossiers }: { dossiers: Dossier[] }) {
       {/* Vandaag bellen */}
       <Card className="overflow-hidden p-0">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-100 bg-brand-50 px-4 py-3">
-          <div className="flex items-center gap-2">
-            <PhoneCall className="h-5 w-5 text-brand-600" />
+          <div className="flex items-center gap-3">
+            {/* Rinkelende telefoon met uitdijende golven zolang er nog gebeld moet worden (16-12-2026) */}
+            <span className="relative flex h-11 w-11 shrink-0 items-center justify-center">
+              {lijst.some((x) => !gebeld[x.adres.id]) && <>
+                <span className="sb-golf absolute inset-0 rounded-full bg-brand-400/40" />
+                <span className="sb-golf absolute inset-0 rounded-full bg-brand-400/30 [animation-delay:.6s]" />
+              </>}
+              <span className={`relative flex h-11 w-11 items-center justify-center rounded-full text-white shadow-[inset_0_1px_0_rgba(255,255,255,.3)] ${lijst.length && lijst.every((x) => gebeld[x.adres.id]) ? "bg-green-500" : "bg-gradient-to-b from-orange-500 to-orange-600"}`}>
+                {lijst.length && lijst.every((x) => gebeld[x.adres.id]) ? <Check className="sb-pop h-5 w-5" /> : <PhoneCall className={`h-5 w-5 ${lijst.length ? "sb-bel" : "sb-zweef"}`} />}
+              </span>
+            </span>
             <div>
               <h3 className="text-sm font-bold text-ink-900">Vandaag bellen</h3>
               <p className="text-xs text-ink-600">Afspraken van {periode} — vandaag nabellen.</p>
@@ -144,8 +153,18 @@ export function SaneerBellijstMorgen({ dossiers }: { dossiers: Dossier[] }) {
       {/* Vandaag SMS versturen */}
       <Card className="overflow-hidden p-0">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-100 bg-sky-50 px-4 py-3">
-          <div className="flex items-center gap-2">
-            <MessageSquare className="h-5 w-5 text-sky-600" />
+          <div className="flex items-center gap-3">
+            {/* Zwevend berichtje met typ-puntjes zolang er nog SMS'jes uit moeten (16-12-2026) */}
+            <span className="relative flex h-11 w-11 shrink-0 items-center justify-center">
+              <span className={`relative flex h-11 w-11 items-center justify-center rounded-full text-white shadow-[inset_0_1px_0_rgba(255,255,255,.3)] ${metNummer.length && metNummer.every((x) => verstuurd[x.adres.id]) ? "bg-green-500" : "bg-gradient-to-b from-sky-400 to-sky-600"}`}>
+                {metNummer.length && metNummer.every((x) => verstuurd[x.adres.id]) ? <Check className="sb-pop h-5 w-5" /> : <MessageSquare className="sb-zweef h-5 w-5" />}
+              </span>
+              {!(metNummer.length && metNummer.every((x) => verstuurd[x.adres.id])) && (
+                <span className="absolute -right-2 -top-1.5 flex items-center gap-0.5 rounded-full bg-white px-1.5 py-1 shadow-card ring-1 ring-sky-100">
+                  <span className="sb-dot h-1 w-1 rounded-full bg-sky-500" /><span className="sb-dot h-1 w-1 rounded-full bg-sky-500 [animation-delay:.15s]" /><span className="sb-dot h-1 w-1 rounded-full bg-sky-500 [animation-delay:.3s]" />
+                </span>
+              )}
+            </span>
             <div>
               <h3 className="text-sm font-bold text-ink-900">Vandaag SMS versturen</h3>
               <p className="text-xs text-ink-600">Herinnering voor {periode} — altijd een dag van tevoren.</p>

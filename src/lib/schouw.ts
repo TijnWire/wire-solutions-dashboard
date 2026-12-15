@@ -116,7 +116,8 @@ export const tijdLabel = (t: string): string => {
   return m ? `${Number(m[1])}.${m[2]}` : t || "";
 };
 
-export type SchouwRegel = { tijd: string; afspraken: Schouwafspraak[]; eigenVak: boolean; blok: 1 | 2 };
+// `vervolg`: afspraken uit een eerder tijdvak die dit vak ook gebruiken (duur > 1, bijv. een boring van 2 uur).
+export type SchouwRegel = { tijd: string; afspraken: Schouwafspraak[]; eigenVak: boolean; blok: 1 | 2; vervolg?: Schouwafspraak[] };
 export type SchouwDag = { datum: string; dagIndex: number; naam: string; regels: SchouwRegel[] };
 
 // Bouwt de week: per dag de tijdvakken, met de afspraken die erin vallen. Een afspraak met een tijd die
@@ -156,12 +157,22 @@ export function bouwWeek(map: SchouwMap | undefined, maandag: string, afspraken:
     const blokRegels = (blok: 1 | 2, lijst: Schouwafspraak[]): SchouwRegel[] => {
       const tijden = new Set<string>(vakken);
       for (const a of lijst) tijden.add(a.tijd || "");
-      return [...tijden].sort(sorteerOpTijd).map((t) => ({
+      const gesorteerd = [...tijden].sort(sorteerOpTijd);
+      const regels: SchouwRegel[] = gesorteerd.map((t) => ({
         tijd: t,
         afspraken: lijst.filter((a) => (a.tijd || "") === t),
         eigenVak: vakken.includes(t),
         blok,
       }));
+      // Een afspraak van meerdere tijdvakken bezet ook de vakken direct erna.
+      for (const a of lijst) {
+        const n = Math.max(1, a.duur ?? 1);
+        if (n < 2 || a.status === "Geannuleerd") continue;
+        const k = gesorteerd.indexOf(a.tijd || "");
+        if (k < 0) continue;
+        for (let j = k + 1; j < Math.min(gesorteerd.length, k + n); j++) (regels[j].vervolg ??= []).push(a);
+      }
+      return regels;
     };
     const regels = twee
       ? [...blokRegels(1, opDag.filter((a) => a.blok !== 2)), ...blokRegels(2, opDag.filter((a) => a.blok === 2))]
@@ -184,6 +195,8 @@ export function exportDagen(week: SchouwDag[]): SchouwExportDag[] {
       naam: d.naam,
       regels: d.regels.flatMap<SchouwExportRegel>((r) => {
         const actief = r.afspraken.filter((a) => a.status !== "Geannuleerd");
+        // Vervolg van een langere afspraak: hetzelfde adres nog een keer, zodat het vak op de planning bezet is.
+        if (actief.length === 0 && r.vervolg?.length) return r.vervolg.map((a) => ({ tijd: r.tijd, straat: a.straat.trim(), huisnummer: a.huisnummer.trim(), telefoon: a.telefoon.trim(), opmerking: "(vervolg)", blok: r.blok, naam: (a.contactNaam ?? "").trim(), monteur: a.toegewezenAan ?? "" }));
         if (actief.length === 0) return r.eigenVak ? [{ tijd: r.tijd, straat: "", huisnummer: "", telefoon: "", opmerking: "", blok: r.blok }] : [];
         return actief.map((a) => ({ tijd: r.tijd, straat: a.straat.trim(), huisnummer: a.huisnummer.trim(), telefoon: a.telefoon.trim(), opmerking: a.notitie.trim(), blok: r.blok, naam: (a.contactNaam ?? "").trim(), monteur: a.toegewezenAan ?? "" }));
       }),

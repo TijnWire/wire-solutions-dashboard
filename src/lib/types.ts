@@ -521,6 +521,7 @@ export type Schouwafspraak = {
   datum: string; // ISO datum ("" = nog niet ingepland)
   tijd: string;  // "HH:MM" ("" = geen tijd)
   blok?: 2; // tweede planning van de dag (Rotterdam); leeg = eerste planning
+  duur?: number; // bodemonderzoek: aantal opeenvolgende tijdvakken (bijv. 2 bij een boring van 2 uur); leeg = 1
   soort?: "bodem"; // leeg = schouwafspraak; "bodem" = afspraak voor een bodemonderzoek (zelfde planning, met naam)
   toegewezenAan?: string; // user id van de schouwer
   extraToegewezen?: string[]; // overige medewerkers naast toegewezenAan (zie lib/toewijzing.ts)

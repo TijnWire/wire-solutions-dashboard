@@ -251,3 +251,16 @@ input::placeholder, textarea::placeholder { color: rgb(148 163 184); opacity: 1;
 /* Agenda-chips in donkere panelen: verjaardag (roze) en de rest als zachte, doorschijnende tint. */
 .thema-donker :is(.rounded-2xl, .rounded-xl, .rounded-3xl).bg-white .bg-pink-50 { background-color: rgba(236,72,153,.18); }
 .thema-donker :is(.rounded-2xl, .rounded-xl, .rounded-3xl).bg-white .text-pink-700 { color: #fbcfe8; }
+
+/* ── Saneren: vandaag bellen / vandaag SMS (16-12-2026) ── */
+@keyframes sb-golf { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(1.9); opacity: 0; } }
+.sb-golf { animation: sb-golf 1.8s cubic-bezier(.2,.7,.2,1) infinite; }
+@keyframes sb-bel { 0%, 55%, 100% { transform: rotate(0); } 5%, 15%, 25%, 35%, 45% { transform: rotate(-16deg); } 10%, 20%, 30%, 40%, 50% { transform: rotate(16deg); } }
+.sb-bel { animation: sb-bel 2.2s ease-in-out infinite; transform-origin: 50% 60%; }
+@keyframes sb-zweef { 0%, 100% { transform: translateY(1px) rotate(-4deg); } 50% { transform: translateY(-3px) rotate(4deg); } }
+.sb-zweef { animation: sb-zweef 2s ease-in-out infinite; }
+@keyframes sb-dot { 0%, 60%, 100% { transform: translateY(0); opacity: .45; } 30% { transform: translateY(-3px); opacity: 1; } }
+.sb-dot { animation: sb-dot 1s ease-in-out infinite; }
+@keyframes sb-pop { 0% { transform: scale(.3); } 70% { transform: scale(1.2); } 100% { transform: scale(1); } }
+.sb-pop { animation: sb-pop .45s cubic-bezier(.2,.7,.2,1) both; }
+@media (prefers-reduced-motion: reduce) { .sb-golf, .sb-bel, .sb-zweef, .sb-dot, .sb-pop { animation: none !important; } }

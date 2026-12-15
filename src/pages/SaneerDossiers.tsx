@@ -4,7 +4,7 @@ import { PaginaIcoon } from "../components/PaginaIcoon";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Plus, ArrowLeft, Search, Loader2, AlertCircle,
-  FolderOpen, RotateCcw, Building2, ChevronRight, MapPin,
+  FolderOpen, RotateCcw, Building2, ChevronRight,
 } from "lucide-react";
 import { useApp } from "../store/AppContext";
 import { DatumKiezer } from "../components/DatumKiezer";
@@ -270,13 +270,12 @@ export function SaneerDossiers({ archiefExtra, initieelPd }: { archiefExtra?: Re
       <WerkTabs tab={tab} setTab={setTab} klaar={klaarLijst.length} archief={archiefLijst.length} zonderStedin />
 
       {/* Regio kiezen: lijst en agenda tonen alleen die regio */}
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-700"><MapPin className="h-4 w-4 text-ink-400" /> Regio</span>
+      <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
         {(["", ...REGIOS] as const).map((r) => (
           <button key={r || "alle"} type="button" onClick={() => kiesRegio(r)}
-            className={`rounded-full border px-3.5 py-1.5 text-sm font-semibold transition ${regioKeuze === r ? "border-brand-500 bg-brand-600 text-white" : "border-ink-200 bg-white text-ink-700 hover:bg-ink-50"}`}>
-            {r || "Alle regio's"}
-            {r && dossiers && <span className={`ml-1.5 text-xs ${regioKeuze === r ? "text-white/80" : "text-ink-400"}`}>{dossiers.filter((d) => (d.regio ?? "").trim().toLowerCase() === r.toLowerCase() && !inArchief(d)).length}</span>}
+            className={`flex min-w-0 items-center justify-center gap-1 truncate rounded-full border px-2 py-1.5 text-xs font-semibold transition sm:px-3.5 sm:text-sm ${regioKeuze === r ? "border-brand-500 bg-brand-600 text-white" : "border-ink-200 bg-white text-ink-700 hover:bg-ink-50"}`}>
+            <span className="truncate">{r || "Alle"}</span>
+            {r && dossiers && <span className={`text-xs ${regioKeuze === r ? "text-white/80" : "text-ink-400"}`}>{dossiers.filter((d) => (d.regio ?? "").trim().toLowerCase() === r.toLowerCase() && !inArchief(d)).length}</span>}
           </button>
         ))}
       </div>

@@ -1,6 +1,8 @@
+import { lopendWerk, type WerkItem, type WerkSoort } from "../lib/werkOverzicht";
+import type { Dossier } from "../lib/saneerflow";
 import { PaginaKop } from "../components/PaginaIcoon";
 import { useEffect, useState } from "react";
-import { CalendarCheck, Mailbox, Receipt, HardHat, MapPin, Building2, ArrowRight, Bell } from "lucide-react";
+import { CalendarCheck, CalendarClock, ClipboardCheck, Flame, Shovel, Mailbox, Receipt, HardHat, MapPin, Building2, ArrowRight, Bell } from "lucide-react";
 import {
   ResponsiveContainer,
   BarChart,
@@ -15,7 +17,7 @@ import { Card, CardHeader } from "../components/ui";
 import { Teller } from "../components/Teller";
 import { useApp } from "../store/AppContext";
 import { useNav } from "../store/NavContext";
-import { afsprakenInWerkweek, brievenPerMaand, laatsteMaanden, lopendeProjecten, werkweek, type DossierLicht } from "../lib/dashboardCijfers";
+import { afsprakenInWerkweek, brievenPerMaand, laatsteMaanden, werkweek } from "../lib/dashboardCijfers";
 import { haalDossiers } from "../lib/saneerflow";
 import { supabaseAan } from "../lib/supabase";
 import type { Factuur } from "../lib/types";
@@ -29,13 +31,6 @@ const euro = (n: number) =>
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const isISO = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d);
-function weekGrenzen() {
-  const t = new Date();
-  const dag = (t.getDay() + 6) % 7; // maandag = 0
-  const ma = new Date(t); ma.setDate(t.getDate() - dag);
-  const zo = new Date(ma); zo.setDate(ma.getDate() + 6);
-  return { start: iso(ma), eind: iso(zo) };
-}
 const factuurTotaal = (f: Factuur) => f.regels.reduce((s, r) => s + r.aantal * r.prijs, 0) * (1 + (f.btwPercentage ?? 21) / 100);
 
 
@@ -100,23 +95,23 @@ function AdresVoortgang({ titel, subtitel, eenheid, rijen, openen }: { titel: st
 
 function OperatieKaart({ icon: Icon, label, waarde, sub, onClick, i = 0 }: { icon: ComponentType<{ className?: string }>; label: string; waarde: number | string; sub: string; onClick: () => void; i?: number }) {
   return (
-    <button type="button" onClick={onClick} style={{ ["--i" as string]: i }} className="op-in group relative flex items-center gap-3 overflow-hidden rounded-2xl border border-ink-200 bg-white p-4 text-left shadow-card transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-cardhover">
+    <button type="button" onClick={onClick} style={{ ["--i" as string]: i }} className="op-in group relative flex items-center gap-2.5 overflow-hidden rounded-2xl border border-ink-200 bg-white p-3 text-left sm:gap-3 sm:p-4 shadow-card transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-cardhover">
       <span className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-[radial-gradient(closest-side,rgba(240,138,36,.28),transparent)] opacity-0 transition group-hover:opacity-100" />
-      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><Icon className="h-5 w-5" /></div>
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 sm:h-11 sm:w-11"><Icon className="h-5 w-5" /></div>
       <div className="min-w-0 flex-1">
         <div className="text-2xl font-bold leading-none text-ink-900">{typeof waarde === "number" ? <Teller waarde={waarde} /> : waarde}</div>
-        <div className="mt-1 truncate text-sm font-semibold text-ink-700">{label}</div>
+        <div className="mt-1 truncate text-[13px] font-semibold text-ink-700 sm:text-sm">{label}</div>
         <div className="truncate text-xs text-ink-400">{sub}</div>
       </div>
-      <ArrowRight className="h-4 w-4 shrink-0 text-ink-300 transition group-hover:translate-x-0.5 group-hover:text-brand-500" />
+      <ArrowRight className="hidden h-4 w-4 shrink-0 text-ink-300 transition group-hover:translate-x-0.5 group-hover:text-brand-500 sm:block" />
     </button>
   );
 }
 
 function Operaties() {
-  const { afspraken, rondes, voorschouwMappen, facturen, users, saneringen, tauwOpdrachten, verlof, projects, buurtaanpak, schouwafspraken, gasAdressen, gasProjecten } = useApp();
+  const { rondes, voorschouwMappen, voorschouwen, facturen, users, saneringen, tauwOpdrachten, verlof, projects, buurtaanpak, schouwafspraken, schouwMappen, gasAdressen, gasProjecten } = useApp();
   // Saneerdossiers staan op de server; die halen we op voor het tellen van de lopende projecten.
-  const [dossiers, setDossiers] = useState<DossierLicht[]>([]);
+  const [dossiers, setDossiers] = useState<Dossier[]>([]);
   useEffect(() => {
     if (!supabaseAan) return;
     let actief = true;
@@ -125,53 +120,48 @@ function Operaties() {
   }, []);
   const { navigeer } = useNav();
 
-  const { start: wkStart } = weekGrenzen();
   const vandaag = iso(new Date());
-  const actieveRondes = rondes.filter((r) => !r.gearchiveerd);
-  const actieveBuurt = buurtaanpak.filter((b) => !b.gearchiveerd);
-  const actieveSaneer = saneringen.filter((s) => !s.gearchiveerd);
-  const actieveTauw = tauwOpdrachten.filter((o) => !o.gearchiveerd);
   const werknemers = users.filter((u) => u.rol === "monteur");
 
   // ── KPI's ──
   const { ma: werkMa, vr: werkVr } = werkweek();
-  const afsprakenWeek = afsprakenInWerkweek({ afspraken, schouwafspraken, saneringen, buurtaanpak, tauwOpdrachten }, werkMa, werkVr);
-  // Bodemmappen waarvan elk adres afgesproken (of geweigerd) is, tellen niet meer als lopend project.
-  const volledigAfgesproken = new Set([...new Set(gasAdressen.filter((a) => a.projectId.startsWith("bodem:")).map((a) => a.projectId.slice(6)))].filter((k) => {
-    const c = bodemCijfers(bodemAdressen(k, gasAdressen, schouwafspraken.filter((a) => a.soort === "bodem" && !a.gearchiveerd && normPlaats(a.plaats) === k)));
-    return c.adressen > 0 && c.afgesproken + c.weigert >= c.adressen;
-  }));
-  const lopend = lopendeProjecten({ rondes, tauwOpdrachten, saneringen, dossiers, schouwafspraken, buurtaanpak, voorschouwMappen }, wkStart, volledigAfgesproken);
+  const afsprakenWeek = afsprakenInWerkweek({ afspraken: [], schouwafspraken, saneringen, buurtaanpak, tauwOpdrachten }, werkMa, werkVr);
+  // Lopende projecten (16-12-2026): elk saneerformulier is 1 project; bij brieven, bodemonderzoeken, buurtaanpak,
+  // gasleidingen en schouwafspraken is elke map / elk project 1 project — dezelfde lijst als in Projectbeheer.
+  const werk = lopendWerk({ rondes, schouwMappen, schouwafspraken, buurtaanpak, gasProjecten, gasAdressen, saneringen, tauwOpdrachten });
+  // Schouwafspraken lopen altijd door (elke week nieuwe afspraken); de rest is af als alles gedaan is.
+  const isAf = (w: WerkItem) => w.bijBoekhouding || (w.soort !== "Schouwafspraken" && ((w.totaal > 0 && w.klaar >= w.totaal) || w.status === "Klaar" || w.status === "Afgerond"));
+  const lopendWerkItems = werk.filter((w) => !isAf(w) && w.soort !== "Saneren" && w.soort !== "TAUW");
+  const perSoort = (s: WerkSoort) => lopendWerkItems.filter((w) => w.soort === s);
+  const somKlaar = (l: WerkItem[]) => l.reduce((t, w) => t + w.klaar, 0);
+  const somTotaal = (l: WerkItem[]) => l.reduce((t, w) => t + w.totaal, 0);
+  const dossiersOpen = dossiers.filter((d) => { const eind = d.uitvoering_tot || d.uitvoering_van; return d.status !== "afgeboekt" && !(eind && eind < vandaag); });
+  const lopend = { length: lopendWerkItems.length + dossiersOpen.length };
   const maanden6 = laatsteMaanden(6);
   const brievenMaand = brievenPerMaand(rondes, maanden6);
   const gegooidMaand = brievenMaand[brievenMaand.length - 1]?.gegooid ?? 0;
-  const teBezorgen = actieveRondes.flatMap((r) => r.adressen.filter((a) => !a.ontbreekt));
-  const gegooid = teBezorgen.filter((a) => a.status === "Gegooid").length;
   const openFacturen = facturen.filter((f) => f.status === "Verstuurd");
   const openBedrag = openFacturen.reduce((s, f) => s + factuurTotaal(f), 0);
   const opVerlof = new Set(verlof.filter((v) => v.status === "Goedgekeurd" && v.van <= vandaag && vandaag <= v.tot).map((v) => v.medewerkerId));
   const actief = werknemers.filter((w) => !opVerlof.has(w.id)).length;
 
-  // ── Afgeleide cijfers per operatie ──
-  const buurtAdressen = actieveBuurt.flatMap((b) => b.adressen);
-  const buurtBevestigd = buurtAdressen.filter((a) => a.bevestigd).length;
-  const buurtUitgevoerd = buurtAdressen.filter((a) => a.uitgevoerd).length;
-  const saneerAdressen = actieveSaneer.flatMap((s) => s.adressen).length;
-  const tauwOpen = actieveTauw.filter((o) => o.status !== "verstuurd").length;
-  const tauwControle = tauwOpdrachten.filter((o) => o.status === "ter_controle").length;
-  const afsprakenOpen = afspraken.filter((a) => a.status === "Open" || a.status === "Bevestigd").length;
-  const afsprakenVandaag = afspraken.filter((a) => a.datum === vandaag && a.status !== "Geannuleerd").length;
-
-  // Klaar voor facturatie: afgeronde brievenrondes + afgeronde projecten die nog naar de boekhouding moeten.
-
-  // ── Operaties (klikbaar, dekt alle modules) ──
+  // ── Operaties in één oogopslag: zelfde volgorde als de zijbalk, cijfers uit dezelfde bron als Projectbeheer ──
+  const brieven = perSoort("Brieven"), bodem = perSoort("Bodemonderzoek"), buurt = perSoort("Buurtaanpak"), gas = perSoort("Gasleidingen"), schouw = perSoort("Schouwafspraken");
+  const schouwKomend = schouwafspraken.filter((a) => a.soort !== "bodem" && !a.gearchiveerd && a.status !== "Geannuleerd" && a.datum && a.datum >= vandaag).length;
+  const schouwVandaag = schouwafspraken.filter((a) => a.soort !== "bodem" && !a.gearchiveerd && a.status !== "Geannuleerd" && a.datum === vandaag).length;
+  const vsMappen = voorschouwMappen.filter((m) => !m.gearchiveerd);
+  const vsOpen = voorschouwen.filter((v) => vsMappen.some((m) => m.id === v.mapId)).length;
+  const saneerAdr = dossiersOpen.reduce((t, d) => t + (d.adressen ?? 0), 0);
+  const conceptFacturen = facturen.filter((f) => f.status === "Concept").length;
   const operaties = [
-    { key: "brieven", icon: Mailbox, label: "Brieven", waarde: actieveRondes.length, sub: `${gegooid}/${teBezorgen.length} gegooid` },
-    { key: "buurtaanpak", icon: MapPin, label: "Buurtaanpak", waarde: actieveBuurt.length, sub: `${buurtBevestigd} bevestigd · ${buurtUitgevoerd} uitgevoerd` },
-    { key: "saneren", icon: Building2, label: "Saneren", waarde: actieveSaneer.length, sub: `${saneerAdressen} adres${saneerAdressen === 1 ? "" : "sen"}` },
-    { key: "tauw", icon: HardHat, label: "Bodemonderzoeken", waarde: tauwOpen, sub: tauwControle > 0 ? `${tauwControle} ter controle` : "open opdrachten" },
-    { key: "afspraken", icon: CalendarCheck, label: "Afspraken", waarde: afsprakenOpen, sub: `${afsprakenVandaag} vandaag` },
-    { key: "facturen", icon: Receipt, label: "Facturen", waarde: openFacturen.length, sub: `${euro(openBedrag)} openstaand` },
+    { key: "brieven", icon: Mailbox, label: "Brieven", waarde: brieven.length, sub: `${somKlaar(brieven)}/${somTotaal(brieven)} gegooid` },
+    { key: "tauw", icon: Shovel, label: "Bodemonderzoeken", waarde: bodem.length, sub: `${somKlaar(bodem)}/${somTotaal(bodem)} afgesproken` },
+    { key: "buurtaanpak", icon: MapPin, label: "Buurtaanpak", waarde: buurt.length, sub: `${somKlaar(buurt)}/${somTotaal(buurt)} klaar` },
+    { key: "gas", icon: Flame, label: "Gasleidingen", waarde: gas.length, sub: `${somKlaar(gas)}/${somTotaal(gas)} afgesproken` },
+    { key: "saneren", icon: Building2, label: "Saneren", waarde: dossiersOpen.length, sub: `${saneerAdr} adres${saneerAdr === 1 ? "" : "sen"}` },
+    { key: "schouwafspraken", icon: CalendarClock, label: "Schouwafspraken", waarde: schouw.length, sub: `${schouwVandaag} vandaag · ${schouwKomend} gepland` },
+    { key: "voorschouwen", icon: ClipboardCheck, label: "Voorschouwen", waarde: vsMappen.length, sub: `${vsOpen} adres${vsOpen === 1 ? "" : "sen"}` },
+    { key: "facturen", icon: Receipt, label: "Facturen", waarde: openFacturen.length, sub: `${euro(openBedrag)} open${conceptFacturen ? ` · ${conceptFacturen} concept` : ""}` },
   ];
 
   // ── Omzet per project — gekoppeld via PD-nummer of via de gekoppelde brievenronde → factuur ──
@@ -222,7 +212,7 @@ function Operaties() {
           <div>
             <div className="text-6xl font-extrabold leading-none tracking-tight sm:text-7xl"><Teller waarde={lopend.length} /></div>
             <div className="mt-2 text-sm font-semibold text-white/80">Lopende projecten</div>
-            <div className="text-xs text-white/50">per soort werk en regio</div>
+            <div className="text-xs text-white/50">per map, project of saneerformulier</div>
           </div>
           <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-white/10 sm:grid-cols-4">
             {([

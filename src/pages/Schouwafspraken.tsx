@@ -64,6 +64,7 @@ export function Schouwafspraken({ soort = "schouw", extra }: { soort?: Soort; ex
   const archiefMappen = bodem ? mappen.filter((m) => m.record?.boekhouding) : [];
   const zichtbaar = bodem ? (tab === "archief" ? archiefMappen : mappen.filter((m) => !m.record?.boekhouding)) : mappen;
   // Schouwafspraken: het archief bestaat uit de afgelopen weken per map, elk met de planning-Excel van die week.
+  const [archiefOpen, setArchiefOpen] = useState<Set<string>>(new Set());
   const schouwArchief = useMemo(() => {
     if (bodem) return [];
     const nuWeek = weekStartISO(vandaagISO());
@@ -167,26 +168,49 @@ export function Schouwafspraken({ soort = "schouw", extra }: { soort?: Soort; ex
         </div>
       </Card>
 
-      <WerkTabs tab={tab} setTab={setTab} klaar={0} archief={bodem ? archiefMappen.length : schouwArchief.length} zonderStedin />
+      <WerkTabs tab={tab} setTab={setTab} klaar={0} archief={bodem ? archiefMappen.length : new Set(schouwArchief.map((x) => x.m.sleutel)).size} zonderStedin />
 
       {!bodem && tab === "archief" ? (
         schouwArchief.length === 0 ? (
           <Card className="p-10 text-center"><FolderOpen className="mx-auto h-10 w-10 text-ink-300" /><p className="mt-3 text-sm text-ink-500">Nog geen afgelopen weken met afspraken.</p></Card>
         ) : (
-          <Card className="divide-y divide-ink-100 p-0">
-            {schouwArchief.map(({ m, maandag, n }) => (
-              <div key={m.sleutel + maandag} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-bold text-ink-900">{m.naam}</div>
-                  <div className="text-xs text-ink-500">Week {weekNummer(maandag)} · {n} {n === 1 ? "afspraak" : "afspraken"}</div>
-                </div>
-                <DocumentKnop label={`Planning week ${weekNummer(maandag)}`} onClick={() => {
-                  const { plaats, volgnummer } = schouwExportNaam(m.naam, new Set(users.map((u) => u.naam.split(" ")[0].toLowerCase())));
-                  void exporteerSchouwPlanning({ plaats, maandag, dagen: exportDagen(bouwWeek(m.record, maandag, m.afspraken, m.naam)), volgnummer });
-                }} />
-              </div>
-            ))}
-          </Card>
+          /* Archief per map (16-12-2026): eerst de mappen; tik op een map en de weken klappen uit. */
+          <div className="space-y-2">
+            {[...new Map(schouwArchief.map((x) => [x.m.sleutel, x.m])).values()].sort((a, b) => a.naam.localeCompare(b.naam, "nl")).map((m) => {
+              const weken = schouwArchief.filter((x) => x.m.sleutel === m.sleutel);
+              const open = archiefOpen.has(m.sleutel);
+              const totaal = weken.reduce((t, w) => t + w.n, 0);
+              return (
+                <Card key={m.sleutel} className="overflow-hidden p-0">
+                  <button type="button" onClick={() => setArchiefOpen((p) => { const n = new Set(p); n.has(m.sleutel) ? n.delete(m.sleutel) : n.add(m.sleutel); return n; })}
+                    className="flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-ink-50/60">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><FolderOpen className="h-5 w-5" /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-bold text-ink-900">{m.naam}</span>
+                      <span className="block text-xs text-ink-500">{weken.length} {weken.length === 1 ? "week" : "weken"} · {totaal} afspraken</span>
+                    </span>
+                    <ChevronDown className={`h-5 w-5 shrink-0 text-ink-400 transition-transform ${open ? "rotate-180" : ""}`} />
+                  </button>
+                  {open && (
+                    <div className="divide-y divide-ink-100 border-t border-ink-100 bg-ink-50/40">
+                      {weken.map(({ maandag, n }) => (
+                        <div key={maandag} className="flex flex-wrap items-center gap-3 px-4 py-2.5 pl-[68px]">
+                          <div className="min-w-0 flex-1">
+                            <div className="text-sm font-semibold text-ink-800">Week {weekNummer(maandag)}</div>
+                            <div className="text-xs text-ink-500">{n} {n === 1 ? "afspraak" : "afspraken"}</div>
+                          </div>
+                          <DocumentKnop label={`Planning week ${weekNummer(maandag)}`} onClick={() => {
+                            const { plaats, volgnummer } = schouwExportNaam(m.naam, new Set(users.map((u) => u.naam.split(" ")[0].toLowerCase())));
+                            void exporteerSchouwPlanning({ plaats, maandag, dagen: exportDagen(bouwWeek(m.record, maandag, m.afspraken, m.naam)), volgnummer });
+                          }} />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </Card>
+              );
+            })}
+          </div>
         )
       ) : zichtbaar.length === 0 ? (
         <Card className="p-10 text-center">
@@ -214,7 +238,7 @@ export function Schouwafspraken({ soort = "schouw", extra }: { soort?: Soort; ex
               const regels = bouwWeek(m.record, ma, geldig, m.naam).flatMap((d) => d.regels);
               const totaal = regels.length;
               if (!totaal) return null;
-              const afgesproken = regels.filter((r) => r.afspraken.length > 0).length;
+              const afgesproken = regels.filter((r) => r.afspraken.length > 0 || (r.vervolg?.length ?? 0) > 0).length;
               const open = totaal - afgesproken;
               return { totaal, geannuleerd: 0, afgesproken, open, pct: Math.round((afgesproken / totaal) * 100), wk: weekNummer(ma) };
             })() : null;
@@ -356,7 +380,7 @@ function startWeekBodem(map: SchouwMap | undefined, afspraken: Schouwafspraak[])
 }
 
 // ───────────────────────── Eén map: weekplanning ─────────────────────────
-type FormState = { datum: string; tijd: string; straat: string; huisnummer: string; naam: string; telefoon: string; notitie: string; toegewezenAan: string[]; status: SchouwStatus; blok: 1 | 2; postcode?: string; lijstId?: string };
+type FormState = { duur?: number; datum: string; tijd: string; straat: string; huisnummer: string; naam: string; telefoon: string; notitie: string; toegewezenAan: string[]; status: SchouwStatus; blok: 1 | 2; postcode?: string; lijstId?: string };
 
 function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () => void }) {
   const bodem = useContext(SoortCtx) === "bodem";
@@ -461,7 +485,7 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
   };
   const openBewerk = (a: Schouwafspraak) => {
     setBewerkId(a.id);
-    setForm({ datum: a.datum, tijd: a.tijd, straat: a.straat, huisnummer: a.huisnummer, naam: a.contactNaam ?? "", telefoon: a.telefoon, notitie: a.notitie, toegewezenAan: toegewezenIds(a), status: a.status, blok: a.blok === 2 ? 2 : 1 });
+    setForm({ datum: a.datum, tijd: a.tijd, straat: a.straat, huisnummer: a.huisnummer, naam: a.contactNaam ?? "", telefoon: a.telefoon, notitie: a.notitie, toegewezenAan: toegewezenIds(a), status: a.status, blok: a.blok === 2 ? 2 : 1, duur: a.duur ?? 1 });
     setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
   };
   const sluit = () => { setForm(null); setBewerkId(null); };
@@ -515,6 +539,7 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
       straat: form.straat.trim(), huisnummer: form.huisnummer.trim(), telefoon: form.telefoon.trim(), notitie: form.notitie.trim(),
       ...(bodem ? { contactNaam: form.naam.trim() } : {}),
       datum: form.datum, tijd: form.tijd, ...toewijzingPatch(form.toegewezenAan), status,
+      duur: bodem && (form.duur ?? 1) > 1 ? form.duur : undefined,
       blok: twee && form.blok === 2 ? (2 as const) : undefined,
     };
     if (bewerkId) updateSchouw(bewerkId, data);
@@ -585,8 +610,32 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
     .filter((d) => d.i < 5 && verwijderdeDagen(record, maandag).includes(d.iso) && !week.some((w) => w.datum === d.iso));
   const inWeek = week.reduce((n, d) => n + d.regels.reduce((m, r) => m + r.afspraken.filter((a) => a.status !== "Geannuleerd").length, 0), 0);
   const formVakken = form ? vakkenVoor(form.datum) : [];
-  const bezetOp = (iso: string, t: string, blok: 1 | 2 = 1) =>
-    afspraken.some((a) => a.id !== bewerkId && a.datum === iso && a.tijd === t && a.status !== "Geannuleerd" && (!twee || (a.blok === 2 ? 2 : 1) === blok));
+  // Bezet: er begint een afspraak in dit vak, of een langere afspraak van een eerder vak loopt erin door.
+  const bezetOp = (iso: string, t: string, blok: 1 | 2 = 1) => {
+    const vakken = vakkenVoor(iso);
+    const ti = vakken.indexOf(t);
+    return afspraken.some((a) => {
+      if (a.id === bewerkId || a.datum !== iso || a.status === "Geannuleerd" || (twee && (a.blok === 2 ? 2 : 1) !== blok)) return false;
+      if (a.tijd === t) return true;
+      const k = vakken.indexOf(a.tijd);
+      return ti >= 0 && k >= 0 && ti > k && ti < k + Math.max(1, a.duur ?? 1);
+    });
+  };
+  // Meerdere tijdvakken (bodemonderzoek): tik op het vak erna om de afspraak te verlengen, op het eerste/laatste om in te korten.
+  const kiesVak = (t: string, blok: 1 | 2) => {
+    if (!form) return;
+    const vakken = formVakken;
+    const j = vakken.indexOf(t);
+    const i = vakken.indexOf(form.tijd);
+    const n = Math.max(1, form.duur ?? 1);
+    const zelfdeBlok = !twee || form.blok === blok;
+    if (!bodem || i < 0 || !zelfdeBlok) return set({ tijd: t, blok, duur: 1 });
+    if (j === i + n) return set({ duur: n + 1 });
+    if (j === i - 1) return set({ tijd: t, duur: n + 1 });
+    if (n > 1 && j === i + n - 1) return set({ duur: n - 1 });
+    if (n > 1 && j === i) return set({ tijd: vakken[i + 1], duur: n - 1 });
+    return set({ tijd: t, blok, duur: 1 });
+  };
 
   return (
     <div className="space-y-5">
@@ -780,12 +829,14 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
                     {twee && <span className="w-20 text-xs font-semibold text-ink-500">Planning {blok}</span>}
                     {formVakken.map((t) => {
                       const bezet = bezetOp(form.datum, t, blok);
-                      const gekozen = form.tijd === t && (!twee || form.blok === blok);
+                      const start = formVakken.indexOf(form.tijd);
+                      const idx = formVakken.indexOf(t);
+                      const gekozen = (!twee || form.blok === blok) && start >= 0 && idx >= start && idx < start + Math.max(1, bodem ? form.duur ?? 1 : 1);
                       return (
                         <button
                           key={t}
                           type="button"
-                          onClick={() => set({ tijd: t, blok })}
+                          onClick={() => kiesVak(t, blok)}
                           className={`rounded-lg border px-3 py-1.5 text-sm font-semibold ${gekozen ? "border-brand-600 bg-brand-600 text-white" : bezet ? "border-ink-200 bg-ink-50 text-ink-400" : "border-ink-200 bg-white text-ink-700 hover:border-brand-400"}`}
                           title={bezet ? "Dit tijdvak is al gevuld" : undefined}
                         >
@@ -795,7 +846,8 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
                     })}
                   </div>
                 ))}
-                <p className="mt-1 text-xs text-ink-400">Een punt achter de tijd betekent dat er al een afspraak in dat vak staat.</p>
+                <p className="mt-1 text-xs text-ink-400">Een punt achter de tijd betekent dat er al een afspraak in dat vak staat.{bodem ? " Duurt de boring langer? Tik ook op het vak erna (bijv. 2 vakken = 2 uur)." : ""}</p>
+                {bodem && (form.duur ?? 1) > 1 && <p className="mt-1 text-xs font-semibold text-brand-700">{form.duur} tijdvakken gekozen: {formVakken.slice(formVakken.indexOf(form.tijd), formVakken.indexOf(form.tijd) + (form.duur ?? 1)).map(tijdLabel).join(" + ")}</p>}
               </div>
             )}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -948,7 +1000,12 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
                 twee && r.blok === 2 && (ri === 0 || dag.regels[ri - 1].blok !== 2) ? (
                   <div key={`${dag.datum}-tussen`} className="h-2.5 bg-orange-400" aria-label="Tweede planning" title="Tweede planning" />
                 ) : null,
-                r.afspraken.length === 0 ? (
+                r.afspraken.length === 0 && r.vervolg?.length ? (
+                  <div key={`${dag.datum}-${r.blok}-${r.tijd}-vervolg`} className="flex items-center gap-3 bg-brand-50/40 px-4 py-2">
+                    <span className="w-14 text-sm font-semibold tabular-nums text-ink-700">{tijdLabel(r.tijd)}</span>
+                    <span className="min-w-0 truncate text-sm text-ink-500">↳ {r.vervolg.map((a) => `${a.straat} ${a.huisnummer}`).join(", ")} <span className="text-xs text-ink-400">(vervolg)</span></span>
+                  </div>
+                ) : r.afspraken.length === 0 ? (
                   <div key={`${dag.datum}-${r.blok}-${r.tijd}`} className="flex items-center gap-3 px-4 py-2">
                     <span className="w-14 text-sm font-semibold tabular-nums text-ink-700">{tijdLabel(r.tijd)}</span>
                     <span className="text-sm text-ink-400">Vrij</span>
@@ -967,6 +1024,7 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
                             ? <span className="inline-flex items-center gap-1 rounded-md bg-ink-100 px-2 py-0.5 text-sm font-semibold text-ink-800"><UserIcon className="h-3.5 w-3.5 text-ink-500" />{a.contactNaam}</span>
                             : <span className="rounded-md bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-600">naam ontbreekt</span>)}
                           {a.status !== "Ingepland" && <Badge tone={statusTone[a.status]}>{a.status}</Badge>}
+                          {(a.duur ?? 1) > 1 && <span className="rounded-md bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700">{a.duur} tijdvakken</span>}
                           {!r.eigenVak && r.tijd && <span className="text-xs text-ink-400">buiten de tijdvakken</span>}
                         </div>
                         <div className="mt-0.5 flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs text-ink-500">
