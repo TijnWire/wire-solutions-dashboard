@@ -5,7 +5,7 @@
 import { Fragment, useState } from "react";
 import {
   Archive, BellRing, Building2, CalendarCheck, CalendarClock, CheckCircle2, ClipboardCheck, FileInput, Flame, GitBranch,
-  Inbox, ListChecks, Mail, Mailbox, MapPin, MessageCircle, Phone, Route, Send, Shovel, UserPlus, Waypoints, Workflow, type LucideIcon,
+  Inbox, ListChecks, Mail, Mailbox, MapPin, MessageCircle, Phone, Route, Send, Smartphone, Shovel, UserPlus, Workflow, type LucideIcon,
 } from "lucide-react";
 
 type Fase = "Voorbereiden" | "Uitvoeren" | "Afronden";
@@ -13,15 +13,16 @@ type Stap = { titel: string; uitleg: string; icon: LucideIcon; fase: Fase; keuze
 type Werkproces = { key: string; titel: string; icon: LucideIcon; omschrijving: string; stappen: Stap[] };
 
 const WERKPROCESSEN: Werkproces[] = [
+  // Zelfde volgorde als in de zijbalk (Projecten); Buurtaanpak staat er voorlopig niet bij.
   {
     key: "brieven", titel: "Brieven", icon: Mailbox, omschrijving: "Omgevingsbrieven bezorgen, van binnenkomst tot bevestiging aan de opdrachtgever.",
     stappen: [
-      { fase: "Voorbereiden", icon: Inbox, titel: "Brieven binnenkomst", uitleg: "De opdracht en de brieven komen binnen." },
+      { fase: "Voorbereiden", icon: Inbox, titel: "Brieven binnenkomst", uitleg: "De opdracht en de brieven komen binnen vanuit de opdrachtgever." },
       { fase: "Voorbereiden", icon: MapPin, titel: "Regio bepalen", uitleg: "Vaststellen in welke plaats of wijk de brieven bezorgd worden." },
-      { fase: "Voorbereiden", icon: UserPlus, titel: "Medewerker(s) toewijzen", uitleg: "Eén of meer bezorgers aan de opdracht koppelen." },
+      { fase: "Voorbereiden", icon: UserPlus, titel: "Medewerker(s) toewijzen", uitleg: "Eén of meer bezorgers worden aan de opdracht gekoppeld." },
       {
         fase: "Voorbereiden", icon: ListChecks, titel: "Looplijst maken", uitleg: "De lijst waarmee de bezorger loopt.",
-        keuze: [{ titel: "Blanco's", uitleg: "Brieven zonder adres, per straat te verdelen." }, { titel: "Vaste adressen", uitleg: "Elke brief hoort bij één adres." }],
+        keuze: [{ titel: "Adressen", uitleg: "Elke brief hoort bij één adres." }, { titel: "Blanco's", uitleg: "Brieven zonder adres, per straat te verdelen." }],
       },
       { fase: "Uitvoeren", icon: Route, titel: "Route aanmaken", uitleg: "De beste plek om te parkeren en de kortste looproute." },
       { fase: "Uitvoeren", icon: Mail, titel: "Extra blanco brieven bepalen", uitleg: "Hoeveel blanco's extra mee moeten voor adressen die niet op de lijst staan." },
@@ -30,11 +31,8 @@ const WERKPROCESSEN: Werkproces[] = [
       { fase: "Afronden", icon: Send, titel: "Bevestiging opdrachtgever", uitleg: "De opdrachtgever krijgt bevestigd dat alles bezorgd is." },
     ],
   },
-  { key: "schouwafspraken", titel: "Schouwafspraken", icon: CalendarClock, omschrijving: "Afspraken voor de schouw plannen en aanleveren.", stappen: [] },
-  { key: "voorschouwen", titel: "Voorschouwen", icon: ClipboardCheck, omschrijving: "Adressen vooraf vastleggen, met foto's.", stappen: [] },
   { key: "tauw", titel: "Bodemonderzoeken", icon: Shovel, omschrijving: "Bewoners inplannen voor onderzoek in de tuin.", stappen: [] },
   { key: "gas", titel: "Gasleidingen", icon: Flame, omschrijving: "Brieven, afspraken en planning bij vervanging van gasleidingen.", stappen: [] },
-  { key: "buurtaanpak", titel: "Buurtaanpak", icon: Waypoints, omschrijving: "Afspraken per adres voor werk in de hele wijk.", stappen: [] },
   {
     key: "saneren", titel: "Saneren", icon: Building2, omschrijving: "Iedereen in het cluster op de uitvoeringsdag thuis, van formulier tot archief.",
     stappen: [
@@ -45,14 +43,17 @@ const WERKPROCESSEN: Werkproces[] = [
       {
         fase: "Uitvoeren", icon: GitBranch, titel: "Uitvoeringsdatum controleren", uitleg: "Kunnen alle bewoners op de geplande dag?",
         keuze: [
-          { titel: "Datum wijzigen", uitleg: "Alle bewoners de nieuwe datum laten weten." },
           { titel: "Datum blijft staan", uitleg: "Alle bewoners kunnen op de geplande dag." },
+          { titel: "Datum wijzigen", uitleg: "Alle bewoners de nieuwe datum laten weten." },
         ],
       },
       { fase: "Afronden", icon: MessageCircle, titel: "Bevestigen via WhatsApp aan Stedin", uitleg: "Stedin krijgt de bevestiging van de afspraken." },
+      { fase: "Afronden", icon: Smartphone, titel: "SMS & nabellen", uitleg: "Een dag van tevoren krijgen de bewoners een SMS en worden ze nagebeld." },
       { fase: "Afronden", icon: Archive, titel: "Formulier naar archief", uitleg: "Na de uitvoeringsdatum gaat het formulier vanzelf naar het archief." },
     ],
   },
+  { key: "schouwafspraken", titel: "Schouwafspraken", icon: CalendarClock, omschrijving: "Afspraken voor de schouw plannen en aanleveren.", stappen: [] },
+  { key: "voorschouwen", titel: "Voorschouwen", icon: ClipboardCheck, omschrijving: "Adressen vooraf vastleggen, met foto's.", stappen: [] },
 ];
 
 const FASES: { fase: Fase; kleur: string; tekst: string; icon: LucideIcon }[] = [
