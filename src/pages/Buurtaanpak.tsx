@@ -1,3 +1,5 @@
+import { WerkTabs, type WerkTab } from "../components/WerkTabs";
+import { DocumentKnop } from "../components/DocumentKnop";
 import { PaginaIcoon } from "../components/PaginaIcoon";
 import { useState, useMemo, useRef, useCallback, memo, Fragment } from "react";
 import { Plus, ArrowLeft, Trash2, Upload, MessageSquare, Send, Check, Copy, Cable, ChevronRight, Phone, Search, Download, CalendarDays } from "lucide-react";
@@ -127,7 +129,9 @@ function projectNaamVanBestand(bestand: string): string {
 }
 
 export function Buurtaanpak({ initieelId }: { initieelId?: string }) {
-  const { buurtaanpak, addBuurtaanpak, currentUser } = useApp();
+  const { buurtaanpak, addBuurtaanpak, updateBuurtaanpak, currentUser } = useApp();
+  // Overzicht en archief (15-12-2026): gearchiveerde projecten met hun Excel staan in het Archief.
+  const [tab, setTab] = useState<WerkTab>("overzicht");
   const isLeiding = currentUser?.rol === "eigenaar" || currentUser?.rol === "beheer" || currentUser?.rol === "hr";
   const [selId, setSelId] = useState<string | null>(initieelId ?? null);
   const [nieuw, setNieuw] = useState(false);
@@ -137,13 +141,15 @@ export function Buurtaanpak({ initieelId }: { initieelId?: string }) {
   const [importFout, setImportFout] = useState<string | null>(null);
 
   const gekozen = buurtaanpak.find((b) => b.id === selId);
-  const vanMij = isLeiding ? buurtaanpak : buurtaanpak.filter((b) => isToegewezen(b, currentUser?.id));
+  const alleVanMij = isLeiding ? buurtaanpak : buurtaanpak.filter((b) => isToegewezen(b, currentUser?.id));
+  const archief = alleVanMij.filter((b) => b.gearchiveerd);
+  const vanMij = alleVanMij.filter((b) => !b.gearchiveerd);
   const filter = useProjectFilter(vanMij, {
     datum: (b) => b.aangemaakt,
     isOpen: (b) => !b.afgerondOp,
     standaard: "week",
   });
-  const zichtbaar = filter.zichtbaar;
+  const zichtbaar = tab === "archief" ? archief : filter.zichtbaar;
 
   if (gekozen) return <Detail project={gekozen} onTerug={() => setSelId(null)} isLeiding={isLeiding} />;
 
@@ -211,12 +217,13 @@ export function Buurtaanpak({ initieelId }: { initieelId?: string }) {
         </Card>
       )}
 
-      {filter.balk}
+      <WerkTabs tab={tab} setTab={setTab} klaar={0} archief={archief.length} zonderStedin />
+      {tab !== "archief" && filter.balk}
 
       {zichtbaar.length === 0 ? (
         <Card className="p-10 text-center">
           <Cable className="mx-auto h-10 w-10 text-ink-300" />
-          <p className="mt-3 text-sm text-ink-500">{isLeiding ? "Nog geen buurtaanpak. Maak er een en importeer de planning-Excel van de opdrachtgever." : "Je hebt nog geen buurtaanpak toegewezen gekregen."}</p>
+          <p className="mt-3 text-sm text-ink-500">{tab === "archief" ? "Nog niets in het archief. Zet een afgeronde buurtaanpak hier met \"Naar archief\"." : isLeiding ? "Nog geen buurtaanpak. Maak er een en importeer de planning-Excel van de opdrachtgever." : "Je hebt nog geen buurtaanpak toegewezen gekregen."}</p>
         </Card>
       ) : (
         <div className="space-y-2">
@@ -224,7 +231,8 @@ export function Buurtaanpak({ initieelId }: { initieelId?: string }) {
             const bevestigd = b.adressen.filter((a) => a.bevestigd).length;
             const uitgevoerd = b.adressen.filter((a) => a.uitgevoerd).length;
             return (
-              <button key={b.id} type="button" onClick={() => setSelId(b.id)} className="flex w-full items-center gap-3 rounded-2xl border border-ink-200 bg-white p-4 text-left shadow-card transition-all hover:border-brand-300 hover:shadow-cardhover">
+              <div key={b.id} className="overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-card transition-all hover:border-brand-300 hover:shadow-cardhover">
+              <button type="button" onClick={() => setSelId(b.id)} className="flex w-full items-center gap-3 p-4 text-left">
                 <div className="rounded-lg bg-brand-50 p-2.5 text-brand-600"><Cable className="h-5 w-5" /></div>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -235,6 +243,17 @@ export function Buurtaanpak({ initieelId }: { initieelId?: string }) {
                 </div>
                 <ChevronRight className="h-5 w-5 shrink-0 text-ink-300" />
               </button>
+              {tab === "archief" ? (
+                <div className="flex flex-wrap items-center gap-2 border-t border-ink-100 px-4 py-2.5">
+                  <DocumentKnop label="Planning" onClick={() => void exporteerNaarExcel(b)} />
+                  {isLeiding && <button type="button" onClick={() => updateBuurtaanpak(b.id, { gearchiveerd: false, gearchiveerdOp: undefined })} className="ml-auto text-xs font-semibold text-ink-500 hover:text-ink-800">Terugzetten</button>}
+                </div>
+              ) : isLeiding && b.afgerondOp ? (
+                <div className="border-t border-ink-100 px-4 py-2 text-right">
+                  <button type="button" onClick={() => { if (confirm(`"${b.naam}" naar het archief verplaatsen?`)) updateBuurtaanpak(b.id, { gearchiveerd: true, gearchiveerdOp: new Date().toISOString() }); }} className="text-xs font-semibold text-ink-500 hover:text-ink-800">Naar archief</button>
+                </div>
+              ) : null}
+              </div>
             );
           })}
         </div>

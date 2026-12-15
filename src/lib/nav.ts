@@ -91,8 +91,8 @@ export const NAV: NavItem[] = [
   // zijn eigen regels zien (filter op medewerkerId) en alle knoppen om iets aan te maken, te wijzigen
   // of te verwijderen zijn leiding-only. Je eigen loonstrook is van jou; die van een ander niet.
   { key: "loonstroken", label: "Loonstroken", icon: Wallet, group: "Boekhouding", roles: ALLE },
-  // Documenten: eigen kopje onder Kantoor, direct na Loonstroken (15-12-2026).
-  { key: "documenten", label: "Documenten", icon: FileText, group: "Boekhouding", roles: LEIDING },
+  // Documenten: geen eigen kopje meer (15-12-2026) — per project terug te vinden in het archief.
+  { key: "documenten", label: "Documenten", icon: FileText, group: "Boekhouding", roles: LEIDING, verborgen: true },
   // Werknemers zien op Vrije dagen en Verlof uitsluitend hun eigen gegevens.
   { key: "vrijedagen", label: "Vrije dagen", icon: Sun, group: "Boekhouding", roles: ALLE },
   { key: "verlof", label: "Verlof", icon: Plane, group: "Boekhouding", roles: ALLE },

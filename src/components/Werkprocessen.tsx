@@ -5,7 +5,7 @@
 import { Fragment, useState } from "react";
 import {
   Archive, BellRing, Building2, CalendarCheck, CalendarClock, CheckCircle2, ClipboardCheck, FileInput, Flame, GitBranch,
-  Inbox, ListChecks, Mail, Mailbox, MapPin, MessageCircle, Phone, Route, Send, Smartphone, Shovel, UserPlus, Workflow, type LucideIcon,
+  Inbox, ListChecks, Mail, Mailbox, MapPin, MessageCircle, Phone, Route, Send, Smartphone, Camera, ClipboardList, FileText, FolderPlus, Shovel, UserPlus, Workflow, type LucideIcon,
 } from "lucide-react";
 
 type Fase = "Voorbereiden" | "Uitvoeren" | "Afronden";
@@ -31,8 +31,24 @@ const WERKPROCESSEN: Werkproces[] = [
       { fase: "Afronden", icon: Send, titel: "Bevestiging opdrachtgever", uitleg: "De opdrachtgever krijgt bevestigd dat alles bezorgd is." },
     ],
   },
-  { key: "tauw", titel: "Bodemonderzoeken", icon: Shovel, omschrijving: "Bewoners inplannen voor onderzoek in de tuin.", stappen: [] },
-  { key: "gas", titel: "Gasleidingen", icon: Flame, omschrijving: "Brieven, afspraken en planning bij vervanging van gasleidingen.", stappen: [] },
+  {
+    key: "tauw", titel: "Bodemonderzoeken", icon: Shovel, omschrijving: "Bewoners inplannen voor onderzoek in de tuin.",
+    stappen: [
+      { fase: "Voorbereiden", icon: FileInput, titel: "Adressenlijst invoeren", uitleg: "De adressen van de opdrachtgever in het systeem zetten." }, { fase: "Voorbereiden", icon: MapPin, titel: "Regio bepalen", uitleg: "In welke plaats of wijk het werk is." }, { fase: "Voorbereiden", icon: UserPlus, titel: "Medewerker toewijzen", uitleg: "Wie het werk voor deze adressen doet." },
+      { fase: "Voorbereiden", icon: Route, titel: "Route aanmaken", uitleg: "De adressen in een handige volgorde zetten." },
+      { fase: "Uitvoeren", icon: Mail, titel: "Aankondigingsbrief", uitleg: "De bewoners krijgen een brief dat het werk eraan komt." },
+      { fase: "Uitvoeren", icon: Phone, titel: "Contact met bewoner", uitleg: "Bellen of langsgaan om het bodemonderzoek in te plannen." },
+      { fase: "Uitvoeren", icon: ClipboardList, titel: "Informatie invoeren", uitleg: "De afspraak en wat de bewoner vertelt in het systeem zetten." }, { fase: "Afronden", icon: CheckCircle2, titel: "Controleren & bevestigen", uitleg: "Nakijken of alles klopt en bevestigen in het systeem." }, { fase: "Afronden", icon: CalendarCheck, titel: "Toevoegen aan planning", uitleg: "Bij de planning van de andere adressen in dezelfde plaats zetten." },
+    ],
+  },
+  {
+    key: "gas", titel: "Gasleidingen", icon: Flame, omschrijving: "Brieven, afspraken en planning bij vervanging van gasleidingen.",
+    stappen: [
+      { fase: "Voorbereiden", icon: FileInput, titel: "Adressenlijst invoeren", uitleg: "De adressen van de opdrachtgever in het systeem zetten." }, { fase: "Voorbereiden", icon: MapPin, titel: "Regio bepalen", uitleg: "In welke plaats of wijk het werk is." }, { fase: "Uitvoeren", icon: Mail, titel: "Aankondigingsbrief", uitleg: "De bewoners krijgen een brief dat het werk eraan komt." },
+      { fase: "Uitvoeren", icon: Phone, titel: "Contact met bewoner", uitleg: "Een moment plannen om de gasleiding te vervangen." },
+      { fase: "Uitvoeren", icon: ClipboardList, titel: "Informatie invoeren", uitleg: "De afspraak en wat de bewoner vertelt in het systeem zetten." }, { fase: "Afronden", icon: CheckCircle2, titel: "Controleren & bevestigen", uitleg: "Nakijken of alles klopt en bevestigen in het systeem." }, { fase: "Afronden", icon: CalendarCheck, titel: "Toevoegen aan planning", uitleg: "Bij de planning van de andere adressen in dezelfde plaats zetten." },
+    ],
+  },
   {
     key: "saneren", titel: "Saneren", icon: Building2, omschrijving: "Iedereen in het cluster op de uitvoeringsdag thuis, van formulier tot archief.",
     stappen: [
@@ -52,8 +68,25 @@ const WERKPROCESSEN: Werkproces[] = [
       { fase: "Afronden", icon: Archive, titel: "Formulier naar archief", uitleg: "Na de uitvoeringsdatum gaat het formulier vanzelf naar het archief." },
     ],
   },
-  { key: "schouwafspraken", titel: "Schouwafspraken", icon: CalendarClock, omschrijving: "Afspraken voor de schouw plannen en aanleveren.", stappen: [] },
-  { key: "voorschouwen", titel: "Voorschouwen", icon: ClipboardCheck, omschrijving: "Adressen vooraf vastleggen, met foto's.", stappen: [] },
+  {
+    key: "schouwafspraken", titel: "Schouwafspraken", icon: CalendarClock, omschrijving: "Afspraken voor de schouw plannen en aanleveren.",
+    stappen: [
+      { fase: "Voorbereiden", icon: FileInput, titel: "Adressenlijst invoeren", uitleg: "De adressen van de opdrachtgever in het systeem zetten." }, { fase: "Voorbereiden", icon: MapPin, titel: "Regio bepalen", uitleg: "In welke plaats of wijk het werk is." },
+      { fase: "Uitvoeren", icon: Phone, titel: "Contact met bewoner", uitleg: "Een schouwmoment met de bewoner plannen." },
+      { fase: "Uitvoeren", icon: ClipboardList, titel: "Informatie invoeren", uitleg: "De afspraak en wat de bewoner vertelt in het systeem zetten." }, { fase: "Afronden", icon: CheckCircle2, titel: "Controleren & bevestigen", uitleg: "Nakijken of alles klopt en bevestigen in het systeem." }, { fase: "Afronden", icon: CalendarCheck, titel: "Toevoegen aan planning", uitleg: "Bij de planning van de andere adressen in dezelfde plaats zetten." },
+    ],
+  },
+  {
+    key: "voorschouwen", titel: "Voorschouwen", icon: ClipboardCheck, omschrijving: "Adressen vooraf vastleggen, met foto's.",
+    stappen: [
+      { fase: "Voorbereiden", icon: FileInput, titel: "Adressenlijst invoeren", uitleg: "De adressen van de opdrachtgever in het systeem zetten." }, { fase: "Voorbereiden", icon: MapPin, titel: "Regio bepalen", uitleg: "In welke plaats of wijk het werk is." }, { fase: "Voorbereiden", icon: UserPlus, titel: "Medewerker toewijzen", uitleg: "Wie het werk voor deze adressen doet." },
+      { fase: "Uitvoeren", icon: Phone, titel: "Contact met bewoner", uitleg: "Informatie over het gebouw opvragen." },
+      { fase: "Uitvoeren", icon: Camera, titel: "Informatie & foto's invoeren", uitleg: "Wat je ziet en hoort, met foto's, in het systeem zetten." },
+      { fase: "Afronden", icon: CheckCircle2, titel: "Controleren & bevestigen", uitleg: "Nakijken of alles klopt en bevestigen in het systeem." },
+      { fase: "Afronden", icon: FileText, titel: "Formulier opmaken", uitleg: "Het voorschouwformulier netjes klaarmaken." },
+      { fase: "Afronden", icon: FolderPlus, titel: "Toevoegen aan map", uitleg: "Bij de map met de andere adressen in dezelfde plaats zetten." },
+    ],
+  },
 ];
 
 const FASES: { fase: Fase; kleur: string; tekst: string; icon: LucideIcon }[] = [
@@ -74,12 +107,12 @@ export function Werkprocessen() {
   return (
     <div className="space-y-4">
       {/* Kiezer: alle projecten in één rij; uitgewerkte processen tonen hun aantal stappen */}
-      <div className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+      <div className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
         {WERKPROCESSEN.map((w) => {
           const actief = w.key === wp.key; const WIcon = w.icon;
           return (
             <button key={w.key} type="button" onClick={() => kies(w.key)}
-              className={`flex shrink-0 snap-start items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 text-left transition ${actief ? "border-orange-400 bg-gradient-to-b from-orange-500 to-orange-600 text-white shadow-[0_10px_28px_-10px_rgba(249,115,22,.8)]" : "border-ink-200 bg-white text-ink-700 hover:border-brand-300"}`}>
+              className={`flex shrink-0 snap-start items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 text-left transition ${actief ? "border-transparent bg-gradient-to-b from-orange-500 to-orange-600 text-white shadow-[inset_0_1px_0_rgba(255,255,255,.25)]" : "border-ink-200 bg-white text-ink-700 hover:border-brand-300"}`}>
               <WIcon className="h-4 w-4 shrink-0" />
               <span>
                 <span className="block text-sm font-bold leading-tight">{w.titel}</span>

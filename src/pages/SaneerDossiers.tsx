@@ -1,3 +1,5 @@
+import { DocumentKnop } from "../components/DocumentKnop";
+import { exporteerDocumentenExcel } from "../lib/excel";
 import { PaginaIcoon } from "../components/PaginaIcoon";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
@@ -14,6 +16,7 @@ import { SaneerAgenda } from "../components/SaneerAgenda";
 import {
   haalDossiers, bewaarDossier, verwijderDossier, netPd, pdGeldig, speelruimteTot,
   REGIOS, STATUS_INFO, type Dossier, type Regio,
+  haalDossier,
 } from "../lib/saneerflow";
 
 // Saneren — pagina 1: het dossier.
@@ -177,7 +180,7 @@ function NieuwDossier({ onKlaar, onAnnuleer }: { onKlaar: (pd: string, regio: Re
 
 // ── Overzicht ──
 export function SaneerDossiers({ archiefExtra, initieelPd }: { archiefExtra?: ReactNode; initieelPd?: string }) {
-  const { currentUser, updateUser } = useApp();
+  const { currentUser, updateUser, bedrijf } = useApp();
   const [dossiers, setDossiers] = useState<Dossier[] | null>(null);
   const [nieuw, setNieuw] = useState(false);
   const [zoek, setZoek] = useState("");
@@ -322,11 +325,11 @@ export function SaneerDossiers({ archiefExtra, initieelPd }: { archiefExtra?: Re
           {zichtbaar.map((d) => {
             const info = STATUS_INFO[d.status] ?? STATUS_INFO.nieuw;
             return (
+              <div key={d.pd_nummer} className="overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-card transition-shadow hover:shadow-cardhover">
               <button
-                key={d.pd_nummer}
                 type="button"
                 onClick={() => setOpen(d.pd_nummer)}
-                className="w-full rounded-2xl border border-ink-200 bg-white p-4 text-left shadow-card transition-shadow hover:shadow-cardhover"
+                className="w-full p-4 text-left"
               >
                 {/* Zelfde opbouw als bij TAUW: een icoon, de naam van de locatie groot, en de rest
                     eronder. Het PD-nummer is een administratief kenmerk — je herkent een klus aan de
@@ -355,6 +358,18 @@ export function SaneerDossiers({ archiefExtra, initieelPd }: { archiefExtra?: Re
                     style={{ width: `${Math.round(((VOORTGANG[d.status] ?? 0) / 100) * 100)}%` }} />
                 </div>
               </button>
+              {/* Document (15-12-2026): het dossier met zijn groepen en uitvoeringsdagen als Excel. */}
+              {tab === "archief" && (
+                <div className="flex flex-wrap items-center gap-2 border-t border-ink-100 px-4 py-2.5">
+                  <DocumentKnop label="Dossier" onClick={() => void (async () => {
+                    const det = await haalDossier(d.pd_nummer);
+                    const rijen = (det?.clusters ?? []).map((c) => ({ "PD-nummer": d.pd_nummer, Gebouw: d.gebouw, Regio: d.regio, Groep: c.naam, Postcode: c.postcode, Adressen: c.adressen, Uitvoering: c.definitieve_datum ? datumNL(c.definitieve_datum) : (d.uitvoering_van ? datumNL(d.uitvoering_van) : "") }));
+                    exporteerDocumentenExcel(rijen.length ? rijen : [{ "PD-nummer": d.pd_nummer, Gebouw: d.gebouw, Regio: d.regio, Adressen: d.adressen ?? "", Uitvoering: d.uitvoering_van ? datumNL(d.uitvoering_van) : "" }],
+                      { bedrijfsnaam: bedrijf.naam, titel: `Saneren ${d.gebouw || d.pd_nummer}`, bestandsnaam: `Saneren_${d.pd_nummer}` });
+                  })()} />
+                </div>
+              )}
+              </div>
             );
           })}
         </div>

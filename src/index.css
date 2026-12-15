@@ -248,3 +248,6 @@ input::placeholder, textarea::placeholder { color: rgb(148 163 184); opacity: 1;
 @keyframes op-balk { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .op-balk { transform-origin: left; animation: op-balk 1.2s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 70ms + .2s); }
 @media (prefers-reduced-motion: reduce) { .op-in, .op-balk { animation: none !important; } }
+/* Agenda-chips in donkere panelen: verjaardag (roze) en de rest als zachte, doorschijnende tint. */
+.thema-donker :is(.rounded-2xl, .rounded-xl, .rounded-3xl).bg-white .bg-pink-50 { background-color: rgba(236,72,153,.18); }
+.thema-donker :is(.rounded-2xl, .rounded-xl, .rounded-3xl).bg-white .text-pink-700 { color: #fbcfe8; }

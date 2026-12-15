@@ -1,3 +1,5 @@
+import { WerkTabs, type WerkTab } from "../components/WerkTabs";
+import { DocumentKnop } from "../components/DocumentKnop";
 import { PaginaIcoon } from "../components/PaginaIcoon";
 import { pdTekst } from "../lib/pd";
 // Gasleidingen — vervangen van de bestaande gasleidingen, per plaats een project.
@@ -13,6 +15,7 @@ import { useMemo, useRef, useState } from "react";
 import {
   ArrowLeft, Check, ChevronDown, ChevronLeft, ChevronRight, DoorOpen, Download, Flame, FolderOpen, Loader2, Mail,
   MailCheck, Phone, Plus, Search, Settings2, Trash2, Upload, X, CalendarCheck, CalendarClock, Ban, Undo2,
+  Archive, RotateCcw,
 } from "lucide-react";
 import { useApp } from "../store/AppContext";
 import { Card } from "../components/ui";
@@ -44,15 +47,19 @@ export function Gasleidingen({ initieelProject }: { initieelProject?: string }) 
   const [gekozen, setGekozen] = useState<string | null>(initieelProject ?? null);
   if (!currentUser) return null;
   const isLeiding = currentUser.rol === "eigenaar" || currentUser.rol === "beheer" || currentUser.rol === "hr";
-  const zichtbaar = gasProjecten.filter((p) => !p.gearchiveerd && (isLeiding || !p.toegewezenAan || isToegewezen(p, currentUser.id)));
-  const open = zichtbaar.find((p) => p.id === gekozen);
+  const vanMij = gasProjecten.filter((p) => isLeiding || !p.toegewezenAan || isToegewezen(p, currentUser.id));
+  const open = vanMij.find((p) => p.id === gekozen);
   if (open) return <ProjectDetail project={open} adressen={gasAdressen.filter((a) => a.projectId === open.id)} terug={() => setGekozen(null)} isLeiding={isLeiding} />;
-  return <ProjectLijst projecten={zichtbaar} kies={setGekozen} isLeiding={isLeiding} />;
+  return <ProjectLijst projecten={vanMij} kies={setGekozen} isLeiding={isLeiding} />;
 }
 
 // ───────────────────────── Overzicht van de projecten ─────────────────────────
-function ProjectLijst({ projecten, kies, isLeiding }: { projecten: GasProject[]; kies: (id: string) => void; isLeiding: boolean }) {
-  const { gasAdressen, addGasProject, deleteGasProject } = useApp();
+function ProjectLijst({ projecten: alleProjecten, kies, isLeiding }: { projecten: GasProject[]; kies: (id: string) => void; isLeiding: boolean }) {
+  const { gasAdressen, addGasProject, deleteGasProject, updateGasProject } = useApp();
+  // Overzicht en archief (15-12-2026): gearchiveerde projecten met hun Excel-documenten staan in het Archief.
+  const [tab, setTab] = useState<WerkTab>("overzicht");
+  const archief = alleProjecten.filter((p) => p.gearchiveerd);
+  const projecten = tab === "archief" ? archief : alleProjecten.filter((p) => !p.gearchiveerd);
   const [naam, setNaam] = useState("");
   const [bezig, setBezig] = useState(false);
   const [fout, setFout] = useState("");
@@ -116,10 +123,12 @@ function ProjectLijst({ projecten, kies, isLeiding }: { projecten: GasProject[];
         </Card>
       )}
 
+      <WerkTabs tab={tab} setTab={setTab} klaar={0} archief={archief.length} zonderStedin />
+
       {projecten.length === 0 ? (
         <Card className="p-10 text-center">
           <Flame className="mx-auto h-10 w-10 text-ink-300" />
-          <p className="mt-3 text-sm text-ink-500">{isLeiding ? "Nog geen projecten. Maak hierboven een project aan en lees de adreslijst van Stedin in." : "Er staan nog geen projecten voor je klaar."}</p>
+          <p className="mt-3 text-sm text-ink-500">{tab === "archief" ? "Nog niets in het archief. Zet een afgerond project hier met \"Naar archief\"." : isLeiding ? "Nog geen projecten. Maak hierboven een project aan en lees de adreslijst van Stedin in." : "Er staan nog geen projecten voor je klaar."}</p>
         </Card>
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -142,7 +151,19 @@ function ProjectLijst({ projecten, kies, isLeiding }: { projecten: GasProject[];
                     </div>
                   </div>
                 </button>
-                {isLeiding && t.afgesproken === 0 && (
+                {tab === "archief" ? (
+                  <div className="flex flex-wrap items-center gap-2 border-t border-ink-100 px-4 py-2.5">
+                    <DocumentKnop label="Adreslijst" onClick={() => void exporteerGasAdreslijst(p, lijst)} />
+                    <DocumentKnop label="Planning" onClick={() => void exporteerGasPlanning(p, lijst)} />
+                    {isLeiding && <button type="button" onClick={() => updateGasProject(p.id, { gearchiveerd: false, gearchiveerdOp: undefined })} className="ml-auto inline-flex items-center gap-1.5 text-xs font-semibold text-ink-500 hover:text-ink-800"><RotateCcw className="h-3.5 w-3.5" /> Terugzetten</button>}
+                  </div>
+                ) : isLeiding && t.afgesproken > 0 ? (
+                  <div className="border-t border-ink-100 px-4 py-2 text-right">
+                    <button type="button" onClick={() => { if (confirm(`Project "${p.naam}" naar het archief verplaatsen?`)) updateGasProject(p.id, { gearchiveerd: true, gearchiveerdOp: new Date().toISOString() }); }}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-500 hover:text-ink-800"><Archive className="h-3.5 w-3.5" /> Naar archief</button>
+                  </div>
+                ) : null}
+                {tab !== "archief" && isLeiding && t.afgesproken === 0 && (
                   <div className="border-t border-ink-100 px-4 py-2 text-right">
                     <button type="button" onClick={() => { if (confirm(`Project "${p.naam}" met ${t.totaal} adressen verwijderen?`)) deleteGasProject(p.id); }}
                       className="inline-flex items-center gap-1.5 text-xs font-medium text-red-500 hover:text-red-700">

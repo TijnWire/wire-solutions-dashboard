@@ -1,3 +1,4 @@
+import { DocumentKnop } from "../components/DocumentKnop";
 import { PaginaIcoon } from "../components/PaginaIcoon";
 import { pdTekst } from "../lib/pd";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -62,6 +63,18 @@ export function Schouwafspraken({ soort = "schouw", extra }: { soort?: Soort; ex
   const [tab, setTab] = useState<WerkTab>("overzicht");
   const archiefMappen = bodem ? mappen.filter((m) => m.record?.boekhouding) : [];
   const zichtbaar = bodem ? (tab === "archief" ? archiefMappen : mappen.filter((m) => !m.record?.boekhouding)) : mappen;
+  // Schouwafspraken: het archief bestaat uit de afgelopen weken per map, elk met de planning-Excel van die week.
+  const schouwArchief = useMemo(() => {
+    if (bodem) return [];
+    const nuWeek = weekStartISO(vandaagISO());
+    const uit: { m: MapOverzicht; maandag: string; n: number }[] = [];
+    for (const m of mappen) {
+      const t = new Map<string, number>();
+      for (const a of m.afspraken) if (a.datum && isISODatum(a.datum) && a.status !== "Geannuleerd") { const w = weekStartISO(a.datum); if (w < nuWeek) t.set(w, (t.get(w) ?? 0) + 1); }
+      for (const [maandag, n] of t) uit.push({ m, maandag, n });
+    }
+    return uit.sort((a, b) => b.maandag.localeCompare(a.maandag) || a.m.naam.localeCompare(b.m.naam, "nl"));
+  }, [bodem, mappen]);
 
   if (!currentUser) return null;
   const isLeiding = currentUser.rol === "eigenaar" || currentUser.rol === "beheer" || currentUser.rol === "hr";
@@ -154,9 +167,28 @@ export function Schouwafspraken({ soort = "schouw", extra }: { soort?: Soort; ex
         </div>
       </Card>
 
-      {bodem && <WerkTabs tab={tab} setTab={setTab} klaar={0} archief={archiefMappen.length} zonderStedin />}
+      <WerkTabs tab={tab} setTab={setTab} klaar={0} archief={bodem ? archiefMappen.length : schouwArchief.length} zonderStedin />
 
-      {zichtbaar.length === 0 ? (
+      {!bodem && tab === "archief" ? (
+        schouwArchief.length === 0 ? (
+          <Card className="p-10 text-center"><FolderOpen className="mx-auto h-10 w-10 text-ink-300" /><p className="mt-3 text-sm text-ink-500">Nog geen afgelopen weken met afspraken.</p></Card>
+        ) : (
+          <Card className="divide-y divide-ink-100 p-0">
+            {schouwArchief.map(({ m, maandag, n }) => (
+              <div key={m.sleutel + maandag} className="flex flex-wrap items-center gap-3 px-4 py-3">
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-bold text-ink-900">{m.naam}</div>
+                  <div className="text-xs text-ink-500">Week {weekNummer(maandag)} · {n} {n === 1 ? "afspraak" : "afspraken"}</div>
+                </div>
+                <DocumentKnop label={`Planning week ${weekNummer(maandag)}`} onClick={() => {
+                  const { plaats, volgnummer } = schouwExportNaam(m.naam, new Set(users.map((u) => u.naam.split(" ")[0].toLowerCase())));
+                  void exporteerSchouwPlanning({ plaats, maandag, dagen: exportDagen(bouwWeek(m.record, maandag, m.afspraken, m.naam)), volgnummer });
+                }} />
+              </div>
+            ))}
+          </Card>
+        )
+      ) : zichtbaar.length === 0 ? (
         <Card className="p-10 text-center">
           <FolderOpen className="mx-auto h-10 w-10 text-ink-300" />
           <p className="mt-3 text-sm text-ink-500">{bodem && tab === "archief" ? "Nog geen afgeronde projecten. Een project komt hier zodra het in de map op \"Project afgerond\" is gezet." : bodem && mappen.length ? "Alle projecten zijn afgerond — je vindt ze onder Archief." : "Nog geen mappen. Maak hierboven een map voor de eerste stad of plaats."}</p>
@@ -258,6 +290,11 @@ export function Schouwafspraken({ soort = "schouw", extra }: { soort?: Soort; ex
                     </button>
                   </div>
                 )}
+                {bodem && tab === "archief" && (
+                  <div className="flex flex-wrap items-center gap-2 border-t border-ink-100 px-4 py-2.5">
+                    <DocumentKnop label="Volledige planning" onClick={() => void downloadBodemMap(m, (id) => users.find((u) => u.id === id)?.naam ?? "")} />
+                  </div>
+                )}
                 {isLeiding && m.record && m.afspraken.length === 0 && !m.record.boekhouding && !klaar && (
                   <div className="border-t border-ink-100 px-4 py-2 text-right">
                     <button
@@ -280,6 +317,25 @@ export function Schouwafspraken({ soort = "schouw", extra }: { soort?: Soort; ex
 
 // Weken (maandagen) van de hele bodemplanning: de dagen van de ingestelde periode plus de weken waar
 // afspraken op staan. Zonder beide: alleen de getoonde week.
+// Documenten in het archief (15-12-2026): de Excel van een map buiten de map zelf kunnen downloaden.
+function bodemTijdRecord(record: SchouwMap | undefined, naam: string): SchouwMap {
+  const basis = record ?? ({ id: "", naam, aangemaakt: "", bijgewerktOp: "" } as SchouwMap);
+  return { ...basis, planning: { ...(basis.planning ?? {}), tijden: { ...BODEM_TIJDEN, ...(basis.planning?.tijden ?? {}), minuten: 60 } } };
+}
+async function downloadBodemMap(m: MapOverzicht, naamVan: (id: string) => string) {
+  const tr = bodemTijdRecord(m.record, m.naam);
+  const weken = wekenVanPlanning(m.record, m.afspraken, weekStartISO(vandaagISO()));
+  const dagen = weken.flatMap((w) => exportDagen(bouwWeek(tr, w, m.afspraken, "")));
+  await exporteerBodemPlanning({ plaats: m.naam, maandag: weken[0], tot: weken[weken.length - 1], dagen, naamVan });
+}
+// Voor Stedin alleen de plaats: de naam van de medewerker achter de map ("Rotterdam (1) Rene") valt weg.
+function schouwExportNaam(naam: string, voornamen: Set<string>) {
+  const volgnummer = naam.match(/\((\d+)\)/)?.[1];
+  const woorden = naam.replace(/\(\d+\)/, " ").trim().split(/\s+/);
+  const plaats = woorden.length > 1 && voornamen.has(woorden[woorden.length - 1].toLowerCase()) ? woorden.slice(0, -1).join(" ") : woorden.join(" ");
+  return { plaats, volgnummer };
+}
+
 function wekenVanPlanning(map: SchouwMap | undefined, afspraken: Schouwafspraak[], terugval: string): string[] {
   const weken = new Set<string>();
   for (const d of planningDagen(map)) weken.add(weekStartISO(d));
@@ -515,9 +571,7 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
         // Voor Stedin alleen de plaats: de naam van de medewerker achter de map ("Rotterdam (1) Rene") valt weg.
         const voornamen = new Set(users.map((u) => u.naam.split(" ")[0].toLowerCase()));
         // Een volgnummer tussen haakjes ("Den Haag (1) Patrick") komt vooraan in de bestandsnaam.
-        const volgnummer = overzicht.naam.match(/\((\d+)\)/)?.[1];
-        const woorden = overzicht.naam.replace(/\(\d+\)/, " ").trim().split(/\s+/);
-        const plaats = woorden.length > 1 && voornamen.has(woorden[woorden.length - 1].toLowerCase()) ? woorden.slice(0, -1).join(" ") : woorden.join(" ");
+        const { plaats, volgnummer } = schouwExportNaam(overzicht.naam, voornamen);
         await exporteerSchouwPlanning({ plaats, maandag, dagen: exportDagen(week), volgnummer });
       }
     } finally {

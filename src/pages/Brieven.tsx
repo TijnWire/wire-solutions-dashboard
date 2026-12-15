@@ -1,3 +1,5 @@
+import { DocumentKnop } from "../components/DocumentKnop";
+import { exporteerDocumentenExcel } from "../lib/excel";
 import { PaginaIcoon } from "../components/PaginaIcoon";
 import { pdTekst } from "../lib/pd";
 import { useState, useEffect, Fragment, useRef } from "react";
@@ -1289,7 +1291,7 @@ function MapDetail({ naam, rondes, isLeiding, onOpenRonde, onTerug }: { naam: st
 
 // De balk boven de pagina. Dezelfde als bij Voorschouwen — één plek leren klikken is genoeg.
 export function Brieven({ initieelRonde, initieelMap }: { initieelRonde?: string; initieelMap?: string }) {
-  const { rondes, currentUser, updateRonde } = useApp();
+  const { rondes, currentUser, updateRonde, users, bedrijf } = useApp();
   const [openId, setOpenId] = useState<string | null>(initieelRonde ?? null);
   const [mapDetail, setMapDetail] = useState<string | null>(initieelMap ?? null); // geopende map-detailpagina
   const [nieuw, setNieuw] = useState(false);
@@ -1533,6 +1535,11 @@ export function Brieven({ initieelRonde, initieelMap }: { initieelRonde?: string
                   {m.items[0]?.gearchiveerdOp ? ` · gearchiveerd ${datumKort(m.items[0].gearchiveerdOp.slice(0, 10))}` : ""}
                 </div>
               </div>
+              {/* Document (15-12-2026): de straten van deze opdracht als Excel. */}
+              <DocumentKnop label="Excel" onClick={() => exporteerDocumentenExcel(m.items.map((r) => ({
+                Straat: r.straat, Plaats: r.plaats, "PD-nummer": pdTekst(r.pdNummer), Adressen: r.adressen.filter((a) => !a.ontbreekt).length,
+                Bezorger: users.find((u) => u.id === r.toegewezenAan)?.naam ?? "", "Gegooid op": r.verstuurdOp ? new Date(r.verstuurdOp).toLocaleDateString("nl-NL") : "",
+              })), { bedrijfsnaam: bedrijf.naam, titel: `Brieven ${m.naam}`, bestandsnaam: `Brieven_${m.naam.replace(/[^\w-]+/g, "_")}`, opsteller: currentUser?.naam })} />
               <button type="button" onClick={() => terugUitArchief(m.items)}
                 className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-lg sm:w-auto border border-ink-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 hover:bg-ink-50">
                 <RotateCcw className="h-4 w-4" /> Terugzetten
