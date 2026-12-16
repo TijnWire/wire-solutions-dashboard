@@ -196,7 +196,7 @@ export function exportDagen(week: SchouwDag[]): SchouwExportDag[] {
       regels: d.regels.flatMap<SchouwExportRegel>((r) => {
         const actief = r.afspraken.filter((a) => a.status !== "Geannuleerd");
         // Vervolg van een langere afspraak: hetzelfde adres nog een keer, zodat het vak op de planning bezet is.
-        if (actief.length === 0 && r.vervolg?.length) return r.vervolg.map((a) => ({ tijd: r.tijd, straat: a.straat.trim(), huisnummer: a.huisnummer.trim(), telefoon: a.telefoon.trim(), opmerking: "(vervolg)", blok: r.blok, naam: (a.contactNaam ?? "").trim(), monteur: a.toegewezenAan ?? "" }));
+        if (actief.length === 0 && r.vervolg?.length) return r.vervolg.map((a) => ({ tijd: r.tijd, straat: a.straat.trim(), huisnummer: a.huisnummer.trim(), telefoon: a.telefoon.trim(), opmerking: (a.notitie ?? "").trim(), blok: r.blok, naam: (a.contactNaam ?? "").trim(), monteur: a.toegewezenAan ?? "" }));
         if (actief.length === 0) return r.eigenVak ? [{ tijd: r.tijd, straat: "", huisnummer: "", telefoon: "", opmerking: "", blok: r.blok }] : [];
         return actief.map((a) => ({ tijd: r.tijd, straat: a.straat.trim(), huisnummer: a.huisnummer.trim(), telefoon: a.telefoon.trim(), opmerking: a.notitie.trim(), blok: r.blok, naam: (a.contactNaam ?? "").trim(), monteur: a.toegewezenAan ?? "" }));
       }),

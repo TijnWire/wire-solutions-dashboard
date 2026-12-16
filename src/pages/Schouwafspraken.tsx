@@ -347,6 +347,15 @@ export function Schouwafspraken({ soort = "schouw", extra, initieelMap }: { soor
 
 // Weken (maandagen) van de hele bodemplanning: de dagen van de ingestelde periode plus de weken waar
 // afspraken op staan. Zonder beide: alleen de getoonde week.
+// Eindtijd van een afspraak over meerdere tijdvakken: het vak erna, of anders + 1 uur per vak.
+function eindTijd(regels: { tijd: string }[], idx: number, duur: number, start: string): string {
+  const na = regels[idx + duur]?.tijd;
+  if (na) return na;
+  const m = /^(\d{1,2}):(\d{2})$/.exec(start);
+  if (!m) return start;
+  const min = Number(m[1]) * 60 + Number(m[2]) + duur * 60;
+  return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+}
 // Het jaar van een (ISO-)week: dat van de donderdag, zodat week 1 van 2027 ook 2027 heet.
 const weekJaar = (maandag: string) => { const d = new Date(maandag + "T12:00:00"); d.setDate(d.getDate() + 3); return d.getFullYear(); };
 // Documenten in het archief (15-12-2026): de Excel van een map buiten de map zelf kunnen downloaden.
@@ -1033,12 +1042,10 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
                 twee && r.blok === 2 && (ri === 0 || dag.regels[ri - 1].blok !== 2) ? (
                   <div key={`${dag.datum}-tussen`} className="h-2.5 bg-orange-400" aria-label="Tweede planning" title="Tweede planning" />
                 ) : null,
-                r.afspraken.length === 0 && r.vervolg?.length ? (
-                  <div key={`${dag.datum}-${r.blok}-${r.tijd}-vervolg`} className="flex items-center gap-3 bg-brand-50/40 px-4 py-2">
-                    <span className="w-14 text-sm font-semibold tabular-nums text-ink-700">{tijdLabel(r.tijd)}</span>
-                    <span className="min-w-0 truncate text-sm text-ink-500">↳ {r.vervolg.map((a) => `${a.straat} ${a.huisnummer}`).join(", ")} <span className="text-xs text-ink-400">(vervolg)</span></span>
-                  </div>
-                ) : r.afspraken.length === 0 ? (
+                // Een afspraak van meerdere tijdvakken staat als één blok op de eerste tijd (bijv. 8.00 – 10.00);
+                // de volgende vakken tonen we niet apart (16-12-2026).
+                r.afspraken.length === 0 && r.vervolg?.length ? null
+: r.afspraken.length === 0 ? (
                   <div key={`${dag.datum}-${r.blok}-${r.tijd}`} className="flex items-center gap-3 px-4 py-2">
                     <span className="w-14 text-sm font-semibold tabular-nums text-ink-700">{tijdLabel(r.tijd)}</span>
                     <span className="text-sm text-ink-400">Vrij</span>
@@ -1049,7 +1056,9 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
                 ) : (
                   r.afspraken.map((a, i) => (
                     <div key={a.id} className="flex flex-wrap items-start gap-x-3 gap-y-1 px-4 py-2.5">
-                      <span className="w-14 text-sm font-semibold tabular-nums text-ink-700">{i === 0 ? (r.tijd ? tijdLabel(r.tijd) : "—") : ""}</span>
+                      <span className="w-14 text-sm font-semibold tabular-nums text-ink-700">{i === 0 ? (r.tijd ? (
+                        (a.duur ?? 1) > 1 ? <span className="flex flex-col leading-tight">{tijdLabel(r.tijd)}<span className="text-xs font-medium text-ink-400">– {tijdLabel(eindTijd(dag.regels, ri, a.duur ?? 1, r.tijd))}</span></span> : tijdLabel(r.tijd)
+                      ) : "—") : ""}</span>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-bold text-ink-900">{a.straat} {a.huisnummer}</span>
