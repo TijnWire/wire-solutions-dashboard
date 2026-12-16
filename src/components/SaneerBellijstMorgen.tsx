@@ -4,7 +4,7 @@
 // "verstuurd" onthoudt dit apparaat.
 import { useEffect, useMemo, useState } from "react";
 import { Check, Copy, Loader2, MessageSquare, Phone, PhoneCall } from "lucide-react";
-import { Card } from "./ui";
+import { Teller } from "./Teller";
 import { haalDossier, type Dossier } from "../lib/saneerflow";
 import { haalFlowAdressen, type FlowAdres } from "../lib/saneerflowWerk";
 
@@ -12,27 +12,6 @@ const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
 const dagLang = (s: string) => new Date(s + "T00:00:00").toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" });
 
 // De dag(en) die morgen gebeld moeten zijn: morgen, en op vrijdag tot en met maandag.
-// Rustig, zakelijk: een ring die meeloopt met de voortgang, een vinkje als alles af is, en een
-// zacht ademende stip zolang er nog iets te doen is.
-function VoortgangIcoon({ klaar, totaal, kleur, spoor, children, licht = false }: { klaar: number; totaal: number; kleur: string; spoor: string; children: React.ReactNode; licht?: boolean }) {
-  const pct = totaal ? klaar / totaal : 0;
-  const af = totaal > 0 && klaar >= totaal;
-  const omtrek = 2 * Math.PI * 19;
-  return (
-    <span className="relative flex h-12 w-12 shrink-0 items-center justify-center">
-      <svg viewBox="0 0 44 44" className="absolute inset-0 h-12 w-12 -rotate-90">
-        <circle cx="22" cy="22" r="19" fill="none" stroke={spoor} strokeWidth="3" />
-        <circle cx="22" cy="22" r="19" fill="none" stroke={af ? "#4ade80" : kleur} strokeWidth="3" strokeLinecap="round"
-          strokeDasharray={omtrek} strokeDashoffset={omtrek * (1 - pct)} className="transition-[stroke-dashoffset] duration-700 ease-out" />
-      </svg>
-      <span className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors duration-500 ${af ? "bg-green-500 text-white" : licht ? "bg-white/20 text-white" : "bg-white text-ink-700 shadow-sm"}`}>
-        {af ? <Check className="sb-pop h-4 w-4" /> : children}
-      </span>
-      {totaal > 0 && !af && <span className={`sb-adem absolute right-0 top-0 h-2.5 w-2.5 rounded-full ring-2 ${licht ? "bg-yellow-300 ring-white/60" : "ring-white"}`} style={licht ? undefined : { background: kleur }} />}
-    </span>
-  );
-}
-
 export function belDagen(vandaag = new Date()): string[] {
   const uit: string[] = [];
   const d = new Date(vandaag);
@@ -62,6 +41,7 @@ export function SaneerBellijstMorgen({ dossiers }: { dossiers: Dossier[] }) {
   const [gebeld, setGebeld] = useState<Record<string, string>>(() => lees(GEBELD_KEY));
   const [verstuurd, setVerstuurd] = useState<Record<string, string>>(() => lees(SMS_KEY));
   const [gekopieerd, setGekopieerd] = useState(false);
+  const [tab, setTab] = useState<"bel" | "sms">("bel");
 
   // Alleen dossiers waarvan de uitvoering rond die dagen valt.
   const kandidaten = useMemo(
@@ -117,99 +97,111 @@ export function SaneerBellijstMorgen({ dossiers }: { dossiers: Dossier[] }) {
     try { await navigator.clipboard.writeText(nummers); setGekopieerd(true); setTimeout(() => setGekopieerd(false), 2000); } catch { /* */ }
   };
 
-  const regelKop = (a: FlowAdres, dossier: Dossier, datum: string, tijd: string) => (
-    <div className="min-w-0 flex-1">
-      <div className="text-sm font-bold text-ink-900">{adresTekst(a)}</div>
-      <div className="text-xs text-ink-500">{[a.bewoner, dossier.gebouw, dagen.length > 1 ? dagLang(datum) : "", tijd ? `${tijd.replace(":", ".")} uur` : ""].filter(Boolean).join(" · ")}</div>
-    </div>
-  );
-
-  const laden = (tekst: string) => <div className="flex items-center gap-2 px-4 py-4 text-sm text-ink-500"><Loader2 className="h-4 w-4 animate-spin" /> {tekst}</div>;
-  const leeg = <p className="flex items-center gap-2 px-4 py-4 text-sm text-ink-500"><Check className="h-4 w-4 text-green-600" /> Er staan morgen geen afspraken voor saneren.</p>;
+  // ── Dagtaken (16-12-2026): één paneel met twee "missie"-tegels (Bellen / SMS) die zich vullen als een
+  // vloeistof naarmate er gebeld en verstuurd is; de gekozen tegel toont de lijst eronder. Een draaiende
+  // gloed-rand maakt het paneel opvallend zonder druk te zijn.
+  const belKlaar = lijst.filter((r) => gebeld[r.adres.id]).length;
+  const smsKlaar = metNummer.filter((r) => verstuurd[r.adres.id]).length;
+  const tegels = [
+    { k: "bel" as const, titel: "Bellen", Icon: PhoneCall, klaar: belKlaar, totaal: lijst.length, kleur: "from-orange-400 to-orange-600", vloeistof: "rgba(249,115,22,.55)", woord: "gebeld" },
+    { k: "sms" as const, titel: "SMS", Icon: MessageSquare, klaar: smsKlaar, totaal: metNummer.length, kleur: "from-sky-400 to-blue-600", vloeistof: "rgba(56,189,248,.5)", woord: "verstuurd" },
+  ];
+  const initialen = (a: FlowAdres) => (a.bewoner || a.straat).split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+  const rij = (r: Regel, i: number) => {
+    const { adres: a, datum, tijd, dossier } = r;
+    const klaar = tab === "bel" ? !!gebeld[a.id] : !!verstuurd[a.id];
+    return (
+      <div key={a.id} style={{ ["--i" as string]: Math.min(i, 10) }}
+        className={`op-in flex flex-wrap items-center gap-3 rounded-2xl border px-3 py-2.5 transition-all duration-500 ${klaar ? "border-green-400/30 bg-green-500/10" : "border-white/10 bg-white/[.04] hover:bg-white/[.08]"}`}>
+        <span className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-extrabold text-white transition-all duration-500 ${klaar ? "bg-green-500" : tab === "bel" ? "bg-gradient-to-br from-orange-400 to-orange-600" : "bg-gradient-to-br from-sky-400 to-blue-600"}`}>
+          {klaar ? <Check className="sb-pop h-5 w-5" /> : initialen(a)}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className={`truncate text-sm font-bold transition-colors ${klaar ? "text-white/50 line-through decoration-green-400/70" : "text-white"}`}>{adresTekst(a)}</div>
+          <div className="truncate text-xs text-white/50">{[a.bewoner, dossier.gebouw, dagen.length > 1 ? dagLang(datum) : "", tijd ? `${tijd.replace(":", ".")} uur` : ""].filter(Boolean).join(" · ")}</div>
+        </div>
+        {tab === "bel" ? (
+          a.telefoon
+            ? <a href={`tel:${telLink(a.telefoon)}`} className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-3 py-2 text-sm font-bold text-white shadow-[0_8px_20px_-10px_rgba(249,115,22,.9)] hover:bg-orange-400 active:scale-95"><Phone className="h-4 w-4" /> Bel</a>
+            : <span className="text-xs font-semibold text-amber-300">geen nummer</span>
+        ) : (
+          <a href={`sms:${telLink(a.telefoon)}?&body=${encodeURIComponent(smsTekst(r))}`} onClick={() => zetVerstuurd(a.id, true)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-3 py-2 text-sm font-bold text-white shadow-[0_8px_20px_-10px_rgba(14,165,233,.9)] hover:bg-sky-400 active:scale-95"><MessageSquare className="h-4 w-4" /> SMS</a>
+        )}
+        <button type="button" onClick={() => (tab === "bel" ? zetGebeld : zetVerstuurd)(a.id, !klaar)} aria-pressed={klaar}
+          title={klaar ? "Terugzetten" : tab === "bel" ? "Markeer als gebeld" : "Markeer als verstuurd"}
+          className={`flex h-9 w-9 items-center justify-center rounded-xl border transition active:scale-90 ${klaar ? "border-green-400 bg-green-500 text-white" : "border-white/20 text-white/50 hover:border-green-400 hover:text-green-300"}`}>
+          <Check className="h-4 w-4" />
+        </button>
+      </div>
+    );
+  };
+  const zichtbaar = tab === "bel" ? lijst : metNummer;
+  const gesorteerd = [...zichtbaar].sort((a, b) => Number(tab === "bel" ? !!gebeld[a.adres.id] : !!verstuurd[a.adres.id]) - Number(tab === "bel" ? !!gebeld[b.adres.id] : !!verstuurd[b.adres.id]));
 
   return (
-    <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-      {/* Vandaag bellen */}
-      <Card className="overflow-hidden border-orange-300 p-0 shadow-[0_18px_40px_-24px_rgba(234,88,12,.7)]">
-        <div className="relative flex flex-wrap items-center justify-between gap-2 overflow-hidden bg-gradient-to-br from-orange-500 via-orange-600 to-orange-700 px-4 py-4 text-white">
-          <PhoneCall className="pointer-events-none absolute -right-4 -top-4 h-24 w-24 rotate-12 text-white/10" />
-          <div className="flex items-center gap-3">
-            {/* Voortgangsring rond het icoon: vult zich per gebeld adres; zachte statusstip zolang er nog werk is (16-12-2026). */}
-            <VoortgangIcoon licht klaar={lijst.filter((x) => gebeld[x.adres.id]).length} totaal={lijst.length} kleur="#ffffff" spoor="rgba(255,255,255,.3)"><PhoneCall className="h-[18px] w-[18px]" /></VoortgangIcoon>
-            <div>
-              <h3 className="text-base font-extrabold tracking-tight">Vandaag bellen</h3>
-              <p className="text-xs text-white/80">Afspraken van {periode} — vandaag nabellen.</p>
+    <div className="relative overflow-hidden rounded-3xl p-[2px] shadow-[0_24px_60px_-30px_rgba(234,88,12,.8)]">
+      {/* Draaiende gloed-rand */}
+      <div className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[160%] -translate-x-1/2 -translate-y-1/2 animate-[spin_7s_linear_infinite] bg-[conic-gradient(from_0deg,#f97316,#fbbf24,#38bdf8,#2563eb,#f97316)] opacity-80" />
+      <div className="relative rounded-[22px] bg-gradient-to-b from-[#24120a] to-[#140904] p-4 text-white sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.2em] text-orange-300">
+              <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-orange-400 opacity-60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-orange-400" /></span>
+              Dagtaken saneren
             </div>
+            <h3 className="mt-0.5 text-lg font-extrabold tracking-tight">Vandaag bellen & SMS versturen</h3>
+            <p className="text-xs text-white/55">Voor {periode} — altijd een dag van tevoren.</p>
           </div>
-          {lijst.length > 0 && <span className="relative rounded-full bg-white/20 px-2.5 py-1 text-xs font-bold tabular-nums ring-1 ring-white/30">{lijst.filter((r) => gebeld[r.adres.id]).length} / {lijst.length} gebeld</span>}
+          {tab === "sms" && metNummer.some((r) => !verstuurd[r.adres.id]) && (
+            <button type="button" onClick={kopieerNummers} className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-2 text-xs font-bold text-white ring-1 ring-white/15 hover:bg-white/20">
+              <Copy className="h-3.5 w-3.5" /> {gekopieerd ? "Gekopieerd" : "Nummers kopiëren"}
+            </button>
+          )}
         </div>
-        {regels === null ? laden("Afspraken van morgen ophalen…") : lijst.length === 0 ? leeg : (
-          <div className="divide-y divide-ink-100">
-            {lijst.map(({ adres: a, datum, tijd, dossier }) => {
-              const klaar = !!gebeld[a.id];
-              return (
-                <div key={a.id} className={`flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 ${klaar ? "bg-green-50/60" : ""}`}>
-                  {regelKop(a, dossier, datum, tijd)}
-                  {a.telefoon
-                    ? <a href={`tel:${telLink(a.telefoon)}`} className="inline-flex items-center gap-1.5 rounded-lg border border-brand-200 bg-white px-3 py-1.5 text-sm font-semibold text-brand-700 hover:bg-brand-50"><Phone className="h-4 w-4" /> {a.telefoon}</a>
-                    : <span className="text-xs font-semibold text-amber-700">geen nummer</span>}
-                  <button type="button" onClick={() => zetGebeld(a.id, !klaar)}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold ${klaar ? "bg-green-600 text-white" : "border border-ink-200 bg-white text-ink-700 hover:bg-ink-50"}`}>
-                    <Check className="h-4 w-4" /> {klaar ? "Gebeld" : "Gebeld?"}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </Card>
 
-      {/* Vandaag SMS versturen */}
-      <Card className="overflow-hidden border-sky-300 p-0 shadow-[0_18px_40px_-24px_rgba(2,132,199,.7)]">
-        <div className="relative flex flex-wrap items-center justify-between gap-2 overflow-hidden bg-gradient-to-br from-sky-500 via-sky-600 to-blue-700 px-4 py-4 text-white">
-          <MessageSquare className="pointer-events-none absolute -right-4 -top-4 h-24 w-24 -rotate-12 text-white/10" />
-          <div className="flex items-center gap-3">
-            <VoortgangIcoon licht klaar={metNummer.filter((x) => verstuurd[x.adres.id]).length} totaal={metNummer.length} kleur="#ffffff" spoor="rgba(255,255,255,.3)"><MessageSquare className="h-[18px] w-[18px]" /></VoortgangIcoon>
-            <div>
-              <h3 className="text-base font-extrabold tracking-tight">Vandaag SMS versturen</h3>
-              <p className="text-xs text-white/80">Herinnering voor {periode} — altijd een dag van tevoren.</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            {metNummer.length > 0 && <span className="rounded-full bg-white/20 px-2.5 py-1 text-xs font-bold tabular-nums ring-1 ring-white/30">{metNummer.filter((r) => verstuurd[r.adres.id]).length} / {metNummer.length} verstuurd</span>}
-            {metNummer.some((r) => !verstuurd[r.adres.id]) && (
-              <button type="button" onClick={kopieerNummers} className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-sky-700 shadow-sm hover:bg-sky-50">
-                <Copy className="h-3.5 w-3.5" /> {gekopieerd ? "Gekopieerd" : "Nummers kopiëren"}
-              </button>
-            )}
-          </div>
-        </div>
-        {regels === null ? laden("Afspraken van morgen ophalen…") : lijst.length === 0 ? leeg : (
-          <div className="divide-y divide-ink-100">
-            {lijst.map((r) => {
-              const { adres: a, datum, tijd, dossier } = r;
-              const klaar = !!verstuurd[a.id];
-              return (
-                <div key={a.id} className={`flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 ${klaar ? "bg-green-50/60" : ""}`}>
-                  {regelKop(a, dossier, datum, tijd)}
-                  {a.telefoon ? (
-                    <>
-                      <a href={`sms:${telLink(a.telefoon)}?&body=${encodeURIComponent(smsTekst(r))}`} onClick={() => zetVerstuurd(a.id, true)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-white px-3 py-1.5 text-sm font-semibold text-sky-700 hover:bg-sky-50">
-                        <MessageSquare className="h-4 w-4" /> SMS {a.telefoon}
-                      </a>
-                      <button type="button" onClick={() => zetVerstuurd(a.id, !klaar)}
-                        className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold ${klaar ? "bg-green-600 text-white" : "border border-ink-200 bg-white text-ink-700 hover:bg-ink-50"}`}>
-                        <Check className="h-4 w-4" /> {klaar ? "Verstuurd" : "Verstuurd?"}
-                      </button>
-                    </>
-                  ) : <span className="text-xs font-semibold text-amber-700">geen nummer</span>}
+        {/* Twee missie-tegels: tikken = die lijst tonen; de vloeistof stijgt met de voortgang */}
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          {tegels.map(({ k, titel, Icon, klaar, totaal, kleur, vloeistof, woord }) => {
+            const pct = totaal ? Math.round((klaar / totaal) * 100) : 0;
+            const af = totaal > 0 && klaar >= totaal;
+            const actief = tab === k;
+            return (
+              <button key={k} type="button" onClick={() => setTab(k)}
+                className={`relative isolate overflow-hidden rounded-2xl border p-3.5 text-left transition-all duration-300 sm:p-4 ${actief ? "border-white/40 bg-white/[.08] shadow-[inset_0_1px_0_rgba(255,255,255,.15)]" : "border-white/10 bg-white/[.03] opacity-75 hover:opacity-100"}`}>
+                {/* vloeistof met golf */}
+                {totaal > 0 && <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 transition-[height] duration-1000 ease-out" style={{ height: `${Math.max(pct, 6)}%` }}>
+                  <svg viewBox="0 0 200 20" preserveAspectRatio="none" className="sb-golfje absolute -top-[9px] left-0 h-[10px] w-[200%]"><path d="M0 10 Q 25 0 50 10 T 100 10 T 150 10 T 200 10 V20 H0 Z" fill={af ? "rgba(34,197,94,.45)" : vloeistof} /></svg>
+                  <div className="h-full w-full" style={{ background: af ? "rgba(34,197,94,.45)" : vloeistof }} />
+                </div>}
+                <div className="flex items-center justify-between">
+                  <span className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-lg ${af ? "from-green-400 to-green-600" : kleur}`}>
+                    {af ? <Check className="sb-pop h-5 w-5" /> : <Icon className={`h-5 w-5 ${totaal ? "sb-tik" : ""}`} />}
+                  </span>
+                  <span className="text-xs font-bold tabular-nums text-white/70">{klaar}/{totaal}</span>
                 </div>
-              );
-            })}
-          </div>
-        )}
-      </Card>
+                <div className="mt-3 text-[11px] font-bold uppercase tracking-widest text-white/60">{titel}</div>
+                <div className="text-2xl font-extrabold leading-tight tabular-nums">
+                  {regels === null ? "…" : af ? "Klaar" : totaal === 0 ? "—" : <>nog <Teller waarde={totaal - klaar} /></>}
+                </div>
+                <div className="text-[11px] text-white/50">{totaal === 0 ? "niets te doen" : `${pct}% ${woord}`}</div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Lijst van de gekozen tegel */}
+        <div className="mt-4 space-y-2">
+          {regels === null ? (
+            <div className="flex items-center gap-2 rounded-2xl bg-white/[.04] px-4 py-4 text-sm text-white/60"><Loader2 className="h-4 w-4 animate-spin" /> Afspraken van morgen ophalen…</div>
+          ) : zichtbaar.length === 0 ? (
+            <div className="flex items-center gap-3 rounded-2xl border border-dashed border-white/15 px-4 py-5 text-sm text-white/60">
+              <span className="sb-zweef flex h-9 w-9 items-center justify-center rounded-full bg-green-500/15 text-green-300"><Check className="h-5 w-5" /></span>
+              {lijst.length === 0 ? "Morgen geen afspraken voor saneren — niets te bellen of te sms'en." : "Geen telefoonnummers om te sms'en."}
+            </div>
+          ) : gesorteerd.map(rij)}
+        </div>
+      </div>
     </div>
   );
 }

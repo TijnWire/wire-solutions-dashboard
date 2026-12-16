@@ -236,6 +236,7 @@ type AppState = {
   updateGasProject: (id: string, patch: Partial<GasProject>) => void;
   deleteGasProject: (id: string) => void;
   updateGasAdressen: (ids: string[], patch: Partial<GasAdres> | ((a: GasAdres) => Partial<GasAdres>)) => void;
+  addGasAdres: (a: Omit<GasAdres, "id">) => string;
   schouwMappen: SchouwMap[];
   blancoBrieven: BlancoBrief[];
   saneerChecklists: SaneerChecklist[];
@@ -2323,6 +2324,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const nu = new Date().toISOString();
     setGasAdressen((prev) => prev.map((a) => (set.has(a.id) ? { ...a, ...(typeof patch === "function" ? patch(a) : patch), bijgewerktOp: nu } : a)));
   };
+  // Los adres toevoegen (bijv. een bodemadres dat niet op de lijst stond en meteen weigert of vrij inplant).
+  const addGasAdres: AppState["addGasAdres"] = (a) => {
+    const id = nextId("ga");
+    setGasAdressen((prev) => [...prev, { ...a, id, bijgewerktOp: new Date().toISOString() }]);
+    return id;
+  };
   const deleteSchouw: AppState["deleteSchouw"] = (id) => {
     setSchouwafspraken((prev) => prev.filter((x) => x.id !== id));
     tomb("schouwafspraken", id);
@@ -2447,6 +2454,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         updateGasProject,
         deleteGasProject,
         updateGasAdressen,
+        addGasAdres,
         blancoBrieven,
         saneerChecklists,
         addSaneerChecklist,

@@ -318,6 +318,11 @@ export function Schouwafspraken({ soort = "schouw", extra, initieelMap }: { soor
                 {bodem && tab === "archief" && (
                   <div className="flex flex-wrap items-center gap-2 border-t border-ink-100 px-4 py-2.5">
                     <DocumentKnop label="Volledige planning" onClick={() => void downloadBodemMap(m, (id) => users.find((u) => u.id === id)?.naam ?? "")} />
+                    {/* Terugzetten uit het archief (16-12-2026): de map komt weer bij Overzicht. */}
+                    {isLeiding && m.record && (
+                      <button type="button" onClick={() => { if (confirm(`"${m.naam}" terugzetten uit het archief?`)) updateSchouwMap(m.record!.id, { boekhouding: undefined, afgerondOp: undefined }); }}
+                        className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-ink-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-ink-700 hover:bg-ink-50"><RotateCcw className="h-3.5 w-3.5" /> Terugzetten</button>
+                    )}
                   </div>
                 )}
                 {isLeiding && m.record && m.afspraken.length === 0 && !m.record.boekhouding && !klaar && (
@@ -390,7 +395,7 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
   const soortVeld = bodem ? ("bodem" as const) : undefined;
   // De vaste tijdvakken van Den Haag en Rotterdam gelden alleen voor schouwafspraken.
   const plaatsTijden = bodem ? "" : overzicht.naam;
-  const { users, currentUser, addSchouw, updateSchouw, deleteSchouw, addSchouwMap, updateSchouwMap, gasAdressen, updateGasAdressen, schouwMappen: alleMappen } = useApp();
+  const { users, currentUser, addSchouw, updateSchouw, deleteSchouw, addSchouwMap, updateSchouwMap, gasAdressen, updateGasAdressen, addGasAdres, schouwMappen: alleMappen } = useApp();
   const { record, afspraken } = overzicht;
   const nieuweMapId = useRef("");
   // Alle mappen met deze plaatsnaam (normaal één); opmerkingen van eventuele dubbele mappen samen tonen.
@@ -506,8 +511,22 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
   };
   // Bewoner kiest ervoor zelf vrij in te plannen: geen vaste datum/tijd in de planning, maar het adres is
   // wél klaar (groen) — hier hoeft niemand meer langs.
+  // Nieuwe afspraak voor een adres dat (nog) niet op de lijst staat: het adres toevoegen aan deze map (16-12-2026).
+  const nieuwLijstAdres = (status: "vrij" | "weigert") => {
+    if (!form) return;
+    const m = form.huisnummer.trim().match(/^(\d+)\s*(.*)$/);
+    addGasAdres({
+      projectId: `bodem:${overzicht.sleutel}`, volgorde: lijstAdressen.length + 1, straat: form.straat.trim(),
+      huisnummer: m ? m[1] : form.huisnummer.trim(), toevoeging: m ? m[2].trim().toUpperCase() : "", postcode: "", plaats: overzicht.naam,
+      status, naam: form.naam.trim() || undefined, telefoon: form.telefoon.trim() || undefined, opmerking: form.notitie.trim() || undefined,
+      afgesprokenOp: new Date().toISOString(), afgesprokenDoor: currentUser.id,
+    });
+    if (bewerkId) deleteSchouw(bewerkId);
+    sluit();
+  };
   const zetVrij = () => {
-    if (!form || !formLijst || !form.naam.trim()) return;
+    if (!form || !form.naam.trim()) return;
+    if (!formLijst) { if (form.straat.trim() && form.huisnummer.trim()) nieuwLijstAdres("vrij"); return; }
     updateGasAdressen([formLijst.id], {
       status: "vrij", naam: form.naam.trim(), telefoon: form.telefoon.trim() || undefined, opmerking: form.notitie.trim() || undefined,
       datum: undefined, blok: undefined, afgesprokenOp: new Date().toISOString(), afgesprokenDoor: currentUser.id,
@@ -529,7 +548,7 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
   // "Vrij in te plannen" en "Weigert" ook daar kunnen (15-12-2026).
   const nrSleutel = (v: string) => v.replace(/\s+/g, "").toLowerCase();
   const formLijst = form?.lijstId ? lijstAdressen.find((x) => x.id === form.lijstId)
-    : bodem && bewerkId && form ? lijstAdressen.find((x) => x.straat.trim().toLowerCase() === form.straat.trim().toLowerCase() && nrSleutel(`${x.huisnummer}${x.toevoeging ?? ""}`) === nrSleutel(form.huisnummer)) : undefined;
+    : bodem && form && form.straat.trim() && form.huisnummer.trim() ? lijstAdressen.find((x) => x.straat.trim().toLowerCase() === form.straat.trim().toLowerCase() && nrSleutel(`${x.huisnummer}${x.toevoeging ?? ""}`) === nrSleutel(form.huisnummer)) : undefined;
   const set = (p: Partial<FormState>) => setForm((f) => (f ? { ...f, ...p } : f));
 
   const opslaan = () => {
@@ -722,7 +741,6 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
                 <span className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-700">
                   <CheckCircle2 className="h-4 w-4" /> Afgerond · bij de boekhouding om te factureren
                 </span>
-                <button type="button" onClick={() => updateSchouwMap(record.id, { boekhouding: undefined, afgerondOp: undefined })} className="text-xs font-medium text-ink-400 hover:text-ink-600">ongedaan maken</button>
               </div>
             ) : (
               <span className="inline-flex items-center gap-1.5 rounded-lg bg-green-50 px-3 py-2 text-sm font-semibold text-green-700">
@@ -889,9 +907,13 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
                 <Plus className="h-4 w-4" /> {bewerkId ? "Opslaan" : "Toevoegen"}
               </button>
               <button type="button" onClick={sluit} className="inline-flex items-center justify-center rounded-lg border border-ink-200 bg-white px-5 py-2.5 text-sm font-semibold text-ink-700 hover:bg-ink-50">Annuleren</button>
-              {bodem && formLijst && formLijst.status !== "weigert" && formLijst.status !== "vrij" && (
+              {bodem && (!formLijst || (formLijst.status !== "weigert" && formLijst.status !== "vrij")) && (
                 <button type="button" onClick={zetVrij} disabled={!form.naam.trim()} title={form.naam.trim() ? "Bewoner plant zelf vrij in — geen vaste datum en tijd" : "Vul eerst de naam van de bewoner in"}
                   className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-green-300 bg-green-50 px-4 py-2.5 text-sm font-semibold text-green-800 hover:bg-green-100 disabled:opacity-40"><CalendarClock className="h-4 w-4" /> Vrij in te plannen</button>
+              )}
+              {bodem && !formLijst && (
+                <button type="button" disabled={!form.straat.trim() || !form.huisnummer.trim()} onClick={() => { if (confirm(`${form.straat} ${form.huisnummer}: bewoner werkt niet mee?`)) nieuwLijstAdres("weigert"); }}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-red-600 bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-red-700 disabled:opacity-40 sm:ml-auto"><Ban className="h-4 w-4" /> Weigert</button>
               )}
               {formLijst && (!bewerkId || bodem) && (formLijst.status === "weigert" || formLijst.status === "vrij" ? (
                 <button type="button" onClick={() => { updateGasAdressen([formLijst.id], { status: "open" }); sluit(); }} className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-ink-200 px-4 py-2.5 sm:ml-auto text-sm font-semibold text-ink-700 hover:bg-ink-50">Weer open zetten</button>

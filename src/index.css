@@ -258,3 +258,11 @@ input::placeholder, textarea::placeholder { color: rgb(148 163 184); opacity: 1;
 @keyframes sb-pop { 0% { transform: scale(.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 .sb-pop { animation: sb-pop .35s cubic-bezier(.2,.7,.2,1) both; }
 @media (prefers-reduced-motion: reduce) { .sb-adem, .sb-pop { animation: none !important; } }
+/* Dagtaken saneren: golvende vloeistof en een tikkend icoon (16-12-2026) */
+@keyframes sb-golfje { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.sb-golfje { animation: sb-golfje 3s linear infinite; }
+@keyframes sb-tik { 0%, 80%, 100% { transform: rotate(0) scale(1); } 85% { transform: rotate(-10deg) scale(1.08); } 90% { transform: rotate(10deg) scale(1.08); } 95% { transform: rotate(-6deg); } }
+.sb-tik { animation: sb-tik 3.5s ease-in-out infinite; transform-origin: 50% 60%; }
+@keyframes sb-zweef { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+.sb-zweef { animation: sb-zweef 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .sb-golfje, .sb-tik, .sb-zweef { animation: none !important; } }
