@@ -970,7 +970,7 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
                   <div className="text-xs text-ink-500">{g.afgerondOp ? `afgerond ${datumKort(g.afgerondOp)}` : ""}{g.mappen.length > 1 ? " · samen op één factuur" : ""}</div>
                 </div>
                 <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-                  <button type="button" onClick={() => navigeer("tauw")} className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 px-3 py-2 text-sm font-semibold text-ink-700 hover:bg-ink-50"><Eye className="h-4 w-4" /> Bekijken</button>
+                  <button type="button" onClick={() => navigeer("tauw", { schouwMap: g.mappen[0]?.naam })} className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 px-3 py-2 text-sm font-semibold text-ink-700 hover:bg-ink-50"><Eye className="h-4 w-4" /> Bekijken</button>
                   <button type="button" onClick={() => startIssue([g.pd, `Bodemonderzoek ${g.mappen.map((m) => m.naam).join(", ")}`].filter(Boolean).join(" · "), () => { for (const m of g.mappen) updateSchouwMap(m.id, { boekhouding: undefined, afgerondOp: undefined }); }, undefined, g.mappen.flatMap((m) => toegewezenIds(m)))} className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-700 hover:bg-amber-100"><Undo2 className="h-4 w-4" /> Terugsturen</button>
                   <button type="button" onClick={() => nieuweVanBodem(g)} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-700"><Plus className="h-4 w-4" /> Factuur maken</button>
                 </div>

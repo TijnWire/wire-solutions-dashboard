@@ -176,7 +176,7 @@ export default function App() {
       case "buurtaanpak":
         return <Buurtaanpak key={target?.buurtaanpakId ?? "lijst"} initieelId={target?.buurtaanpakId} />;
       case "tauw":
-        return <Bodemonderzoeken />;
+        return <Bodemonderzoeken key={target?.schouwMap ?? "lijst"} initieelMap={target?.schouwMap} />;
       case "agenda":
         return <Agenda />;
       case "verlof":
@@ -184,7 +184,7 @@ export default function App() {
       case "mededelingen":
         return <Mededelingen />;
       case "schouwafspraken":
-        return <Schouwafspraken />;
+        return <Schouwafspraken key={target?.schouwMap ?? "lijst"} initieelMap={target?.schouwMap} />;
       case "gas":
         return <Gasleidingen key={target?.gasProject ?? "lijst"} initieelProject={target?.gasProject} />;
       case "brieven":

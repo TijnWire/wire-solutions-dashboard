@@ -193,7 +193,7 @@ function Operaties() {
   const bodemPlaatsen = [...new Set(gasAdressen.filter((a) => a.projectId.startsWith("bodem:")).map((a) => a.projectId.slice(6)))]
     .map((sleutel) => {
       const lijst = bodemAdressen(sleutel, gasAdressen, schouwafspraken.filter((a) => a.soort === "bodem" && !a.gearchiveerd && normPlaats(a.plaats) === sleutel));
-      return { sleutel, naam: lijst[0]?.plaats ?? sleutel, ...bodemCijfers(lijst) };
+      return { sleutel, id: sleutel, naam: lijst[0]?.plaats ?? sleutel, ...bodemCijfers(lijst) };
     })
     .sort((a, b) => b.adressen - a.adressen);
   // ── Gasleidingen: per project hetzelfde ──
@@ -249,7 +249,7 @@ function Operaties() {
       </div>
 
       {/* Bodemonderzoeken en Gasleidingen: voortgang van de adreslijsten */}
-      <AdresVoortgang titel="Bodemonderzoeken" subtitel="Voortgang van de adreslijsten per plaats" eenheid={["plaats", "plaatsen"]} rijen={bodemPlaatsen} openen={() => navigeer("tauw")} />
+      <AdresVoortgang titel="Bodemonderzoeken" subtitel="Voortgang van de adreslijsten per plaats" eenheid={["plaats", "plaatsen"]} rijen={bodemPlaatsen} openen={(id) => navigeer("tauw", id ? { schouwMap: id } : null)} />
       <AdresVoortgang titel="Gasleidingen" subtitel="Voortgang per project: brieven bezorgd en afspraken gemaakt" eenheid={["project", "projecten"]} rijen={gasRijen} openen={(id) => navigeer("gas", id ? { gasProject: id } : null)} />
 
       {/* Brieven gegooid per maand */}

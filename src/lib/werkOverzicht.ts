@@ -91,7 +91,7 @@ export function lopendWerk(b: Bronnen, wk?: WeekKeuze): WerkItem[] {
       eenheid: "afspraken gemaakt",
       status: boek ? "Bij boekhouding" : m.afgerondOp ? "Afgerond" : klaar ? "Afspraken gemaakt" : "Nog geen afspraken",
       statusTone: boek ? "indigo" : m.afgerondOp ? "green" : klaar ? "amber" : "slate", bijBoekhouding: boek,
-      nav: { key: bodem ? "tauw" : "schouwafspraken" },
+      nav: { key: bodem ? "tauw" : "schouwafspraken", target: { schouwMap: m.naam } },
       week: wk ? (bodem
         ? { n: afs.filter((a) => inWeek(a.datum, wk)).length, tekst: `afspraken in week ${wk.nr}` }
         : { n: afs.filter((a) => inWeek(a.datum, volgende!)).length, tekst: `afspraken voor week ${volgende!.nr}` }) : undefined,

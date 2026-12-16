@@ -14,7 +14,7 @@ const dagLang = (s: string) => new Date(s + "T00:00:00").toLocaleDateString("nl-
 // De dag(en) die morgen gebeld moeten zijn: morgen, en op vrijdag tot en met maandag.
 // Rustig, zakelijk: een ring die meeloopt met de voortgang, een vinkje als alles af is, en een
 // zacht ademende stip zolang er nog iets te doen is.
-function VoortgangIcoon({ klaar, totaal, kleur, spoor, children }: { klaar: number; totaal: number; kleur: string; spoor: string; children: React.ReactNode }) {
+function VoortgangIcoon({ klaar, totaal, kleur, spoor, children, licht = false }: { klaar: number; totaal: number; kleur: string; spoor: string; children: React.ReactNode; licht?: boolean }) {
   const pct = totaal ? klaar / totaal : 0;
   const af = totaal > 0 && klaar >= totaal;
   const omtrek = 2 * Math.PI * 19;
@@ -22,13 +22,13 @@ function VoortgangIcoon({ klaar, totaal, kleur, spoor, children }: { klaar: numb
     <span className="relative flex h-12 w-12 shrink-0 items-center justify-center">
       <svg viewBox="0 0 44 44" className="absolute inset-0 h-12 w-12 -rotate-90">
         <circle cx="22" cy="22" r="19" fill="none" stroke={spoor} strokeWidth="3" />
-        <circle cx="22" cy="22" r="19" fill="none" stroke={af ? "#16a34a" : kleur} strokeWidth="3" strokeLinecap="round"
+        <circle cx="22" cy="22" r="19" fill="none" stroke={af ? "#4ade80" : kleur} strokeWidth="3" strokeLinecap="round"
           strokeDasharray={omtrek} strokeDashoffset={omtrek * (1 - pct)} className="transition-[stroke-dashoffset] duration-700 ease-out" />
       </svg>
-      <span className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors duration-500 ${af ? "bg-green-600 text-white" : "bg-white text-ink-700 shadow-sm"}`}>
+      <span className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors duration-500 ${af ? "bg-green-500 text-white" : licht ? "bg-white/20 text-white" : "bg-white text-ink-700 shadow-sm"}`}>
         {af ? <Check className="sb-pop h-4 w-4" /> : children}
       </span>
-      {totaal > 0 && !af && <span className="sb-adem absolute right-0 top-0 h-2.5 w-2.5 rounded-full ring-2 ring-white" style={{ background: kleur }} />}
+      {totaal > 0 && !af && <span className={`sb-adem absolute right-0 top-0 h-2.5 w-2.5 rounded-full ring-2 ${licht ? "bg-yellow-300 ring-white/60" : "ring-white"}`} style={licht ? undefined : { background: kleur }} />}
     </span>
   );
 }
@@ -125,22 +125,23 @@ export function SaneerBellijstMorgen({ dossiers }: { dossiers: Dossier[] }) {
   );
 
   const laden = (tekst: string) => <div className="flex items-center gap-2 px-4 py-4 text-sm text-ink-500"><Loader2 className="h-4 w-4 animate-spin" /> {tekst}</div>;
-  const leeg = <p className="px-4 py-4 text-sm text-ink-500">Er staan morgen geen afspraken voor saneren.</p>;
+  const leeg = <p className="flex items-center gap-2 px-4 py-4 text-sm text-ink-500"><Check className="h-4 w-4 text-green-600" /> Er staan morgen geen afspraken voor saneren.</p>;
 
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
       {/* Vandaag bellen */}
-      <Card className="overflow-hidden p-0">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-100 bg-brand-50 px-4 py-3">
+      <Card className="overflow-hidden border-orange-300 p-0 shadow-[0_18px_40px_-24px_rgba(234,88,12,.7)]">
+        <div className="relative flex flex-wrap items-center justify-between gap-2 overflow-hidden bg-gradient-to-br from-orange-500 via-orange-600 to-orange-700 px-4 py-4 text-white">
+          <PhoneCall className="pointer-events-none absolute -right-4 -top-4 h-24 w-24 rotate-12 text-white/10" />
           <div className="flex items-center gap-3">
             {/* Voortgangsring rond het icoon: vult zich per gebeld adres; zachte statusstip zolang er nog werk is (16-12-2026). */}
-            <VoortgangIcoon klaar={lijst.filter((x) => gebeld[x.adres.id]).length} totaal={lijst.length} kleur="#ea580c" spoor="#fed7aa"><PhoneCall className="h-[18px] w-[18px]" /></VoortgangIcoon>
+            <VoortgangIcoon licht klaar={lijst.filter((x) => gebeld[x.adres.id]).length} totaal={lijst.length} kleur="#ffffff" spoor="rgba(255,255,255,.3)"><PhoneCall className="h-[18px] w-[18px]" /></VoortgangIcoon>
             <div>
-              <h3 className="text-sm font-bold text-ink-900">Vandaag bellen</h3>
-              <p className="text-xs text-ink-600">Afspraken van {periode} — vandaag nabellen.</p>
+              <h3 className="text-base font-extrabold tracking-tight">Vandaag bellen</h3>
+              <p className="text-xs text-white/80">Afspraken van {periode} — vandaag nabellen.</p>
             </div>
           </div>
-          {lijst.length > 0 && <span className="text-xs font-semibold text-ink-600">{lijst.filter((r) => gebeld[r.adres.id]).length} van {lijst.length} gebeld</span>}
+          {lijst.length > 0 && <span className="relative rounded-full bg-white/20 px-2.5 py-1 text-xs font-bold tabular-nums ring-1 ring-white/30">{lijst.filter((r) => gebeld[r.adres.id]).length} / {lijst.length} gebeld</span>}
         </div>
         {regels === null ? laden("Afspraken van morgen ophalen…") : lijst.length === 0 ? leeg : (
           <div className="divide-y divide-ink-100">
@@ -164,19 +165,20 @@ export function SaneerBellijstMorgen({ dossiers }: { dossiers: Dossier[] }) {
       </Card>
 
       {/* Vandaag SMS versturen */}
-      <Card className="overflow-hidden p-0">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-100 bg-sky-50 px-4 py-3">
+      <Card className="overflow-hidden border-sky-300 p-0 shadow-[0_18px_40px_-24px_rgba(2,132,199,.7)]">
+        <div className="relative flex flex-wrap items-center justify-between gap-2 overflow-hidden bg-gradient-to-br from-sky-500 via-sky-600 to-blue-700 px-4 py-4 text-white">
+          <MessageSquare className="pointer-events-none absolute -right-4 -top-4 h-24 w-24 -rotate-12 text-white/10" />
           <div className="flex items-center gap-3">
-            <VoortgangIcoon klaar={metNummer.filter((x) => verstuurd[x.adres.id]).length} totaal={metNummer.length} kleur="#0284c7" spoor="#bae6fd"><MessageSquare className="h-[18px] w-[18px]" /></VoortgangIcoon>
+            <VoortgangIcoon licht klaar={metNummer.filter((x) => verstuurd[x.adres.id]).length} totaal={metNummer.length} kleur="#ffffff" spoor="rgba(255,255,255,.3)"><MessageSquare className="h-[18px] w-[18px]" /></VoortgangIcoon>
             <div>
-              <h3 className="text-sm font-bold text-ink-900">Vandaag SMS versturen</h3>
-              <p className="text-xs text-ink-600">Herinnering voor {periode} — altijd een dag van tevoren.</p>
+              <h3 className="text-base font-extrabold tracking-tight">Vandaag SMS versturen</h3>
+              <p className="text-xs text-white/80">Herinnering voor {periode} — altijd een dag van tevoren.</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            {metNummer.length > 0 && <span className="text-xs font-semibold text-ink-600">{metNummer.filter((r) => verstuurd[r.adres.id]).length} van {metNummer.length} verstuurd</span>}
+            {metNummer.length > 0 && <span className="rounded-full bg-white/20 px-2.5 py-1 text-xs font-bold tabular-nums ring-1 ring-white/30">{metNummer.filter((r) => verstuurd[r.adres.id]).length} / {metNummer.length} verstuurd</span>}
             {metNummer.some((r) => !verstuurd[r.adres.id]) && (
-              <button type="button" onClick={kopieerNummers} className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-white px-2 py-1 text-xs font-semibold text-sky-700 hover:bg-sky-50">
+              <button type="button" onClick={kopieerNummers} className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-sky-700 shadow-sm hover:bg-sky-50">
                 <Copy className="h-3.5 w-3.5" /> {gekopieerd ? "Gekopieerd" : "Nummers kopiëren"}
               </button>
             )}

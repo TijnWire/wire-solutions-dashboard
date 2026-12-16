@@ -10,7 +10,7 @@ export type ZoekItem = {
   categorie: string; // type-label, bijv. "Afspraak", "Klant" — getoond als chip
   navKey: string;
   projectId: string | null; // gekoppeld project (null = niet aan project gekoppeld)
-  target?: { ronde?: string; locatie?: string; klantKey?: string; buurtaanpakId?: string; saneringId?: string; saneerPd?: string; gasProject?: string };
+  target?: { ronde?: string; locatie?: string; klantKey?: string; buurtaanpakId?: string; saneringId?: string; saneerPd?: string; gasProject?: string; schouwMap?: string };
   // Bij een adres: alles wat we ervan weten, voor het adresvenster (14-12-2026).
   adres?: AdresRegel;
 };
@@ -69,7 +69,7 @@ function adresIndex(data: ZoekData, user: User, isLeiding: boolean): AdresRegel[
     voeg(a.straat, a.huisnummer, a.toevoeging, a.postcode, a.plaats, "", a.telefoon, { label: "Gasleidingen", navKey: "gas", target: { gasProject: a.projectId } });
   }
   // Adreslijsten van de bodemonderzoeken (per plaats)
-  if (isLeiding) for (const a of data.gasAdressen ?? []) if (a.projectId.startsWith("bodem:")) voeg(a.straat, a.huisnummer, a.toevoeging, a.postcode, a.plaats, "", a.telefoon, { label: "Bodemonderzoek", navKey: "tauw" });
+  if (isLeiding) for (const a of data.gasAdressen ?? []) if (a.projectId.startsWith("bodem:")) voeg(a.straat, a.huisnummer, a.toevoeging, a.postcode, a.plaats, "", a.telefoon, { label: "Bodemonderzoek", navKey: "tauw", target: { schouwMap: a.projectId.slice(6) } });
   for (const a of data.afspraken) {
     if (!isLeiding && !isToegewezen(a, user.id)) continue;
     voeg(a.straat, a.huisnummer, "", a.postcode, a.plaats, a.klantNaam, a.telefoon, { label: "Afspraak", navKey: "afspraken", target: { locatie: a.locatie } });
@@ -81,7 +81,7 @@ function adresIndex(data: ZoekData, user: User, isLeiding: boolean): AdresRegel[
   if (isLeiding) {
     for (const a of data.schouwafspraken ?? []) {
       if (a.gearchiveerd) continue;
-      voeg(a.straat, a.huisnummer, "", a.postcode, a.plaats, a.contactNaam, a.telefoon, a.soort === "bodem" ? { label: "Bodemonderzoek", navKey: "tauw" } : { label: "Schouwafspraak", navKey: "schouwafspraken" });
+      voeg(a.straat, a.huisnummer, "", a.postcode, a.plaats, a.contactNaam, a.telefoon, a.soort === "bodem" ? { label: "Bodemonderzoek", navKey: "tauw", target: { schouwMap: a.plaats } } : { label: "Schouwafspraak", navKey: "schouwafspraken", target: { schouwMap: a.plaats } });
     }
     for (const b of data.buurtaanpak ?? []) for (const a of b.adressen) voeg(a.straat, a.huisnummer, "", a.postcode, b.naam, "", a.telefoon, { label: "Buurtaanpak", navKey: "buurtaanpak", target: { buurtaanpakId: b.id } });
     for (const s of data.saneringen ?? []) for (const a of s.adressen) voeg(a.straat, a.huisnummer, "", a.postcode, a.plaats, a.naam, a.telefoon, { label: "Saneren", navKey: "saneren", target: { saneringId: s.id } });

@@ -32,15 +32,15 @@ import { TaakKaart } from "../components/TaakKaart";
 import { ProjectBord } from "../components/ProjectBord";
 import { BestandScanModal } from "../components/BestandScanModal";
 import { MededelingenBord } from "../components/MededelingenBord";
-import { bodemAdressen } from "../lib/bodemStand";
+import { bodemAdressen, bodemCijfers } from "../lib/bodemStand";
 import { normPlaats } from "../lib/schouw";
 import { MijnWerkHero } from "../components/MijnWerkHero";
 import { WerkgebiedKaart } from "../components/WerkgebiedKaart";
 import type { LucideIcon } from "lucide-react";
-import { isToegewezen } from "../lib/toewijzing";
+import { isToegewezen, toegewezenIds } from "../lib/toewijzing";
 
 export function MijnWerk({ initieelProject }: { initieelProject?: string }) {
-  const { currentUser, projects, taken, rondes, afspraken, tauwOpdrachten, addTaak, voorschouwen, voorschouwMappen, buurtaanpak, updateBuurtaanpak, gasAdressen, schouwafspraken } = useApp();
+  const { currentUser, projects, taken, rondes, afspraken, tauwOpdrachten, addTaak, voorschouwen, voorschouwMappen, buurtaanpak, updateBuurtaanpak, gasAdressen, schouwafspraken, schouwMappen } = useApp();
   const { navigeer } = useNav();
   const [nieuwBijProject, setNieuwBijProject] = useState<string | null>(null);
   const [nieuweTitel, setNieuweTitel] = useState("");
@@ -185,6 +185,23 @@ export function MijnWerk({ initieelProject }: { initieelProject?: string }) {
       pct: totaal ? Math.round((uitgevoerd / totaal) * 100) : 0,
       voortgang: `${uitgevoerd}/${totaal} uitgevoerd`,
       open: () => navigeer("buurtaanpak", { buurtaanpakId: b.id }),
+    });
+  }
+  // Bodemonderzoek-mappen die aan mij zijn toegewezen: tikken opent precies die map (zelfde plaats).
+  for (const m of schouwMappen.filter((m) => m.soort === "bodem" && !m.boekhouding && toegewezenIds(m).includes(currentUser.id))) {
+    const lijst = bodemAdressen(normPlaats(m.naam), gasAdressen, schouwafspraken.filter((a) => a.soort === "bodem" && !a.gearchiveerd && normPlaats(a.plaats) === normPlaats(m.naam)));
+    const c = bodemCijfers(lijst);
+    const klaar = c.afgesproken + c.weigert;
+    werkbonnen.push({
+      key: "bm-" + m.id,
+      area: "tauw",
+      icon: Shovel,
+      type: "Bodemonderzoek",
+      titel: m.naam,
+      sub: m.pdNummer ? m.pdNummer.replace(/\s+/g, "") : `${c.adressen} adressen`,
+      pct: c.adressen ? Math.round((klaar / c.adressen) * 100) : 0,
+      voortgang: `${klaar}/${c.adressen} afgesproken`,
+      open: () => navigeer("tauw", { schouwMap: m.naam }),
     });
   }
   // Voorschouw-mappen die de manager aan mij heeft toegewezen

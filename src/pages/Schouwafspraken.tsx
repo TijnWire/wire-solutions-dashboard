@@ -46,12 +46,13 @@ const BODEM_TIJDEN = { van: "08:00", tot: "16:00", minuten: 60 };
 const SoortCtx = createContext<Soort>("schouw");
 
 // ───────────────────────── Overzicht: één map per stad / plaats ─────────────────────────
-export function Schouwafspraken({ soort = "schouw", extra }: { soort?: Soort; extra?: React.ReactNode }) {
+export function Schouwafspraken({ soort = "schouw", extra, initieelMap }: { soort?: Soort; extra?: React.ReactNode; initieelMap?: string }) {
   const { schouwafspraken: alleAfspraken, schouwMappen: alleMappen, addSchouwMap, deleteSchouwMap, updateSchouwMap, currentUser, gasAdressen, users } = useApp();
   const bodem = soort === "bodem";
   const schouwafspraken = useMemo(() => alleAfspraken.filter((a) => (a.soort === "bodem") === bodem), [alleAfspraken, bodem]);
   const schouwMappen = useMemo(() => alleMappen.filter((m) => (m.soort === "bodem") === bodem), [alleMappen, bodem]);
-  const [gekozen, setGekozen] = useState<string | null>(null);
+  // Via een melding, zoekresultaat of kaart meteen de juiste map (dezelfde plaats) openen.
+  const [gekozen, setGekozen] = useState<string | null>(initieelMap ? normPlaats(initieelMap) : null);
   const [nieuw, setNieuw] = useState("");
   // Bodemonderzoeken: na "Map aanmaken" eerst een scherm om PD-nummer en medewerkers in te vullen.
   const [opzet, setOpzet] = useState<{ plaats: string; pd: string; wie: string[] } | null>(null);
