@@ -1020,7 +1020,7 @@ function MapDetail({ naam, rondes, isLeiding, onOpenRonde, onTerug }: { naam: st
   const plek = new Map(volgordeRef.current.map((id, i) => [id, i]));
   const straten = [...rondes].filter((r) => !isLegeHouder(r)).sort((a, b) => (plek.get(a.id) ?? 0) - (plek.get(b.id) ?? 0));
   const houder = rondes.find(isLegeHouder);
-  const { teBezorgen, openA, pct, alAfgerond, pd, regel } = mapStats(rondes);
+  const { teBezorgen, openA, pct, pd, regel } = mapStats(rondes);
   const deadline = rondes.find((r) => r.deadline)?.deadline ?? "";
   const toegewezen = toegewezenIds(rondes.find((r) => r.toegewezenAan));
 
@@ -1040,7 +1040,17 @@ function MapDetail({ naam, rondes, isLeiding, onOpenRonde, onTerug }: { naam: st
   ));
   // De hele map afronden: alles wat nog op "Te doen" staat wordt meteen afgegooid, zodat álle
   // huisnummers als gedaan geregistreerd staan voor de factuur. Selecteren is dus niet nodig.
-  const naarBoekhouding = () => { const n = teBezorgen.length; rondes.forEach((r) => updateRonde(r.id, { adressen: alsGedaan(r.adressen), status: "verstuurd", verstuurdOp: nu(), boekhouding: "te_factureren", doorgestuurdOp: nu() })); setVraagBoek(false); setBoekKlaar(n); };
+  // Afronden volgens het werkproces Brieven (17-12-2026):
+  //  1. Opdracht afronden — alles wat nog "Te doen" is wordt afgegooid en gaat ter controle naar de leidinggevende;
+  //  2. Bevestigen opdracht — de leidinggevende bevestigt (banner hieronder);
+  //  3. Bevestiging opdrachtgever — na het bevestigen aan de opdrachtgever gaat de opdracht naar het archief
+  //     (en klaar om te factureren).
+  const fase = rondes.length === 0 ? 0
+    : rondes.every((r) => r.status === "verstuurd") ? 4
+    : rondes.every((r) => r.status === "gecontroleerd" || r.status === "verstuurd") ? 3
+    : rondes.every((r) => r.status === "ter_controle" || r.status === "gecontroleerd" || r.status === "verstuurd") ? 2 : 1;
+  const opdrachtAfronden = () => { rondes.forEach((r) => { if (r.status !== "ter_controle" && r.status !== "gecontroleerd" && r.status !== "verstuurd") updateRonde(r.id, { adressen: alsGedaan(r.adressen), status: "ter_controle" }); }); setVraagBoek(false); };
+  const bevestigOpdrachtgever = () => { const n = teBezorgen.length; const t = nu(); rondes.forEach((r) => updateRonde(r.id, { status: "verstuurd", verstuurdOp: r.verstuurdOp ?? t, boekhouding: "te_factureren", doorgestuurdOp: t })); setBoekKlaar(n); };
 
   // ── Adressen selecteren (per stuk / hele straat / alles) en in bulk markeren ──
   const alleIds = straten.flatMap((r) => r.adressen.filter((a) => !a.ontbreekt).map((a) => a.id));
@@ -1132,7 +1142,7 @@ function MapDetail({ naam, rondes, isLeiding, onOpenRonde, onTerug }: { naam: st
                 )}
               </div>
               <div>
-                <span className="mb-1 block text-xs font-semibold text-ink-600">Deadline (week)</span>
+                <span className="mb-1 block text-xs font-semibold text-ink-600">Deadline</span>
                 <div className="w-44"><DatumKiezer value={deadline} onChange={zetDeadline} placeholder="Geen deadline" /></div>
               </div>
               <div>
@@ -1145,8 +1155,23 @@ function MapDetail({ naam, rondes, isLeiding, onOpenRonde, onTerug }: { naam: st
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => setRouteOpen((o) => !o)} className="inline-flex items-center gap-2 rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm font-semibold text-ink-700 hover:bg-ink-50"><Route className="h-4 w-4" /> Google Maps route{routeDelen.length > 1 ? ` (${routeDelen.length} delen)` : ""}</button>
             <button type="button" onClick={() => setBlancoOpen((o) => !o)} className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold ${blancoOpen ? "border-amber-400 bg-amber-50 text-amber-700" : "border-ink-200 bg-white text-ink-700 hover:bg-ink-50"}`}><Calculator className="h-4 w-4" /> Extra blanco's</button>
-            {isLeiding && !alAfgerond && <button type="button" onClick={() => setVraagBoek(true)} className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-700"><Receipt className="h-4 w-4" /> Hele map naar boekhouding</button>}
+            {fase === 1 && <button type="button" onClick={() => setVraagBoek(true)} className="inline-flex items-center gap-2 rounded-lg bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700"><CheckCircle2 className="h-4 w-4" /> Opdracht afronden</button>}
+            {fase === 3 && isLeiding && <button type="button" onClick={bevestigOpdrachtgever} className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-700"><Send className="h-4 w-4" /> Bevestigd aan opdrachtgever</button>}
           </div>
+          {/* Stappen zoals in Werkprocessen → Brieven */}
+          {fase > 0 && (
+            <div className="grid grid-cols-3 gap-1.5 text-[11px] font-semibold sm:text-xs">
+              {["Opdracht afronden", "Bevestigen opdracht", "Bevestiging opdrachtgever"].map((t, i) => {
+                const klaar = fase > i + 1; const nu_ = fase === i + 1;
+                return (
+                  <div key={t} className={`flex items-center gap-1.5 rounded-lg px-2 py-1.5 ${klaar ? "bg-green-50 text-green-700" : nu_ ? "bg-brand-50 text-brand-700 ring-1 ring-brand-200" : "bg-ink-50 text-ink-400"}`}>
+                    <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${klaar ? "bg-green-500 text-white" : nu_ ? "bg-brand-600 text-white" : "bg-ink-200 text-ink-500"}`}>{klaar ? <Check className="h-3 w-3" /> : i + 1}</span>
+                    <span className="truncate">{t}</span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
           {isLeiding && terControle.length > 0 && (
             <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-green-200 bg-green-50 px-4 py-3">
               <CheckCircle2 className="h-5 w-5 shrink-0 text-green-600" />
@@ -1288,7 +1313,7 @@ function MapDetail({ naam, rondes, isLeiding, onOpenRonde, onTerug }: { naam: st
           )}
         </div>
       </div>
-      <Bevestig open={vraagBoek} titel="Hele map naar de boekhouding?" tekst={`Alle ${rondes.length} straten (${teBezorgen.length} adressen) van "${naam}" worden afgerond en doorgestuurd naar de boekhouding.${openA > 0 ? ` De ${openA} adres${openA === 1 ? "" : "sen"} die nog op "Te doen" ${openA === 1 ? "staat" : "staan"} worden meteen afgevinkt, zodat alle ${teBezorgen.length} huisnummers op de factuur komen.` : ` Alle ${teBezorgen.length} huisnummers komen op de factuur.`}`} bevestigLabel="Naar boekhouding" bevestigTone="brand" onBevestig={naarBoekhouding} onAnnuleer={() => setVraagBoek(false)} />
+      <Bevestig open={vraagBoek} titel="Opdracht afronden?" tekst={`Alle ${rondes.length} straten (${teBezorgen.length} adressen) van "${naam}" gaan ter controle naar de leidinggevende, die de opdracht bevestigt.${openA > 0 ? ` De ${openA} adres${openA === 1 ? "" : "sen"} die nog op "Te doen" ${openA === 1 ? "staat" : "staan"} worden meteen als afgegooid gemarkeerd.` : ""}`} bevestigLabel="Opdracht afronden" bevestigTone="brand" onBevestig={opdrachtAfronden} onAnnuleer={() => setVraagBoek(false)} />
 
       {/* Succes-melding ná het doorsturen */}
       {boekKlaar > 0 && (
@@ -1296,8 +1321,8 @@ function MapDetail({ naam, rondes, isLeiding, onOpenRonde, onTerug }: { naam: st
           <div className="absolute inset-0 bg-black/40" onClick={() => setBoekKlaar(0)} />
           <div className="relative w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-green-100"><Check className="h-7 w-7 text-green-600" /></div>
-            <h3 className="mt-3 text-base font-bold text-ink-900">Naar de boekhouding gestuurd ✓</h3>
-            <p className="mt-1 text-sm text-ink-500">De map “{naam}” ({rondes.length} {rondes.length === 1 ? "straat" : "straten"} · {boekKlaar} adressen) is afgerond en doorgestuurd. Het verschijnt nu bij Facturen en als melding.</p>
+            <h3 className="mt-3 text-base font-bold text-ink-900">Opdracht afgerond ✓</h3>
+            <p className="mt-1 text-sm text-ink-500">De map “{naam}” ({rondes.length} {rondes.length === 1 ? "straat" : "straten"} · {boekKlaar} adressen) is bevestigd aan de opdrachtgever en staat nu in het Archief (klaar om te factureren).</p>
             <button type="button" onClick={() => setBoekKlaar(0)} className="mt-4 rounded-lg bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">Klaar</button>
           </div>
         </div>
