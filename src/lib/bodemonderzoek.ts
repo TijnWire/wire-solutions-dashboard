@@ -271,14 +271,6 @@ export function telefoonNet(t: string): string {
   return `${c.slice(0, 3)} ${c.slice(3, 6)} ${c.slice(6, 8)} ${c.slice(8)}`;
 }
 
-// Internationaal uitschrijven (16-12-2026): "0612345678" → "+31 6 12 34 56 78", "0294123456" → "+31 294 12 34 56".
-export function telefoonIntl(t: string): string {
-  const c = String(t ?? "").replace(/[\s\-()./]/g, "").replace(/^\+31/, "0").replace(/^0031/, "0");
-  if (!/^0\d{9}$/.test(c)) return String(t ?? "").trim();
-  if (c.startsWith("06")) return `+31 6 ${c.slice(2, 4)} ${c.slice(4, 6)} ${c.slice(6, 8)} ${c.slice(8)}`;
-  return `+31 ${c.slice(1, 4)} ${c.slice(4, 6)} ${c.slice(6, 8)} ${c.slice(8)}`;
-}
-
 // Hoeveel bewoners staan er al op deze dag + dit tijdslot? Aan de deur zie je zo meteen hoe druk een
 // blok is, zodat je niet vijf mensen op hetzelfde uur zet.
 export function bezetting(adressen: TauwAdres[], datum: string, slot: string): number {

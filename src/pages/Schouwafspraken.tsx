@@ -1,11 +1,9 @@
-import { zoekPostcode, netPostcode } from "../lib/postcodeZoeker";
-import { telefoonIntl } from "../lib/bodemonderzoek";
 import { DocumentKnop } from "../components/DocumentKnop";
 import { PaginaIcoon } from "../components/PaginaIcoon";
 import { pdTekst } from "../lib/pd";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { WeekBalk } from "../components/WeekBalk";
-import { ArrowLeft, Ban, CalendarClock, CalendarX, Archive, CheckCircle2, ChevronDown, Copy, Settings2, User as UserIcon, Clock, Download, FolderOpen, FolderPlus, Pencil, Phone, Plus, RotateCcw, Trash2, X } from "lucide-react";
+import { ArrowLeft, Ban, CalendarClock, CalendarX, Archive, CheckCircle2, ChevronDown, Settings2, User as UserIcon, Clock, Download, FolderOpen, FolderPlus, Pencil, Phone, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import { useApp } from "../store/AppContext";
 import { Overzicht, type Modus } from "./Gasleidingen";
 import { WerkTabs, type WerkTab } from "../components/WerkTabs";
@@ -459,30 +457,6 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
     updateSchouwMap(record.id, { weken, tijdenVersie: vereist });
   }, [record, updateSchouwMap, bodem]);
 
-  const vrijLijst = bodem ? lijstAdressen.filter((x) => x.status === "vrij") : [];
-  // Ontbrekende postcodes van "vrij in te plannen" opzoeken bij PDOK (BAG) en bewaren bij het adres.
-  // Alleen een zekere treffer (straat + huisnummer + plaats kloppen) wordt overgenomen.
-  const vrijZonderPostcode = vrijLijst.filter((x) => !x.postcode?.trim()).map((x) => x.id).join(",");
-  useEffect(() => {
-    if (!vrijZonderPostcode) return;
-    let weg = false;
-    void (async () => {
-      for (const x of vrijLijst.filter((v) => !v.postcode?.trim())) {
-        const t = await zoekPostcode({ straat: x.straat, huisnummer: x.huisnummer, toevoeging: x.toevoeging, plaats: x.plaats || overzicht.naam });
-        if (weg) return;
-        if (t?.zeker && t.postcode) updateGasAdressen([x.id], { postcode: t.postcode.replace(/\s+/g, "") });
-      }
-    })();
-    return () => { weg = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vrijZonderPostcode]);
-  const vrijRegelTekst = (x: GasAdres) => [`${x.straat} ${x.huisnummer}${x.toevoeging ? ` ${x.toevoeging}` : ""}`, [netPostcode(x.postcode ?? ""), x.plaats || overzicht.naam].filter(Boolean).join(" "), x.naam || "", x.telefoon ? telefoonIntl(x.telefoon) : "geen telefoon"].filter(Boolean).join(" · ");
-  const [vrijGekopieerd, setVrijGekopieerd] = useState(false);
-  const kopieerVrij = async () => {
-    const tekst = [...vrijLijst].sort((a, b) => a.straat.localeCompare(b.straat, "nl") || (parseInt(a.huisnummer) || 0) - (parseInt(b.huisnummer) || 0)).map(vrijRegelTekst).join("\n");
-    try { await navigator.clipboard.writeText(`Vrij in te plannen — ${overzicht.naam}\n${tekst}`); setVrijGekopieerd(true); setTimeout(() => setVrijGekopieerd(false), 2000); } catch { /* */ }
-  };
-
   if (!currentUser) return null;
   const isLeiding = currentUser.rol === "eigenaar" || currentUser.rol === "beheer" || currentUser.rol === "hr";
   const naamVan = (id?: string) => users.find((u) => u.id === id)?.naam ?? "";
@@ -570,8 +544,9 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
     if (bewerkId) deleteSchouw(bewerkId);
     sluit();
   };
+  const vrijLijst = bodem ? lijstAdressen.filter((x) => x.status === "vrij") : [];
   const downloadVrij = () => {
-    const rij = (x: GasAdres) => [x.straat, `${x.huisnummer}${x.toevoeging ? ` ${x.toevoeging}` : ""}`, netPostcode(x.postcode ?? "") || x.postcode, x.plaats || overzicht.naam, x.naam ?? "", x.telefoon ? telefoonIntl(x.telefoon) : "", x.opmerking ?? "", x.afgesprokenOp ? new Date(x.afgesprokenOp).toLocaleDateString("nl-NL") : ""];
+    const rij = (x: GasAdres) => [x.straat, `${x.huisnummer}${x.toevoeging ? ` ${x.toevoeging}` : ""}`, x.postcode, x.plaats, x.naam ?? "", x.telefoon ?? "", x.opmerking ?? "", x.afgesprokenOp ? new Date(x.afgesprokenOp).toLocaleDateString("nl-NL") : ""];
     const csv = [["Straat", "Huisnummer", "Postcode", "Plaats", "Naam", "Telefoon", "Opmerking", "Vastgelegd op"], ...vrijLijst.map(rij)]
       .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\r\n");
     const url = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
@@ -991,18 +966,14 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
             <CalendarClock className="h-4 w-4 text-green-700" />
             <h3 className="text-sm font-bold text-ink-900">Vrij in te plannen ({vrijLijst.length})</h3>
             <span className="hidden text-xs text-ink-500 sm:inline">Deze bewoners plannen zelf in — hier hoeft niemand meer langs.</span>
-            <button type="button" onClick={kopieerVrij} className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-green-200 bg-white px-3 py-1.5 text-xs font-semibold text-green-800 hover:bg-green-50"><Copy className="h-3.5 w-3.5" /> {vrijGekopieerd ? "Gekopieerd" : "Kopiëren"}</button>
-            <button type="button" onClick={downloadVrij} className="inline-flex items-center gap-1.5 rounded-lg border border-green-200 bg-white px-3 py-1.5 text-xs font-semibold text-green-800 hover:bg-green-50"><Download className="h-3.5 w-3.5" /> Lijst (Excel)</button>
+            <button type="button" onClick={downloadVrij} className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-green-200 bg-white px-3 py-1.5 text-xs font-semibold text-green-800 hover:bg-green-50"><Download className="h-3.5 w-3.5" /> Lijst (Excel)</button>
           </div>
           <div className="divide-y divide-ink-100">
             {[...vrijLijst].sort((a, b) => a.straat.localeCompare(b.straat, "nl") || (parseInt(a.huisnummer) || 0) - (parseInt(b.huisnummer) || 0)).map((x) => (
               <div key={x.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 text-sm">
-                <button type="button" onClick={() => tikHuis(x.id)} className="min-w-[9rem] text-left hover:text-brand-700">
-                  <span className="block font-semibold text-ink-900">{x.straat} {x.huisnummer}{x.toevoeging ? ` ${x.toevoeging}` : ""}</span>
-                  <span className="block text-xs text-ink-500">{netPostcode(x.postcode ?? "") || <span className="italic text-ink-400">postcode zoeken…</span>} {x.plaats || overzicht.naam}</span>
-                </button>
+                <button type="button" onClick={() => tikHuis(x.id)} className="min-w-[9rem] text-left font-semibold text-ink-900 hover:text-brand-700">{x.straat} {x.huisnummer}{x.toevoeging ? ` ${x.toevoeging}` : ""}</button>
                 <span className="min-w-[8rem] text-ink-700">{x.naam || <span className="text-ink-400">geen naam</span>}</span>
-                {x.telefoon ? <a href={`tel:${x.telefoon.replace(/[^\d+]/g, "")}`} className="inline-flex items-center gap-1 font-medium tabular-nums text-brand-700 hover:underline"><Phone className="h-3.5 w-3.5" /> {telefoonIntl(x.telefoon)}</a> : <span className="text-ink-400">geen telefoon</span>}
+                {x.telefoon ? <a href={`tel:${x.telefoon}`} className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline"><Phone className="h-3.5 w-3.5" /> {x.telefoon}</a> : <span className="text-ink-400">geen telefoon</span>}
                 {x.opmerking && <span className="w-full text-xs text-ink-500 sm:w-auto">{x.opmerking}</span>}
               </div>
             ))}
