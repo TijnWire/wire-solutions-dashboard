@@ -1898,6 +1898,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, sbSessie, syncKlaar, schouwMappen.length]);
 
+  // Herstel (17-12-2026): de factuur van PD295533 (bodemonderzoek Vreeland) is per ongeluk verwijderd.
+  // Staat de map nog op "gefactureerd" en is er geen factuur met dat PD-nummer, dan terug naar "te factureren".
+  useEffect(() => {
+    if (!hydrated || (supabaseAan && sbSessie && !syncKlaar)) return;
+    if (facturen.some((f) => pdKaal(f.pdNummer) === "PD295533")) return;
+    if (!schouwMappen.some((m) => m.boekhouding === "gefactureerd" && pdKaal(m.pdNummer) === "PD295533")) return;
+    const nu = new Date().toISOString();
+    setSchouwMappen((prev) => prev.map((m) => (m.boekhouding === "gefactureerd" && pdKaal(m.pdNummer) === "PD295533" ? { ...m, boekhouding: "te_factureren", gefactureerdOp: undefined, bijgewerktOp: nu } : m)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, sbSessie, syncKlaar, facturen.length, schouwMappen]);
+
   // Loenersloot (15-12-2026): eigen bodem-map met 21 adressen uit de Stedin-lijst.
   useEffect(() => {
     if (!hydrated || (supabaseAan && sbSessie && !syncKlaar)) return;
@@ -2210,9 +2221,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const updateFactuur: AppState["updateFactuur"] = (id, patch) =>
     setFacturen((prev) => prev.map((f) => (f.id === id ? { ...f, ...patch } : f)));
 
+  // Factuur verwijderd (17-12-2026): het werk met hetzelfde PD-nummer dat door deze factuur op "gefactureerd"
+  // stond, komt weer bij "te factureren" — tenzij er nog een andere factuur met dat PD-nummer is.
+  const pdKaal = (v?: string) => (v ?? "").replace(/\s+/g, "").toUpperCase();
   const deleteFactuur: AppState["deleteFactuur"] = (id) => {
+    const weg = facturen.find((f) => f.id === id);
     setFacturen((prev) => prev.filter((f) => f.id !== id));
     tomb("facturen", id);
+    const pd = pdKaal(weg?.pdNummer);
+    if (!pd || facturen.some((f) => f.id !== id && pdKaal(f.pdNummer) === pd)) return;
+    const nu = new Date().toISOString();
+    const terug = { boekhouding: "te_factureren" as const, gefactureerdOp: undefined, bijgewerktOp: nu };
+    setSchouwMappen((prev) => prev.map((m) => (m.boekhouding === "gefactureerd" && pdKaal(m.pdNummer) === pd ? { ...m, ...terug } : m)));
+    setRondes((prev) => prev.map((x) => (x.boekhouding === "gefactureerd" && pdKaal(x.pdNummer) === pd ? { ...x, ...terug } : x)));
+    setBuurtaanpak((prev) => prev.map((x) => (x.boekhouding === "gefactureerd" && pdKaal(x.pdNummer) === pd ? { ...x, ...terug } : x)));
   };
 
   const addOpdrachtgever: AppState["addOpdrachtgever"] = (o) => {
