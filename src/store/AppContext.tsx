@@ -5,6 +5,7 @@ import { ROTTERDAM_RENE_W50 } from "../lib/rotterdamReneW50";
 import { ROTTERDAM_RENE_W51 } from "../lib/rotterdamReneW51";
 import { ROTTERDAM_RENE_W52 } from "../lib/rotterdamReneW52";
 import { ROTTERDAM_DANNY_W52 } from "../lib/rotterdamDannyW52";
+import { DEN_HAAG_PATRICK_W52 } from "../lib/denHaagPatrickW52";
 import { ROTTERDAM_DANNY_W51 } from "../lib/rotterdamDannyW51";
 import { DEN_HAAG_ANTHONY_W51 } from "../lib/denHaagAnthonyW51";
 import { DEN_HAAG_PATRICK_W51 } from "../lib/denHaagPatrickW51";
@@ -1796,6 +1797,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       { regels: DEN_HAAG_PATRICK_W51, prefix: "sa-dh-patrick-w51", plaats: "Den Haag (1) Patrick", wie: "u-patrick" },
       { regels: ROTTERDAM_RENE_W52, prefix: "sa-rot-rene-w52", plaats: "Rotterdam (1) Rene", wie: "u-rene" },
       { regels: ROTTERDAM_DANNY_W52, prefix: "sa-rot-danny-w52", plaats: "Rotterdam (2) Danny", wie: "u-danny" },
+      { regels: DEN_HAAG_PATRICK_W52, prefix: "sa-dh-patrick-w52", plaats: "Den Haag (1) Patrick", wie: "u-patrick" },
     ];
     const ontbreekt = bronnen.flatMap((b) => b.regels.map((r, i) => ({ r, b, id: `${b.prefix}-${i + 1}` }))).filter(({ id }) => !weg[id] && !schouwafspraken.some((a) => a.id === id));
     if (!ontbreekt.length) return;
