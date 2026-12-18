@@ -327,3 +327,7 @@ input::placeholder, textarea::placeholder { color: rgb(148 163 184); opacity: 1;
 .hud .ring-inset.bg-emerald-50 { background-color: rgba(74,222,128,.12) !important; --tw-ring-color: rgba(74,222,128,.35) !important; color: #86efac !important; }
 .hud .ring-inset.bg-red-50 { background-color: rgba(248,113,113,.12) !important; --tw-ring-color: rgba(248,113,113,.35) !important; color: #fca5a5 !important; }
 .hud .ring-inset.bg-blue-50, .hud .ring-inset.bg-indigo-50 { background-color: rgba(129,140,248,.12) !important; --tw-ring-color: rgba(129,140,248,.35) !important; color: #c7d2fe !important; }
+/* Nabellen & SMS: rustig draaiende rand om het hele vak */
+@keyframes sb-rand { to { transform: translate(-50%, -50%) rotate(360deg); } }
+.sb-rand { animation: sb-rand 6s linear infinite; opacity: .9; }
+@media (prefers-reduced-motion: reduce) { .sb-rand { animation: none !important; } }

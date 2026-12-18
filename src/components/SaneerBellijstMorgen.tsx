@@ -138,12 +138,15 @@ export function SaneerBellijstMorgen({ dossiers }: { dossiers: Dossier[] }) {
   const weekend = dagen.length === 0;
 
   return (
-    <section className="rounded-3xl border border-white/10 bg-[#1c1009] p-4 text-white shadow-[0_24px_60px_-32px_rgba(0,0,0,.8)] sm:p-6">
+    <div className="relative overflow-hidden rounded-3xl p-[2px] shadow-[0_24px_60px_-32px_rgba(234,88,12,.7)]">
+    {/* Draaiende rand om het hele vak */}
+    <div aria-hidden className="sb-rand pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[180%] -translate-x-1/2 -translate-y-1/2 bg-[conic-gradient(from_0deg,transparent_0deg,#fb923c_60deg,#fbbf24_110deg,transparent_170deg,transparent_180deg,#ea580c_240deg,#fdba74_290deg,transparent_350deg)]" />
+    <section className="relative rounded-[22px] bg-[#1c1009] p-4 text-white sm:p-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-xl font-bold tracking-tight sm:text-2xl">Nabellen & SMS versturen</h3>
           <p className="mt-1 text-sm text-white/65">
-            {weekend ? "In het weekend hoeft er niet gebeld te worden." : <>Voor de afspraken van <b className="text-orange-200">{periode}</b>. Bel of sms iedereen één dag van tevoren.</>}
+            {weekend ? "In het weekend hoeft er niet gebeld te worden." : <>Voor de afspraken van <b className="text-orange-200">{periode}</b>. Bel of sms iedereen één werkdag van tevoren.</>}
           </p>
         </div>
         {tab === "sms" && metNummer.some((r) => !verstuurd[r.adres.id]) && (
@@ -172,7 +175,6 @@ export function SaneerBellijstMorgen({ dossiers }: { dossiers: Dossier[] }) {
                     {regels === null ? "Even laden…" : weekend || totaal === 0 ? "Niets te doen" : af ? <span className="font-semibold text-green-300">Alles {woord}</span> : <>Nog <b className="text-white"><Teller waarde={totaal - klaar} /></b> {k === "bel" ? "bellen" : "versturen"}</>}
                   </div>
                 </div>
-                {actief && <span className="rounded-full bg-orange-500 px-2.5 py-1 text-xs font-bold text-white">Gekozen</span>}
               </div>
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10">
                 <div className="h-full rounded-full transition-[width] duration-1000" style={{ width: `${pct}%`, background: af ? "#4ade80" : kleur }} />
@@ -196,5 +198,6 @@ export function SaneerBellijstMorgen({ dossiers }: { dossiers: Dossier[] }) {
         ) : gesorteerd.map(rij)}
       </div>
     </section>
+    </div>
   );
 }
