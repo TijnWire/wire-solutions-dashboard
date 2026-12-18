@@ -2,7 +2,7 @@ import { lopendWerk, type WerkItem, type WerkSoort } from "../lib/werkOverzicht"
 import type { Dossier } from "../lib/saneerflow";
 import { PaginaKop } from "../components/PaginaIcoon";
 import { useEffect, useState } from "react";
-import { CalendarCheck, CalendarClock, ClipboardCheck, Flame, Shovel, Mailbox, Receipt, HardHat, MapPin, Building2, ArrowRight, Bell } from "lucide-react";
+import { CalendarCheck, CalendarClock, ClipboardCheck, Flame, Shovel, Mailbox, Receipt, HardHat, MapPin, Building2, ArrowRight } from "lucide-react";
 import {
   ResponsiveContainer,
   BarChart,
@@ -15,6 +15,7 @@ import {
 import type { ComponentType } from "react";
 import { Card, CardHeader } from "../components/ui";
 import { Teller } from "../components/Teller";
+import { HudKop, HudSegmenten } from "../components/Hud";
 import { useApp } from "../store/AppContext";
 import { useNav } from "../store/NavContext";
 import { afsprakenInWerkweek, brievenPerMaand, laatsteMaanden, werkweek } from "../lib/dashboardCijfers";
@@ -25,6 +26,15 @@ import { bodemAdressen, bodemCijfers, type BodemCijfers } from "../lib/bodemStan
 import { normPlaats } from "../lib/schouw";
 import { Rapportage } from "./Rapportage";
 import { BarChart3, LayoutGrid } from "lucide-react";
+
+// Grafieken in de donkere HUD-stijl
+const AS = { tickLine: false, axisLine: false, fontSize: 11, stroke: "rgba(255,244,230,.45)" } as const;
+const RASTER = "rgba(253,186,116,.09)";
+const TIP = { borderRadius: 10, border: "1px solid rgba(253,186,116,.25)", background: "#1a0d03", color: "#fff4e6", fontSize: 12, boxShadow: "0 18px 40px -18px rgba(0,0,0,.9)" };
+const CURSOR = { fill: "rgba(251,146,60,.08)" };
+function Verlopen({ id, van, tot }: { id: string; van: string; tot: string }) {
+  return <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={van} /><stop offset="100%" stopColor={tot} stopOpacity={0.55} /></linearGradient></defs>;
+}
 
 const euro = (n: number) =>
   n.toLocaleString("nl-NL", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
@@ -57,7 +67,7 @@ function AdresVoortgang({ titel, subtitel, eenheid, rijen, openen }: { titel: st
           ].map((k) => (
             <div key={k.label} className="rounded-xl border border-ink-100 bg-ink-50/60 p-3">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-ink-500"><span className={`h-2.5 w-2.5 rounded-[3px] ${k.kleur}`} /> {k.label}</div>
-              <div className="mt-1 text-2xl font-bold text-ink-900">{k.waarde.endsWith("%") ? <Teller waarde={Number(k.waarde.slice(0, -1))} opmaak={(n) => `${Math.round(n)}%`} /> : /^[\d.]+$/.test(k.waarde) ? <Teller waarde={Number(k.waarde.replace(/\./g, ""))} /> : k.waarde}</div>
+              <div className="hud-mono mt-1 text-2xl font-bold text-ink-900">{k.waarde.endsWith("%") ? <Teller waarde={Number(k.waarde.slice(0, -1))} opmaak={(n) => `${Math.round(n)}%`} /> : /^[\d.]+$/.test(k.waarde) ? <Teller waarde={Number(k.waarde.replace(/\./g, ""))} /> : k.waarde}</div>
               <div className="text-xs text-ink-500">{k.sub}</div>
             </div>
           ))}
@@ -93,17 +103,22 @@ function AdresVoortgang({ titel, subtitel, eenheid, rijen, openen }: { titel: st
   );
 }
 
-function OperatieKaart({ icon: Icon, label, waarde, sub, onClick, i = 0 }: { icon: ComponentType<{ className?: string }>; label: string; waarde: number | string; sub: string; onClick: () => void; i?: number }) {
+function OperatieKaart({ icon: Icon, code, label, waarde, sub, klaar, totaal, onClick, i = 0 }: { icon: ComponentType<{ className?: string }>; code: string; label: string; waarde: number | string; sub: string; klaar?: number; totaal?: number; onClick: () => void; i?: number }) {
+  const pct = totaal ? Math.round(((klaar ?? 0) / totaal) * 100) : null;
   return (
-    <button type="button" onClick={onClick} style={{ ["--i" as string]: i }} className="op-in group relative flex items-center gap-2.5 overflow-hidden rounded-2xl border border-ink-200 bg-white p-3 text-left sm:gap-3 sm:p-4 shadow-card transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-cardhover">
-      <span className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-[radial-gradient(closest-side,rgba(240,138,36,.28),transparent)] opacity-0 transition group-hover:opacity-100" />
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 sm:h-11 sm:w-11"><Icon className="h-5 w-5" /></div>
-      <div className="min-w-0 flex-1">
-        <div className="text-2xl font-bold leading-none text-ink-900">{typeof waarde === "number" ? <Teller waarde={waarde} /> : waarde}</div>
-        <div className="mt-1 truncate text-[13px] font-semibold text-ink-700 sm:text-sm">{label}</div>
-        <div className="truncate text-xs text-ink-400">{sub}</div>
+    <button type="button" onClick={onClick} style={{ ["--i" as string]: i }} className="hud op-in group flex flex-col overflow-hidden rounded-2xl p-3.5 text-left transition duration-300 hover:-translate-y-0.5 hover:border-orange-400/50 hover:shadow-[0_0_0_1px_rgba(251,146,60,.25),0_20px_40px_-24px_rgba(251,146,60,.6)] sm:p-4">
+      <div className="flex items-center justify-between">
+        <span className="hud-label">{code}</span>
+        <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-orange-400/25 bg-orange-500/10 text-orange-300 transition group-hover:border-orange-400/60 group-hover:text-orange-200"><Icon className="h-4 w-4" /></span>
       </div>
-      <ArrowRight className="hidden h-4 w-4 shrink-0 text-ink-300 transition group-hover:translate-x-0.5 group-hover:text-brand-500 sm:block" />
+      <div className="hud-mono mt-3 text-3xl font-bold leading-none text-white">{typeof waarde === "number" ? <Teller waarde={waarde} /> : waarde}</div>
+      <div className="mt-1.5 truncate text-[13px] font-semibold text-white/85 sm:text-sm">{label}</div>
+      <div className="truncate text-[11px] text-white/45">{sub}</div>
+      <div className="mt-3 flex items-center gap-2">
+        <div className="flex-1">{pct !== null ? <HudSegmenten klaar={klaar ?? 0} totaal={totaal ?? 0} blokken={16} hoog={4} groen={pct === 100} /> : <div className="h-1 rounded-full bg-white/[.06]" />}</div>
+        <span className="hud-mono w-9 text-right text-[10px] text-white/45">{pct !== null ? `${pct}%` : "—"}</span>
+        <ArrowRight className="h-3.5 w-3.5 shrink-0 text-white/25 transition group-hover:translate-x-0.5 group-hover:text-orange-300" />
+      </div>
     </button>
   );
 }
@@ -141,6 +156,7 @@ function Operaties() {
     + (lopendWerkItems.some((w) => w.soort === "Schouwafspraken") ? 1 : 0)
     + (dossiersOpen.length > 0 ? 1 : 0) };
   const maanden6 = laatsteMaanden(6);
+  const weekNr = (() => { const d = new Date(); const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const dag = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - dag); const j1 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return Math.ceil(((t.getTime() - j1.getTime()) / 864e5 + 1) / 7); })();
   const brievenMaand = brievenPerMaand(rondes, maanden6);
   const gegooidMaand = brievenMaand[brievenMaand.length - 1]?.gegooid ?? 0;
   const openFacturen = facturen.filter((f) => f.status === "Verstuurd");
@@ -157,10 +173,10 @@ function Operaties() {
   const saneerAdr = dossiersOpen.reduce((t, d) => t + (d.adressen ?? 0), 0);
   const conceptFacturen = facturen.filter((f) => f.status === "Concept").length;
   const operaties = [
-    { key: "brieven", icon: Mailbox, label: "Brieven", waarde: brieven.length, sub: `${somKlaar(brieven)}/${somTotaal(brieven)} gegooid` },
-    { key: "tauw", icon: Shovel, label: "Bodemonderzoeken", waarde: bodem.length, sub: `${somKlaar(bodem)}/${somTotaal(bodem)} afgesproken` },
-    { key: "buurtaanpak", icon: MapPin, label: "Buurtaanpak", waarde: buurt.length, sub: `${somKlaar(buurt)}/${somTotaal(buurt)} klaar` },
-    { key: "gas", icon: Flame, label: "Gasleidingen", waarde: gas.length, sub: `${somKlaar(gas)}/${somTotaal(gas)} afgesproken` },
+    { key: "brieven", icon: Mailbox, label: "Brieven", waarde: brieven.length, sub: `${somKlaar(brieven)}/${somTotaal(brieven)} gegooid`, klaar: somKlaar(brieven), totaal: somTotaal(brieven) },
+    { key: "tauw", icon: Shovel, label: "Bodemonderzoeken", waarde: bodem.length, sub: `${somKlaar(bodem)}/${somTotaal(bodem)} afgesproken`, klaar: somKlaar(bodem), totaal: somTotaal(bodem) },
+    { key: "buurtaanpak", icon: MapPin, label: "Buurtaanpak", waarde: buurt.length, sub: `${somKlaar(buurt)}/${somTotaal(buurt)} klaar`, klaar: somKlaar(buurt), totaal: somTotaal(buurt) },
+    { key: "gas", icon: Flame, label: "Gasleidingen", waarde: gas.length, sub: `${somKlaar(gas)}/${somTotaal(gas)} afgesproken`, klaar: somKlaar(gas), totaal: somTotaal(gas) },
     { key: "saneren", icon: Building2, label: "Saneren", waarde: dossiersOpen.length, sub: `${saneerAdr} adres${saneerAdr === 1 ? "" : "sen"}` },
     { key: "schouwafspraken", icon: CalendarClock, label: "Schouwafspraken", waarde: schouw.length, sub: `${schouwVandaag} vandaag · ${schouwKomend} gepland` },
     { key: "voorschouwen", icon: ClipboardCheck, label: "Voorschouwen", waarde: vsMappen.length, sub: `${vsOpen} adres${vsOpen === 1 ? "" : "sen"}` },
@@ -204,65 +220,71 @@ function Operaties() {
   return (
     <div className="space-y-6">
       {/* Kop: de kerncijfers tellen bij het openen op */}
-      <section className="mw-paneel op-in relative isolate overflow-hidden rounded-3xl border border-white/10 p-5 text-white sm:p-7">
-        <div className="mw-gloed pointer-events-none absolute -right-20 -top-24 -z-10 h-80 w-80 rounded-full bg-[radial-gradient(closest-side,rgba(240,138,36,0.4),transparent)]" />
-        <div className="pointer-events-none absolute inset-0 -z-10 opacity-[.06] [background-image:linear-gradient(rgba(255,255,255,1)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,1)_1px,transparent_1px)] [background-size:32px_32px] [mask-image:linear-gradient(180deg,#000,transparent_80%)]" />
-        <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.2em] text-orange-300">
-          <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-400 opacity-70" /><span className="relative inline-flex h-2 w-2 rounded-full bg-green-400" /></span>
-          Live · {new Date().toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" })}
-        </div>
-        <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:items-end">
-          <div>
-            <div className="text-6xl font-extrabold leading-none tracking-tight sm:text-7xl"><Teller waarde={lopend.length} /></div>
-            <div className="mt-2 text-sm font-semibold text-white/80">Lopende projecten</div>
-            <div className="text-xs text-white/50">saneren en schouwafspraken tellen elk als 1</div>
+      <section className="hud op-in overflow-hidden rounded-3xl p-5 sm:p-7">
+        <span className="hud-hoeken" />
+        <span className="hud-scan" />
+        <div className="mw-gloed pointer-events-none absolute -right-24 -top-28 -z-10 h-96 w-96 rounded-full bg-[radial-gradient(closest-side,rgba(240,138,36,0.32),transparent)]" />
+        <div className="relative">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[.07] pb-3">
+            <div className="hud-label flex items-center gap-2"><span className="hud-puls inline-block h-1.5 w-1.5 rounded-full bg-green-400" /> Systeem live</div>
+            <div className="hud-mono text-[10px] uppercase tracking-widest text-white/40">{new Date().toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · wk {weekNr}</div>
           </div>
-          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-white/10 sm:grid-cols-4">
-            {([
-              { icon: CalendarCheck, label: "Afspraken deze week", n: afsprakenWeek, sub: "ma t/m vr" },
-              { icon: Mailbox, label: "Brieven gegooid", n: gegooidMaand, sub: maanden6[maanden6.length - 1].label.replace(" '", " 20") },
-              { icon: Receipt, label: "Open facturen", n: openFacturen.length, sub: euro(openBedrag) },
-              { icon: HardHat, label: "Medewerkers actief", n: actief, sub: `van ${werknemers.length} · niet met verlof` },
-            ]).map((k, i) => (
-              <div key={k.label} style={{ ["--i" as string]: i + 1 }} className="op-in bg-[#1f0f04]/70 p-3.5 sm:p-4">
-                <k.icon className="h-4 w-4 text-orange-300" />
-                <div className="mt-2 text-2xl font-bold sm:text-3xl"><Teller waarde={k.n} /></div>
-                <div className="mt-0.5 text-xs font-semibold text-white/80">{k.label}</div>
-                <div className="truncate text-[11px] text-white/45">{k.sub}</div>
+          <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:items-center">
+            <div className="flex items-center gap-5">
+              <div>
+                <div className="hud-label">Lopende projecten</div>
+                <div className="hud-mono hud-gloed-tekst mt-1 text-7xl font-bold leading-none tracking-tight text-white sm:text-8xl"><Teller waarde={lopend.length} /></div>
+                <div className="mt-2 text-[11px] text-white/45">saneren en schouwafspraken tellen elk als 1</div>
               </div>
-            ))}
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {([
+                { icon: CalendarCheck, label: "Afspraken deze week", n: afsprakenWeek, sub: "ma t/m vr" },
+                { icon: Mailbox, label: "Brieven gegooid", n: gegooidMaand, sub: maanden6[maanden6.length - 1].label.replace(" '", " 20") },
+                { icon: Receipt, label: "Open facturen", n: openFacturen.length, sub: euro(openBedrag) },
+                { icon: HardHat, label: "Medewerkers actief", n: actief, sub: `van ${werknemers.length} · niet met verlof` },
+              ]).map((k, i) => (
+                <div key={k.label} style={{ ["--i" as string]: i + 1 }} className="hud-vak op-in relative overflow-hidden rounded-xl p-3.5 sm:p-4">
+                  <span className="absolute inset-x-3 top-0 h-px bg-gradient-to-r from-orange-400/0 via-orange-400/60 to-orange-400/0" />
+                  <div className="flex items-center justify-between"><span className="hud-label">{String(i + 1).padStart(2, "0")}</span><k.icon className="h-3.5 w-3.5 text-orange-300/80" /></div>
+                  <div className="hud-mono mt-2 text-3xl font-bold text-white"><Teller waarde={k.n} /></div>
+                  <div className="mt-0.5 text-xs font-semibold text-white/80">{k.label}</div>
+                  <div className="truncate text-[11px] text-white/40">{k.sub}</div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
       {/* Operaties — klikbaar overzicht van alle modules */}
       <div>
-        <div className="mb-3 flex items-center gap-2 px-1">
-          <Bell className="h-4 w-4 text-ink-400" />
-          <h2 className="text-sm font-bold uppercase tracking-wide text-ink-500">Operaties in één oogopslag</h2>
-        </div>
+        <div className="mb-3"><HudKop nr="01" titel="Operaties in één oogopslag" rechts={<span className="hud-mono text-[10px] text-ink-400">{operaties.length} modules</span>} /></div>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {operaties.map((o, i) => (
-            <OperatieKaart key={o.key} i={i + 5} icon={o.icon} label={o.label} waarde={o.waarde} sub={o.sub} onClick={() => navigeer(o.key)} />
+            <OperatieKaart key={o.key} i={i + 5} code={`OP-${String(i + 1).padStart(2, "0")}`} icon={o.icon} label={o.label} waarde={o.waarde} sub={o.sub} klaar={"klaar" in o ? o.klaar : undefined} totaal={"totaal" in o ? o.totaal : undefined} onClick={() => navigeer(o.key)} />
           ))}
         </div>
       </div>
 
       {/* Bodemonderzoeken en Gasleidingen: voortgang van de adreslijsten */}
+      {(bodemPlaatsen.length > 0 || gasRijen.length > 0) && <HudKop nr="02" titel="Voortgang adreslijsten" />}
       <AdresVoortgang titel="Bodemonderzoeken" subtitel="Voortgang van de adreslijsten per plaats" eenheid={["plaats", "plaatsen"]} rijen={bodemPlaatsen} openen={(id) => navigeer("tauw", id ? { schouwMap: id } : null)} />
       <AdresVoortgang titel="Gasleidingen" subtitel="Voortgang per project: brieven bezorgd en afspraken gemaakt" eenheid={["project", "projecten"]} rijen={gasRijen} openen={(id) => navigeer("gas", id ? { gasProject: id } : null)} />
 
       {/* Brieven gegooid per maand */}
+      <HudKop nr="03" titel="Productie & financieel" />
       <Card>
         <CardHeader title="Brieven gegooid per maand" subtitle="Laatste 6 maanden" />
         <div className="h-72 px-3 py-4">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={brievenMaand} barSize={38}>
-              <CartesianGrid vertical={false} stroke="#e2e8f0" />
-              <XAxis dataKey="maand" tickLine={false} axisLine={false} fontSize={12} stroke="#94a3b8" />
-              <YAxis tickLine={false} axisLine={false} fontSize={12} stroke="#94a3b8" width={40} allowDecimals={false} />
-              <Tooltip cursor={{ fill: "#f1f5f9" }} contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", fontSize: 12, boxShadow: "0 10px 30px -12px rgb(15 23 42 / 0.18)" }} />
-              <Bar dataKey="gegooid" name="Brieven gegooid" fill="#ea580c" radius={[6, 6, 0, 0]} />
+            <BarChart data={brievenMaand} barSize={34}>
+              <Verlopen id="vlBrieven" van="#fb923c" tot="#c2410c" />
+              <CartesianGrid vertical={false} stroke={RASTER} />
+              <XAxis dataKey="maand" {...AS} />
+              <YAxis {...AS} width={40} allowDecimals={false} />
+              <Tooltip cursor={CURSOR} contentStyle={TIP} labelStyle={{ color: "#fdba74" }} />
+              <Bar dataKey="gegooid" name="Brieven gegooid" fill="url(#vlBrieven)" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -278,11 +300,12 @@ function Operaties() {
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={omzetPerProject} layout="vertical" margin={{ left: 8, right: 16 }}>
-                  <CartesianGrid horizontal={false} stroke="#e2e8f0" />
-                  <XAxis type="number" tickLine={false} axisLine={false} fontSize={12} stroke="#94a3b8" tickFormatter={(v) => euro(Number(v))} />
-                  <YAxis type="category" dataKey="naam" tickLine={false} axisLine={false} fontSize={12} stroke="#94a3b8" width={110} />
-                  <Tooltip cursor={{ fill: "#f1f5f9" }} formatter={(v) => euro(Number(v))} contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", fontSize: 12, boxShadow: "0 10px 30px -12px rgb(15 23 42 / 0.18)" }} />
-                  <Bar dataKey="omzet" name="Omzet" fill="#ea580c" radius={[0, 6, 6, 0]} />
+                  <Verlopen id="vlProject" van="#fb923c" tot="#c2410c" />
+                  <CartesianGrid horizontal={false} stroke={RASTER} />
+                  <XAxis type="number" {...AS} tickFormatter={(v) => euro(Number(v))} />
+                  <YAxis type="category" dataKey="naam" {...AS} width={110} />
+                  <Tooltip cursor={CURSOR} formatter={(v) => euro(Number(v))} contentStyle={TIP} labelStyle={{ color: "#fdba74" }} />
+                  <Bar dataKey="omzet" name="Omzet" fill="url(#vlProject)" radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}
@@ -293,15 +316,20 @@ function Operaties() {
           <CardHeader title="Omzet totaal" subtitle="Alle facturen" />
           <div className="space-y-3 p-5">
             <div>
-              <div className="text-3xl font-bold tracking-tight text-ink-900">{euro(totaalOmzet)}</div>
+              <div className="hud-mono text-3xl font-bold tracking-tight text-ink-900">{euro(totaalOmzet)}</div>
               <div className="text-sm text-ink-500">gefactureerd (incl. btw)</div>
             </div>
+            {totaalOmzet > 0 && <div className="flex h-2 overflow-hidden rounded-full bg-white/[.06]">
+              <div className="op-balk h-full bg-green-400" style={{ width: `${(bedragBetaald / totaalOmzet) * 100}%` }} />
+              <div className="op-balk h-full bg-indigo-400" style={{ width: `${(openBedrag / totaalOmzet) * 100}%` }} />
+              <div className="op-balk h-full bg-orange-300" style={{ width: `${(bedragConcept / totaalOmzet) * 100}%` }} />
+            </div>}
             <div className="space-y-2 border-t border-ink-100 pt-3">
-              {([["Betaald", bedragBetaald, "#22c55e"], ["Openstaand", openBedrag, "#6366f1"], ["Concept", bedragConcept, "#fdba74"]] as const).map(([label, bedrag, kleur]) => (
+              {([["Betaald", bedragBetaald, "#4ade80"], ["Openstaand", openBedrag, "#818cf8"], ["Concept", bedragConcept, "#fdba74"]] as const).map(([label, bedrag, kleur]) => (
                 <div key={label} className="flex items-center gap-2 text-sm">
                   <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: kleur }} />
                   <span className="flex-1 text-ink-600">{label}</span>
-                  <span className="font-semibold text-ink-900">{euro(bedrag)}</span>
+                  <span className="hud-mono font-semibold text-ink-900">{euro(bedrag)}</span>
                 </div>
               ))}
             </div>
@@ -315,12 +343,13 @@ function Operaties() {
           <CardHeader title="Omzet per maand" subtitle="Laatste 6 maanden" />
           <div className="h-64 px-3 py-4">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={omzetPerMaand} barSize={38}>
-                <CartesianGrid vertical={false} stroke="#e2e8f0" />
-                <XAxis dataKey="maand" tickLine={false} axisLine={false} fontSize={12} stroke="#94a3b8" />
-                <YAxis tickLine={false} axisLine={false} fontSize={12} stroke="#94a3b8" width={48} tickFormatter={(v) => euro(Number(v))} />
-                <Tooltip cursor={{ fill: "#f1f5f9" }} formatter={(v) => euro(Number(v))} contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", fontSize: 12, boxShadow: "0 10px 30px -12px rgb(15 23 42 / 0.18)" }} />
-                <Bar dataKey="omzet" name="Omzet" fill="#22c55e" radius={[6, 6, 0, 0]} />
+              <BarChart data={omzetPerMaand} barSize={34}>
+                <Verlopen id="vlMaand" van="#4ade80" tot="#15803d" />
+                <CartesianGrid vertical={false} stroke={RASTER} />
+                <XAxis dataKey="maand" {...AS} />
+                <YAxis {...AS} width={48} tickFormatter={(v) => euro(Number(v))} />
+                <Tooltip cursor={CURSOR} formatter={(v) => euro(Number(v))} contentStyle={TIP} labelStyle={{ color: "#fdba74" }} />
+                <Bar dataKey="omzet" name="Omzet" fill="url(#vlMaand)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -338,14 +367,14 @@ export function Overzicht() {
   });
   const kies = (t: "operaties" | "rapportage") => { setTab(t); try { localStorage.setItem("wire.dashboardTab", t); } catch { /* */ } };
   const knop = (t: "operaties" | "rapportage", label: string, Icon: typeof BarChart3) => (
-    <button type="button" onClick={() => kies(t)} className={`-mb-px inline-flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-semibold ${tab === t ? "border-brand-600 text-brand-700" : "border-transparent text-ink-500 hover:text-ink-800"}`}>
+    <button type="button" onClick={() => kies(t)} aria-pressed={tab === t} className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition ${tab === t ? "bg-gradient-to-b from-orange-500 to-orange-600 text-white shadow-[0_6px_20px_-8px_rgba(249,115,22,.8)]" : "text-ink-500 hover:bg-white hover:text-ink-800"}`}>
       <Icon className="h-4 w-4" /> {label}
     </button>
   );
   return (
     <div className="space-y-5">
       <PaginaKop titel="Dashboard" sub="Operaties van vandaag en de rapportage met trends en geldstromen." />
-      <div className="flex gap-2 border-b border-ink-200">
+      <div className="inline-flex gap-1 rounded-xl border border-ink-200 bg-ink-100/70 p-1">
         {knop("operaties", "Operaties", LayoutGrid)}
         {knop("rapportage", "Rapportage", BarChart3)}
       </div>

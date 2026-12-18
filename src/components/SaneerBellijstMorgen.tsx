@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Check, Copy, Loader2, MessageSquare, Phone, PhoneCall } from "lucide-react";
 import { Teller } from "./Teller";
+import { HudRing, HudSegmenten } from "./Hud";
 import { haalDossier, type Dossier } from "../lib/saneerflow";
 import { haalFlowAdressen, type FlowAdres } from "../lib/saneerflowWerk";
 
@@ -97,41 +98,45 @@ export function SaneerBellijstMorgen({ dossiers }: { dossiers: Dossier[] }) {
     try { await navigator.clipboard.writeText(nummers); setGekopieerd(true); setTimeout(() => setGekopieerd(false), 2000); } catch { /* */ }
   };
 
-  // ── Dagtaken (16-12-2026): één paneel met twee "missie"-tegels (Bellen / SMS) die zich vullen als een
-  // vloeistof naarmate er gebeld en verstuurd is; de gekozen tegel toont de lijst eronder. Een draaiende
-  // gloed-rand maakt het paneel opvallend zonder druk te zijn.
+  // ── Dagtaken (18-12-2026): futuristisch "controlepaneel" in de stijl van het systeem. Twee modules
+  // (Bellen / SMS) met een voortgangsring en gesegmenteerde balk; de gekozen module toont de takenlijst
+  // als genummerde regels met een statuslabel. Rustig geanimeerd: een scanlijn en draaiende maatstreepjes.
   const belKlaar = lijst.filter((r) => gebeld[r.adres.id]).length;
   const smsKlaar = metNummer.filter((r) => verstuurd[r.adres.id]).length;
   const tegels = [
-    { k: "bel" as const, titel: "Bellen", Icon: PhoneCall, klaar: belKlaar, totaal: lijst.length, kleur: "from-orange-400 to-orange-600", vloeistof: "rgba(249,115,22,.55)", woord: "gebeld" },
-    { k: "sms" as const, titel: "SMS", Icon: MessageSquare, klaar: smsKlaar, totaal: metNummer.length, kleur: "from-sky-400 to-blue-600", vloeistof: "rgba(56,189,248,.5)", woord: "verstuurd" },
+    { k: "bel" as const, code: "M-01", titel: "Nabellen", Icon: PhoneCall, klaar: belKlaar, totaal: lijst.length, woord: "gebeld" },
+    { k: "sms" as const, code: "M-02", titel: "SMS-herinnering", Icon: MessageSquare, klaar: smsKlaar, totaal: metNummer.length, woord: "verstuurd" },
   ];
-  const initialen = (a: FlowAdres) => (a.bewoner || a.straat).split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+  const nu = new Date().toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
+  const alles = lijst.length + metNummer.length;
+  const allesKlaar = belKlaar + smsKlaar;
   const rij = (r: Regel, i: number) => {
     const { adres: a, datum, tijd, dossier } = r;
     const klaar = tab === "bel" ? !!gebeld[a.id] : !!verstuurd[a.id];
     return (
       <div key={a.id} style={{ ["--i" as string]: Math.min(i, 10) }}
-        className={`op-in flex flex-wrap items-center gap-3 rounded-2xl border px-3 py-2.5 transition-all duration-500 ${klaar ? "border-green-400/30 bg-green-500/10" : "border-white/10 bg-white/[.04] hover:bg-white/[.08]"}`}>
-        <span className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-extrabold text-white transition-all duration-500 ${klaar ? "bg-green-500" : tab === "bel" ? "bg-gradient-to-br from-orange-400 to-orange-600" : "bg-gradient-to-br from-sky-400 to-blue-600"}`}>
-          {klaar ? <Check className="sb-pop h-5 w-5" /> : initialen(a)}
-        </span>
+        className={`op-in group relative flex flex-wrap items-center gap-3 overflow-hidden rounded-xl border px-3 py-2.5 transition-all duration-500 ${klaar ? "border-green-400/25 bg-green-400/[.06]" : "hud-vak hud-vak-hover"}`}>
+        <span className={`absolute inset-y-0 left-0 w-[2px] ${klaar ? "bg-green-400" : "bg-orange-400/70"}`} />
+        <span className={`hud-mono w-7 shrink-0 text-center text-xs font-bold ${klaar ? "text-green-300/70" : "text-orange-300/80"}`}>{String(i + 1).padStart(2, "0")}</span>
         <div className="min-w-0 flex-1">
-          <div className={`truncate text-sm font-bold transition-colors ${klaar ? "text-white/50 line-through decoration-green-400/70" : "text-white"}`}>{adresTekst(a)}</div>
-          <div className="truncate text-xs text-white/50">{[a.bewoner, dossier.gebouw, dagen.length > 1 ? dagLang(datum) : "", tijd ? `${tijd.replace(":", ".")} uur` : ""].filter(Boolean).join(" · ")}</div>
+          <div className={`truncate text-sm font-semibold transition-colors ${klaar ? "text-white/45 line-through decoration-green-400/60" : "text-white"}`}>{adresTekst(a)}</div>
+          <div className="hud-mono truncate text-[11px] text-white/45">{[a.bewoner, dossier.gebouw, dagen.length > 1 ? dagLang(datum) : "", tijd ? `${tijd.replace(":", ".")}u` : "", a.telefoon || "geen nummer"].filter(Boolean).join("  ·  ")}</div>
         </div>
+        <span className={`hud-mono hidden rounded-md border px-1.5 py-0.5 text-[10px] font-bold tracking-widest sm:inline ${klaar ? "border-green-400/40 text-green-300" : "border-orange-400/30 text-orange-300"}`}>
+          {klaar ? (tab === "bel" ? "GEBELD" : "VERSTUURD") : "OPEN"}
+        </span>
         {tab === "bel" ? (
           a.telefoon
-            ? <a href={`tel:${telLink(a.telefoon)}`} className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-3 py-2 text-sm font-bold text-white shadow-[0_8px_20px_-10px_rgba(249,115,22,.9)] hover:bg-orange-400 active:scale-95"><Phone className="h-4 w-4" /> Bel</a>
-            : <span className="text-xs font-semibold text-amber-300">geen nummer</span>
+            ? <a href={`tel:${telLink(a.telefoon)}`} className="inline-flex items-center gap-1.5 rounded-lg border border-orange-400/50 bg-orange-500/15 px-3 py-2 text-xs font-bold uppercase tracking-wider text-orange-100 transition hover:bg-orange-500 hover:text-white hover:shadow-[0_0_20px_-4px_rgba(249,115,22,.9)] active:scale-95"><Phone className="h-3.5 w-3.5" /> Bel</a>
+            : <span className="hud-mono text-[10px] font-bold tracking-widest text-amber-300">GEEN NR</span>
         ) : (
           <a href={`sms:${telLink(a.telefoon)}?&body=${encodeURIComponent(smsTekst(r))}`} onClick={() => zetVerstuurd(a.id, true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-3 py-2 text-sm font-bold text-white shadow-[0_8px_20px_-10px_rgba(14,165,233,.9)] hover:bg-sky-400 active:scale-95"><MessageSquare className="h-4 w-4" /> SMS</a>
+            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300/50 bg-amber-400/10 px-3 py-2 text-xs font-bold uppercase tracking-wider text-amber-100 transition hover:bg-amber-400 hover:text-[#1a0d03] hover:shadow-[0_0_20px_-4px_rgba(251,191,36,.9)] active:scale-95"><MessageSquare className="h-3.5 w-3.5" /> SMS</a>
         )}
         <button type="button" onClick={() => (tab === "bel" ? zetGebeld : zetVerstuurd)(a.id, !klaar)} aria-pressed={klaar}
           title={klaar ? "Terugzetten" : tab === "bel" ? "Markeer als gebeld" : "Markeer als verstuurd"}
-          className={`flex h-9 w-9 items-center justify-center rounded-xl border transition active:scale-90 ${klaar ? "border-green-400 bg-green-500 text-white" : "border-white/20 text-white/50 hover:border-green-400 hover:text-green-300"}`}>
-          <Check className="h-4 w-4" />
+          className={`flex h-9 w-9 items-center justify-center rounded-lg border transition active:scale-90 ${klaar ? "border-green-400 bg-green-500/90 text-white shadow-[0_0_16px_-4px_rgba(74,222,128,.9)]" : "border-white/15 text-white/40 hover:border-green-400 hover:text-green-300"}`}>
+          {klaar ? <Check className="sb-pop h-4 w-4" /> : <Check className="h-4 w-4" />}
         </button>
       </div>
     );
@@ -140,68 +145,83 @@ export function SaneerBellijstMorgen({ dossiers }: { dossiers: Dossier[] }) {
   const gesorteerd = [...zichtbaar].sort((a, b) => Number(tab === "bel" ? !!gebeld[a.adres.id] : !!verstuurd[a.adres.id]) - Number(tab === "bel" ? !!gebeld[b.adres.id] : !!verstuurd[b.adres.id]));
 
   return (
-    <div className="relative overflow-hidden rounded-3xl p-[2px] shadow-[0_24px_60px_-30px_rgba(234,88,12,.8)]">
-      {/* Draaiende gloed-rand */}
-      <div className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[160%] -translate-x-1/2 -translate-y-1/2 animate-[spin_7s_linear_infinite] bg-[conic-gradient(from_0deg,#f97316,#fbbf24,#38bdf8,#2563eb,#f97316)] opacity-80" />
-      <div className="relative rounded-[22px] bg-gradient-to-b from-[#24120a] to-[#140904] p-4 text-white sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.2em] text-orange-300">
-              <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-orange-400 opacity-60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-orange-400" /></span>
-              Dagtaken saneren
-            </div>
-            <h3 className="mt-0.5 text-lg font-extrabold tracking-tight">Vandaag bellen & SMS versturen</h3>
-            <p className="text-xs text-white/55">Voor {periode} — altijd een dag van tevoren.</p>
+    <section className="hud overflow-hidden rounded-3xl p-4 sm:p-6">
+      <span className="hud-hoeken" />
+      <span className="hud-scan" />
+      <div className="relative">
+        {/* Statusregel */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[.07] pb-3">
+          <div className="hud-label flex items-center gap-2">
+            <span className="hud-puls inline-block h-1.5 w-1.5 rounded-full bg-green-400" />
+            Dagtaken saneren · T-1
+          </div>
+          <div className="hud-mono text-[10px] tracking-widest text-white/40">{nu} · {allesKlaar}/{alles} TAKEN</div>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="text-xl font-bold tracking-tight sm:text-2xl">Nabellen & SMS-herinnering</h3>
+            <p className="mt-0.5 text-xs text-white/50">Bewoners van <span className="text-orange-200">{periode}</span> — altijd een dag van tevoren.</p>
           </div>
           {tab === "sms" && metNummer.some((r) => !verstuurd[r.adres.id]) && (
-            <button type="button" onClick={kopieerNummers} className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-2 text-xs font-bold text-white ring-1 ring-white/15 hover:bg-white/20">
+            <button type="button" onClick={kopieerNummers} className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/[.04] px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-white/80 transition hover:border-orange-400/60 hover:text-white">
               <Copy className="h-3.5 w-3.5" /> {gekopieerd ? "Gekopieerd" : "Nummers kopiëren"}
             </button>
           )}
         </div>
 
-        {/* Twee missie-tegels: tikken = die lijst tonen; de vloeistof stijgt met de voortgang */}
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          {tegels.map(({ k, titel, Icon, klaar, totaal, kleur, vloeistof, woord }) => {
+        {/* Twee modules */}
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {tegels.map(({ k, code, titel, Icon, klaar, totaal, woord }) => {
             const pct = totaal ? Math.round((klaar / totaal) * 100) : 0;
             const af = totaal > 0 && klaar >= totaal;
             const actief = tab === k;
             return (
-              <button key={k} type="button" onClick={() => setTab(k)}
-                className={`relative isolate overflow-hidden rounded-2xl border p-3.5 text-left transition-all duration-300 sm:p-4 ${actief ? "border-white/40 bg-white/[.08] shadow-[inset_0_1px_0_rgba(255,255,255,.15)]" : "border-white/10 bg-white/[.03] opacity-75 hover:opacity-100"}`}>
-                {/* vloeistof met golf */}
-                {totaal > 0 && <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 transition-[height] duration-1000 ease-out" style={{ height: `${Math.max(pct, 6)}%` }}>
-                  <svg viewBox="0 0 200 20" preserveAspectRatio="none" className="sb-golfje absolute -top-[9px] left-0 h-[10px] w-[200%]"><path d="M0 10 Q 25 0 50 10 T 100 10 T 150 10 T 200 10 V20 H0 Z" fill={af ? "rgba(34,197,94,.45)" : vloeistof} /></svg>
-                  <div className="h-full w-full" style={{ background: af ? "rgba(34,197,94,.45)" : vloeistof }} />
-                </div>}
-                <div className="flex items-center justify-between">
-                  <span className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-lg ${af ? "from-green-400 to-green-600" : kleur}`}>
-                    {af ? <Check className="sb-pop h-5 w-5" /> : <Icon className={`h-5 w-5 ${totaal ? "sb-tik" : ""}`} />}
-                  </span>
-                  <span className="text-xs font-bold tabular-nums text-white/70">{klaar}/{totaal}</span>
+              <button key={k} type="button" onClick={() => setTab(k)} aria-pressed={actief}
+                className={`relative overflow-hidden rounded-2xl border p-3.5 text-left transition-all duration-300 sm:p-4 ${actief ? "border-orange-400/60 bg-orange-500/[.07] shadow-[0_0_0_1px_rgba(251,146,60,.25),0_0_32px_-12px_rgba(251,146,60,.7)]" : "border-white/[.08] bg-white/[.02] hover:border-white/20"}`}>
+                {actief && <span className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-orange-400 to-transparent" />}
+                <div className="flex items-center gap-4">
+                  <HudRing pct={pct} maat={68} kleur={af ? "#4ade80" : k === "bel" ? "#fb923c" : "#fbbf24"}>
+                    {af ? <Check className="sb-pop h-6 w-6 text-green-300" /> : <Icon className={`h-5 w-5 ${k === "bel" ? "text-orange-300" : "text-amber-200"} ${totaal && actief ? "sb-tik" : ""}`} />}
+                  </HudRing>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="hud-label">{code}</span>
+                      <span className="hud-mono text-[11px] text-white/45">{pct}%</span>
+                    </div>
+                    <div className="mt-0.5 truncate text-sm font-semibold text-white/85">{titel}</div>
+                    <div className="hud-mono mt-0.5 text-2xl font-bold leading-tight text-white">
+                      {regels === null ? "···" : af ? <span className="text-green-300">GEREED</span> : totaal === 0 ? "—" : <><Teller waarde={totaal - klaar} /><span className="ml-1.5 text-xs font-semibold text-white/45">open</span></>}
+                    </div>
+                  </div>
                 </div>
-                <div className="mt-3 text-[11px] font-bold uppercase tracking-widest text-white/60">{titel}</div>
-                <div className="text-2xl font-extrabold leading-tight tabular-nums">
-                  {regels === null ? "…" : af ? "Klaar" : totaal === 0 ? "—" : <>nog <Teller waarde={totaal - klaar} /></>}
+                <div className="mt-3"><HudSegmenten klaar={klaar} totaal={totaal} blokken={20} groen={af} hoog={5} /></div>
+                <div className="hud-mono mt-1.5 flex justify-between text-[10px] tracking-wider text-white/40">
+                  <span>{klaar}/{totaal} {woord}</span>
+                  <span>{totaal === 0 ? "niets te doen" : af ? "alles afgerond" : `${totaal - klaar} te gaan`}</span>
                 </div>
-                <div className="text-[11px] text-white/50">{totaal === 0 ? "niets te doen" : `${pct}% ${woord}`}</div>
               </button>
             );
           })}
         </div>
 
-        {/* Lijst van de gekozen tegel */}
-        <div className="mt-4 space-y-2">
+        {/* Takenlijst van de gekozen module */}
+        <div className="mt-5 flex items-center gap-3">
+          <span className="hud-label">{tab === "bel" ? "Belrij" : "SMS-rij"}</span>
+          <span className="h-px flex-1 bg-gradient-to-r from-orange-400/30 to-transparent" />
+          <span className="hud-mono text-[10px] text-white/40">{zichtbaar.length} regels</span>
+        </div>
+        <div className="mt-2.5 space-y-1.5">
           {regels === null ? (
-            <div className="flex items-center gap-2 rounded-2xl bg-white/[.04] px-4 py-4 text-sm text-white/60"><Loader2 className="h-4 w-4 animate-spin" /> Afspraken van morgen ophalen…</div>
+            <div className="hud-vak flex items-center gap-2 rounded-xl px-4 py-4 text-sm text-white/60"><Loader2 className="h-4 w-4 animate-spin text-orange-300" /> <span className="hud-mono text-xs tracking-wider">AFSPRAKEN VAN MORGEN OPHALEN…</span></div>
           ) : zichtbaar.length === 0 ? (
-            <div className="flex items-center gap-3 rounded-2xl border border-dashed border-white/15 px-4 py-5 text-sm text-white/60">
-              <span className="sb-zweef flex h-9 w-9 items-center justify-center rounded-full bg-green-500/15 text-green-300"><Check className="h-5 w-5" /></span>
+            <div className="flex items-center gap-3 rounded-xl border border-dashed border-white/15 px-4 py-5 text-sm text-white/60">
+              <span className="sb-zweef flex h-9 w-9 items-center justify-center rounded-full border border-green-400/40 bg-green-400/10 text-green-300"><Check className="h-5 w-5" /></span>
               {lijst.length === 0 ? "Morgen geen afspraken voor saneren — niets te bellen of te sms'en." : "Geen telefoonnummers om te sms'en."}
             </div>
           ) : gesorteerd.map(rij)}
         </div>
       </div>
-    </div>
+    </section>
   );
 }

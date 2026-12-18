@@ -266,3 +266,64 @@ input::placeholder, textarea::placeholder { color: rgb(148 163 184); opacity: 1;
 @keyframes sb-zweef { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
 .sb-zweef { animation: sb-zweef 2.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .sb-golfje, .sb-tik, .sb-zweef { animation: none !important; } }
+
+/* ── HUD-stijl (18-12-2026): futuristisch, strak en zakelijk — zelfde warme donkere basis en oranje accent
+   als de rest van het systeem, maar met haarlijnen, hoekmarkeringen, een rustig raster en mono-cijfers.
+   Gebruikt door Dagtaken saneren, het Dashboard en Projectbeheer. ── */
+.hud {
+  position: relative; isolation: isolate; color: #fff4e6;
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgba(240,138,36,.16), transparent 55%),
+    linear-gradient(180deg, #211004 0%, #150a02 100%);
+  border: 1px solid rgba(253,186,116,.14);
+  box-shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 30px 70px -40px rgba(0,0,0,.9), 0 0 0 1px rgba(0,0,0,.35);
+}
+/* fijn raster dat naar beneden vervaagt */
+.hud::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+  background-image: linear-gradient(rgba(253,186,116,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(253,186,116,.07) 1px, transparent 1px);
+  background-size: 28px 28px;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 75%); mask-image: linear-gradient(180deg, #000 0%, transparent 75%);
+}
+/* lichtlijn langs de bovenrand */
+.hud::after {
+  content: ""; position: absolute; left: 8%; right: 8%; top: -1px; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(251,146,60,.9), transparent);
+}
+/* hoekmarkeringen: zet <i class="hud-hoek"> in een .hud */
+.hud-hoeken { position: absolute; inset: 6px; pointer-events: none; z-index: 0;
+  background:
+    linear-gradient(#fb923c,#fb923c) left top / 14px 1px no-repeat, linear-gradient(#fb923c,#fb923c) left top / 1px 14px no-repeat,
+    linear-gradient(#fb923c,#fb923c) right top / 14px 1px no-repeat, linear-gradient(#fb923c,#fb923c) right top / 1px 14px no-repeat,
+    linear-gradient(#fb923c,#fb923c) left bottom / 14px 1px no-repeat, linear-gradient(#fb923c,#fb923c) left bottom / 1px 14px no-repeat,
+    linear-gradient(#fb923c,#fb923c) right bottom / 14px 1px no-repeat, linear-gradient(#fb923c,#fb923c) right bottom / 1px 14px no-repeat;
+  opacity: .55; }
+/* binnenvlak in een HUD-paneel */
+.hud-vak { background: rgba(255,255,255,.028); border: 1px solid rgba(255,255,255,.07); }
+.hud-vak-hover { transition: background-color .2s, border-color .2s, transform .2s; }
+.hud-vak-hover:hover { background: rgba(251,146,60,.06); border-color: rgba(251,146,60,.35); }
+.hud-label { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: rgba(253,186,116,.75); }
+.hud-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+.hud-gloed-tekst { text-shadow: 0 0 24px rgba(251,146,60,.45); }
+/* scanlijn die langzaam over een paneel schuift */
+@keyframes hud-scan { 0% { transform: translateY(-100%); } 100% { transform: translateY(1200%); } }
+.hud-scan { position: absolute; left: 0; right: 0; top: 0; height: 9%; z-index: 0; pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgba(251,146,60,.07), transparent); animation: hud-scan 7s linear infinite; }
+/* knipperende statuspunt */
+@keyframes hud-puls { 0%, 100% { box-shadow: 0 0 0 0 rgba(74,222,128,.6); } 70% { box-shadow: 0 0 0 6px rgba(74,222,128,0); } }
+.hud-puls { animation: hud-puls 2s ease-out infinite; }
+/* ring die zich vult */
+.hud-ring-boog { transition: stroke-dashoffset 1.2s cubic-bezier(.2,.7,.2,1); }
+@keyframes hud-draai { to { transform: rotate(360deg); } }
+.hud-draai { animation: hud-draai 14s linear infinite; transform-origin: 50% 50%; }
+/* gesegmenteerde balk */
+.hud-seg > i { display: block; height: 100%; flex: 1; border-radius: 1px; background: rgba(255,255,255,.08); transition: background-color .4s, box-shadow .4s; }
+.hud-seg > i.aan { background: #fb923c; box-shadow: 0 0 8px rgba(251,146,60,.55); }
+.hud-seg > i.groen { background: #4ade80; box-shadow: 0 0 8px rgba(74,222,128,.5); }
+@media (prefers-reduced-motion: reduce) { .hud-scan, .hud-puls, .hud-draai { animation: none !important; } }
+/* Statuslabels (Badge) binnen een HUD-vlak: doorschijnend in plaats van licht */
+.hud .ring-inset { background-color: rgba(255,255,255,.06) !important; --tw-ring-color: rgba(255,255,255,.14) !important; color: rgba(255,244,230,.8) !important; }
+.hud .ring-inset.bg-brand-50, .hud .ring-inset.bg-amber-50 { background-color: rgba(251,146,60,.12) !important; --tw-ring-color: rgba(251,146,60,.35) !important; color: #fdba74 !important; }
+.hud .ring-inset.bg-emerald-50 { background-color: rgba(74,222,128,.12) !important; --tw-ring-color: rgba(74,222,128,.35) !important; color: #86efac !important; }
+.hud .ring-inset.bg-red-50 { background-color: rgba(248,113,113,.12) !important; --tw-ring-color: rgba(248,113,113,.35) !important; color: #fca5a5 !important; }
+.hud .ring-inset.bg-blue-50, .hud .ring-inset.bg-indigo-50 { background-color: rgba(129,140,248,.12) !important; --tw-ring-color: rgba(129,140,248,.35) !important; color: #c7d2fe !important; }

@@ -7,6 +7,7 @@ import { useApp } from "../store/AppContext";
 import { useNav } from "../store/NavContext";
 import { Card, Badge } from "../components/ui";
 import { Teller } from "../components/Teller";
+import { HudKop, HudRing, HudSegmenten } from "../components/Hud";
 import { Dagafspraken } from "./Dagafspraken";
 
 const veld = "w-full rounded-lg border border-ink-200 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
@@ -51,59 +52,75 @@ export function Projectbeheer() {
     { key: "klaar", titel: "Klaar & boekhouding", uitleg: "afgerond of klaar om te factureren", stip: "bg-green-500", lijst: werkGefilterd.filter(afgerond) },
   ];
   const perSoort = soorten.map((s) => ({ s, n: werk.filter((w) => w.soort === s).length })).sort((a, b) => b.n - a.n);
+  const metTotaal = werk.filter((w) => w.totaal > 0);
+  const gemPct = metTotaal.length ? Math.round((metTotaal.reduce((t, w) => t + Math.min(w.klaar, w.totaal), 0) / metTotaal.reduce((t, w) => t + w.totaal, 0)) * 100) : 0;
   const initialen = (id: string) => naamVanUser(id).split(" ").filter(Boolean).map((d) => d[0]).slice(0, 2).join("").toUpperCase();
 
   return (
     <div className="space-y-4 sm:space-y-6">
       {/* Kop met kerncijfers, verdeling per soort werk en de mensen die erop zitten */}
-      <section className="mw-paneel op-in relative isolate overflow-hidden rounded-3xl border border-white/10 p-5 text-white sm:p-7">
-        <div className="mw-gloed pointer-events-none absolute -left-16 -top-24 -z-10 h-72 w-72 rounded-full bg-[radial-gradient(closest-side,rgba(240,138,36,0.38),transparent)]" />
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="min-w-0">
-            <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Projectbeheer</h2>
-            <p className="mt-1 text-sm text-white/65">Al het lopende werk op één plek inzichtelijk</p>
+      <section className="hud op-in overflow-hidden rounded-3xl p-5 sm:p-7">
+        <span className="hud-hoeken" />
+        <span className="hud-scan" />
+        <div className="mw-gloed pointer-events-none absolute -left-20 -top-28 -z-10 h-80 w-80 rounded-full bg-[radial-gradient(closest-side,rgba(240,138,36,0.3),transparent)]" />
+        <div className="relative">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[.07] pb-3">
+            <div className="hud-label flex items-center gap-2"><span className="hud-puls inline-block h-1.5 w-1.5 rounded-full bg-green-400" /> Projectbeheer · regiecentrum</div>
+            <div className="hud-mono text-[10px] uppercase tracking-widest text-white/40">{werk.length} dossiers · {alleMensen.size} mensen</div>
           </div>
-          {alleMensen.size > 0 && (
-            <div className="flex items-center">
-              {[...alleMensen].slice(0, 7).map((id, i) => (
-                <span key={id} title={naamVanUser(id)} style={{ zIndex: 10 - i }} className="-ml-2 flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#2a1505] bg-gradient-to-br from-orange-400 to-orange-700 text-[11px] font-bold first:ml-0">{initialen(id)}</span>
-              ))}
-              {alleMensen.size > 7 && <span className="-ml-2 flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#2a1505] bg-white/15 text-[11px] font-bold">+{alleMensen.size - 7}</span>}
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-5">
+            <div className="flex min-w-0 items-center gap-5">
+              <HudRing pct={gemPct} maat={92} dikte={6}>
+                <div className="text-center leading-none"><div className="hud-mono text-xl font-bold text-white">{gemPct}%</div><div className="hud-label mt-1 !text-[8px]">gereed</div></div>
+              </HudRing>
+              <div className="min-w-0">
+                <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Al het lopende werk</h2>
+                <p className="mt-1 text-sm text-white/55">Eén plek voor voortgang, bezetting, deadlines en boekhouding.</p>
+              </div>
             </div>
-          )}
-        </div>
+            {alleMensen.size > 0 && (
+              <div className="flex items-center">
+                {[...alleMensen].slice(0, 7).map((id, i) => (
+                  <span key={id} title={naamVanUser(id)} style={{ zIndex: 10 - i }} className="-ml-2 flex h-9 w-9 items-center justify-center rounded-full border border-orange-400/50 bg-[#1a0d03] text-[11px] font-bold text-orange-200 shadow-[0_0_0_2px_#150a02] first:ml-0">{initialen(id)}</span>
+                ))}
+                {alleMensen.size > 7 && <span className="-ml-2 flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-[#1a0d03] text-[11px] font-bold shadow-[0_0_0_2px_#150a02]">+{alleMensen.size - 7}</span>}
+              </div>
+            )}
+          </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-white/10 sm:grid-cols-4">
-          {[
-            { icon: Briefcase, label: "Lopend werk", n: werk.length, sub: `${soorten.length} onderdelen` },
-            { icon: Users, label: "Mensen ingezet", n: alleMensen.size, sub: "op dit werk" },
-            { icon: Receipt, label: "Bij boekhouding", n: bijBoekhouding, sub: "klaar om te factureren" },
-            { icon: AlertTriangle, label: "Deadlines", n: deadlineTeLaat + deadlineBinnenkort, sub: deadlineTeLaat ? `${deadlineTeLaat} verlopen` : deadlineBinnenkort ? "binnen 7 dagen" : "niets dringends", rood: deadlineTeLaat > 0 },
-          ].map((k, i) => (
-            <div key={k.label} style={{ ["--i" as string]: i + 1 }} className="op-in bg-[#1f0f04]/70 p-3.5 sm:p-4">
-              <k.icon className={`h-4 w-4 ${k.rood ? "text-red-400" : "text-orange-300"}`} />
-              <div className="mt-2 text-2xl font-bold sm:text-3xl"><Teller waarde={k.n} /></div>
-              <div className="text-xs font-semibold text-white/80">{k.label}</div>
-              <div className="truncate text-[11px] text-white/45">{k.sub}</div>
-            </div>
-          ))}
-        </div>
+          <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {[
+              { icon: Briefcase, label: "Lopend werk", n: werk.length, sub: `${soorten.length} onderdelen` },
+              { icon: Users, label: "Mensen ingezet", n: alleMensen.size, sub: "op dit werk" },
+              { icon: Receipt, label: "Bij boekhouding", n: bijBoekhouding, sub: "klaar om te factureren" },
+              { icon: AlertTriangle, label: "Deadlines", n: deadlineTeLaat + deadlineBinnenkort, sub: deadlineTeLaat ? `${deadlineTeLaat} verlopen` : deadlineBinnenkort ? "binnen 7 dagen" : "niets dringends", rood: deadlineTeLaat > 0 },
+            ].map((k, i) => (
+              <div key={k.label} style={{ ["--i" as string]: i + 1 }} className={`hud-vak op-in relative overflow-hidden rounded-xl p-3.5 sm:p-4 ${k.rood ? "!border-red-400/40" : ""}`}>
+                <span className={`absolute inset-x-3 top-0 h-px bg-gradient-to-r from-transparent to-transparent ${k.rood ? "via-red-400/70" : "via-orange-400/60"}`} />
+                <div className="flex items-center justify-between"><span className="hud-label">{String(i + 1).padStart(2, "0")}</span><k.icon className={`h-3.5 w-3.5 ${k.rood ? "text-red-400" : "text-orange-300/80"}`} /></div>
+                <div className={`hud-mono mt-2 text-3xl font-bold ${k.rood ? "text-red-300" : "text-white"}`}><Teller waarde={k.n} /></div>
+                <div className="text-xs font-semibold text-white/80">{k.label}</div>
+                <div className="truncate text-[11px] text-white/40">{k.sub}</div>
+              </div>
+            ))}
+          </div>
 
-        {/* Twee tabbladen in de kop: vandaag nalopen of alle projecten */}
-        <div className="mt-6 grid grid-cols-2 gap-1 rounded-2xl bg-black/30 p-1 ring-1 ring-white/10">
-          {([
-            ["vandaag", CalendarCheck, "Vandaag", `${afsprakenVandaag} afspraken`],
-            ["projecten", Briefcase, "Projecten", `${werk.length} lopend`],
-          ] as const).map(([k, Icon, titel, sub]) => (
-            <button key={k} type="button" onClick={() => kiesTab(k)}
-              className={`flex items-center justify-center gap-2.5 rounded-xl px-3 py-2.5 text-left transition ${tab === k ? "bg-gradient-to-b from-orange-500 to-orange-600 text-white shadow-[0_8px_24px_-8px_rgba(249,115,22,.7)]" : "text-white/70 hover:bg-white/5 hover:text-white"}`}>
-              <Icon className="h-4 w-4 shrink-0" />
-              <span className="min-w-0">
-                <span className="block text-sm font-bold leading-tight">{titel}</span>
-                <span className={`block truncate text-[11px] leading-tight ${tab === k ? "text-white/80" : "text-white/45"}`}>{sub}</span>
-              </span>
-            </button>
-          ))}
+          {/* Twee tabbladen in de kop: vandaag nalopen of alle projecten */}
+          <div className="mt-5 grid grid-cols-2 gap-1 rounded-xl border border-white/[.08] bg-black/30 p-1">
+            {([
+              ["vandaag", CalendarCheck, "Vandaag", `${afsprakenVandaag} afspraken`],
+              ["projecten", Briefcase, "Projecten", `${werk.length} lopend`],
+            ] as const).map(([k, Icon, titel, sub]) => (
+              <button key={k} type="button" onClick={() => kiesTab(k)} aria-pressed={tab === k}
+                className={`relative flex items-center justify-center gap-2.5 overflow-hidden rounded-lg px-3 py-2.5 text-left transition ${tab === k ? "bg-gradient-to-b from-orange-500 to-orange-600 text-white shadow-[0_0_24px_-6px_rgba(249,115,22,.8)]" : "text-white/65 hover:bg-white/[.05] hover:text-white"}`}>
+                <Icon className="h-4 w-4 shrink-0" />
+                <span className="min-w-0">
+                  <span className="block text-sm font-bold leading-tight">{titel}</span>
+                  <span className={`hud-mono block truncate text-[10px] uppercase leading-tight tracking-wider ${tab === k ? "text-white/80" : "text-white/40"}`}>{sub}</span>
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -159,12 +176,7 @@ export function Projectbeheer() {
             <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
               {banen.map((b) => (
                 <div key={b.key} className="min-w-0 space-y-3">
-                  <div className="flex items-center gap-2 px-1">
-                    <span className={`h-2.5 w-2.5 rounded-full ${b.stip}`} />
-                    <h3 className="whitespace-nowrap text-sm font-bold uppercase tracking-wide text-ink-700">{b.titel}</h3>
-                    <span className="rounded-full bg-ink-100 px-2 py-0.5 text-xs font-bold tabular-nums text-ink-600">{b.lijst.length}</span>
-                    <span className="ml-auto hidden min-w-0 truncate text-xs text-ink-400 sm:inline">{b.uitleg}</span>
-                  </div>
+                  <HudKop nr={b.key === "loopt" ? "A" : "B"} titel={`${b.titel} · ${b.lijst.length}`} rechts={<span className="hidden min-w-0 truncate text-[11px] text-ink-400 sm:inline">{b.uitleg}</span>} />
                   {b.lijst.length === 0 ? (
                     <div className="rounded-2xl border border-dashed border-ink-200 p-5 text-center text-xs text-ink-400">Niets in deze baan</div>
                   ) : (
@@ -193,51 +205,60 @@ const SOORT_BALK: Record<WerkSoort, string> = {
 };
 
 const SOORT_KLEUR: Record<WerkSoort, string> = {
-  Brieven: "bg-orange-50 text-orange-700",
-  Bodemonderzoek: "bg-amber-50 text-amber-800",
-  Schouwafspraken: "bg-sky-50 text-sky-700",
-  Buurtaanpak: "bg-violet-50 text-violet-700",
-  Gasleidingen: "bg-red-50 text-red-700",
-  Saneren: "bg-teal-50 text-teal-700",
-  TAUW: "bg-lime-50 text-lime-800",
+  Brieven: "border-orange-400/40 text-orange-300",
+  Bodemonderzoek: "border-amber-300/40 text-amber-200",
+  Schouwafspraken: "border-sky-300/40 text-sky-200",
+  Buurtaanpak: "border-violet-300/40 text-violet-200",
+  Gasleidingen: "border-red-400/40 text-red-300",
+  Saneren: "border-teal-300/40 text-teal-200",
+  TAUW: "border-lime-300/40 text-lime-200",
 };
 
 function WerkKaart({ w, naamVanUser, dag, over7, onOpen, i = 0 }: { i?: number; w: WerkItem; naamVanUser: (id: string) => string; dag: string; over7: string; onOpen: () => void }) {
   const pct = w.totaal ? Math.round((w.klaar / w.totaal) * 100) : 0;
   const dl = w.deadline;
-  const dlKleur = !dl || w.bijBoekhouding ? "text-ink-500" : dl < dag ? "font-semibold text-red-600" : dl <= over7 ? "font-semibold text-amber-700" : "text-ink-500";
+  const dlKleur = !dl || w.bijBoekhouding ? "text-white/45" : dl < dag ? "font-semibold text-red-300" : dl <= over7 ? "font-semibold text-amber-300" : "text-white/45";
   const voornamen = w.mensen.map((id) => naamVanUser(id).split(" ")[0]);
+  const af = pct === 100 || w.bijBoekhouding;
   return (
-    <button type="button" onClick={onOpen} style={{ ["--i" as string]: Math.min(i, 8) }} className="op-in group flex w-full min-w-0 flex-col gap-3 rounded-2xl border border-ink-200 bg-white p-4 text-left shadow-card transition hover:border-brand-300 hover:shadow-cardhover">
+    <button type="button" onClick={onOpen} style={{ ["--i" as string]: Math.min(i, 8) }} className="hud op-in group flex w-full min-w-0 flex-col gap-3 overflow-hidden rounded-2xl p-4 text-left transition duration-300 hover:-translate-y-0.5 hover:border-orange-400/50 hover:shadow-[0_0_0_1px_rgba(251,146,60,.2),0_22px_44px_-26px_rgba(251,146,60,.6)]">
+      <span className={`absolute inset-y-3 left-0 w-[3px] rounded-r ${SOORT_BALK[w.soort]}`} />
       <div className="flex w-full min-w-0 flex-wrap items-center gap-1.5">
-        <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${SOORT_KLEUR[w.soort]}`}>{w.soort}</span>
-        {w.pd && <span className="rounded-md bg-ink-900 px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-white">{pdTekst(w.pd)}</span>}
+        <span className={`hud-mono rounded-md border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${SOORT_KLEUR[w.soort]}`}>{w.soort}</span>
+        {w.pd && <span className="hud-mono rounded-md bg-white/[.08] px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-white/85">{pdTekst(w.pd)}</span>}
         <span className="ml-auto shrink-0"><Badge tone={w.statusTone}>{w.status}</Badge></span>
       </div>
-      <div className="w-full min-w-0">
-        <div className="truncate font-semibold text-ink-900">{w.naam}</div>
-        {w.sub && <div className="truncate text-xs text-ink-500">{w.sub}</div>}
+      <div className="flex w-full min-w-0 items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="truncate font-semibold text-white">{w.naam}</div>
+          {w.sub && <div className="truncate text-xs text-white/45">{w.sub}</div>}
+        </div>
+        {w.totaal > 0 && (
+          <HudRing pct={pct} maat={50} dikte={4} kleur={af ? "#4ade80" : "#fb923c"}>
+            <span className={`hud-mono text-[11px] font-bold ${af ? "text-green-300" : "text-white"}`}>{pct}%</span>
+          </HudRing>
+        )}
       </div>
       {w.week && (
-        <div className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 ${w.week.n ? "bg-brand-50" : "bg-ink-50"}`}>
-          <span className={`text-xs font-semibold first-letter:uppercase ${w.week.n ? "text-brand-800" : "text-ink-500"}`}>{w.week.tekst}</span>
-          <span className={`text-lg font-bold tabular-nums ${w.week.n ? "text-brand-700" : "text-ink-400"}`}>{w.week.n}</span>
+        <div className={`flex w-full items-center justify-between gap-3 rounded-lg border px-3 py-2 ${w.week.n ? "border-orange-400/30 bg-orange-500/[.08]" : "border-white/[.06] bg-white/[.02]"}`}>
+          <span className={`text-xs font-semibold first-letter:uppercase ${w.week.n ? "text-orange-200" : "text-white/45"}`}>{w.week.tekst}</span>
+          <span className={`hud-mono text-lg font-bold ${w.week.n ? "text-orange-300" : "text-white/35"}`}>{w.week.n}</span>
         </div>
       )}
-      {w.totaal === 0 && <div className="text-xs font-semibold text-ink-600">{w.klaar} {w.eenheid} in totaal</div>}
+      {w.totaal === 0 && <div className="hud-mono text-xs font-semibold text-white/60">{w.klaar} {w.eenheid} in totaal</div>}
       {w.totaal > 0 && (
         <div className="w-full">
-          <div className="mb-1.5 flex w-full items-baseline justify-between gap-3">
-            <span className="text-xs text-ink-500"><span className="font-semibold text-ink-800">{w.klaar}</span> van {w.totaal} {w.eenheid}</span>
-            <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-xs font-bold tabular-nums ${pct === 100 ? "bg-green-50 text-green-700" : "bg-brand-50 text-brand-700"}`}>{pct}%</span>
+          <HudSegmenten klaar={w.klaar} totaal={w.totaal} blokken={28} groen={af} hoog={5} />
+          <div className="hud-mono mt-1.5 flex justify-between text-[10px] tracking-wider text-white/45">
+            <span><b className="text-white/85">{w.klaar}</b> / {w.totaal} {w.eenheid}</span>
+            <span>{Math.max(0, w.totaal - w.klaar)} te gaan</span>
           </div>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-ink-100"><div className={`op-balk h-full rounded-full ${pct === 100 ? "bg-green-500" : "bg-brand-500"}`} style={{ width: `${pct}%` }} /></div>
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-        <span className={`inline-flex items-center gap-1 ${w.mensen.length ? "text-ink-600" : "text-ink-400"}`}><Users className="h-3.5 w-3.5" /> {voornamen.length ? voornamen.join(", ") : "Niemand toegewezen"}</span>
-        {dl && <span className={`inline-flex items-center gap-1 ${dlKleur}`}><CalendarClock className="h-3.5 w-3.5" /> {dl < dag && !w.bijBoekhouding ? "verlopen " : ""}{dl.split("-").reverse().join("-")}</span>}
-        <ChevronRight className="ml-auto h-4 w-4 text-ink-300 group-hover:text-brand-600" />
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-white/[.06] pt-2.5 text-xs">
+        <span className={`inline-flex items-center gap-1 ${w.mensen.length ? "text-white/65" : "text-white/35"}`}><Users className="h-3.5 w-3.5" /> {voornamen.length ? voornamen.join(", ") : "Niemand toegewezen"}</span>
+        {dl && <span className={`hud-mono inline-flex items-center gap-1 ${dlKleur}`}><CalendarClock className="h-3.5 w-3.5" /> {dl < dag && !w.bijBoekhouding ? "verlopen " : ""}{dl.split("-").reverse().join("-")}</span>}
+        <ChevronRight className="ml-auto h-4 w-4 text-white/25 transition group-hover:translate-x-0.5 group-hover:text-orange-300" />
       </div>
     </button>
   );
