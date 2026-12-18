@@ -165,7 +165,9 @@ function ChecklistBewerker({ c, uit, onWijzig, onSluit, onVerwijder, onOvernemen
 
 // Waar de checklists bij horen: een saneerdossier (PD-nummer) of een oudere sanering. `overnemen` zet
 // huisnummers/namen/telefoons uit de checklist door naar de adressen daarvan en geeft een melding terug.
-export function SaneerChecklists({ pdNummer, saneringId, bewerkbaar, overnemen }: {
+export function SaneerChecklists({ pdNummer, saneringId, bewerkbaar, overnemen, titel, uitleg }: {
+  titel?: string;
+  uitleg?: string;
   pdNummer?: string;
   saneringId?: string;
   bewerkbaar: boolean;
@@ -203,8 +205,8 @@ export function SaneerChecklists({ pdNummer, saneringId, bewerkbaar, overnemen }
     <Card className="space-y-3 p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="flex items-center gap-2 text-sm font-bold text-ink-900"><ClipboardList className="h-4 w-4 text-brand-600" /> Checklists consument saneren</h3>
-          <p className="mt-0.5 text-xs text-ink-500">Scan een ingevulde checklist (printscan of foto). De gegevens komen hier te staan om aan te vullen; download daarna het volledig ingevulde formulier.</p>
+          <h3 className="flex items-center gap-2 text-sm font-bold text-ink-900"><ClipboardList className="h-4 w-4 text-brand-600" /> {titel ?? "Checklists consument saneren"}</h3>
+          <p className="mt-0.5 text-xs text-ink-500">{uitleg ?? "Scan een ingevulde checklist (printscan of foto). De gegevens komen hier te staan om aan te vullen; download daarna het volledig ingevulde formulier."}</p>
         </div>
         {bewerkbaar && (
           <div className="flex w-full flex-wrap gap-2 sm:w-auto">

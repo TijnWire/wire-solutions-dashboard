@@ -10,6 +10,8 @@ import { useApp } from "../store/AppContext";
 import { DatumKiezer } from "../components/DatumKiezer";
 import { SaneerFlow } from "../components/SaneerFlow";
 import { SaneerBellijstMorgen } from "../components/SaneerBellijstMorgen";
+import { SaneerChecklists } from "../components/SaneerChecklists";
+import { VOORBEELD_PD } from "../lib/saneerChecklistVoorbeelden";
 import { useProjectFilter } from "../components/ProjectFilter";
 import { WerkTabs, type WerkTab } from "../components/WerkTabs";
 import { SaneerAgenda } from "../components/SaneerAgenda";
@@ -372,6 +374,13 @@ export function SaneerDossiers({ archiefExtra, initieelPd }: { archiefExtra?: Re
             );
           })}
         </div>
+      )}
+
+      {/* Voorbeeldchecklists "Checklist Consument Saneren" (18-12-2026): drie ingevulde vellen met fictieve gegevens. */}
+      {tab === "overzicht" && (
+        <SaneerChecklists pdNummer={VOORBEELD_PD} bewerkbaar
+          titel="Checklists consument saneren — voorbeelden"
+          uitleg="Drie ingevulde voorbeeldvellen met fictieve adressen, namen, telefoonnummers en datums. Open er een om alle velden te zien en download het ingevulde formulier als PDF." />
       )}
 
       </>)}

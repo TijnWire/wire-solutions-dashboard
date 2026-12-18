@@ -7,6 +7,7 @@ import { ROTTERDAM_RENE_W52 } from "../lib/rotterdamReneW52";
 import { ROTTERDAM_DANNY_W52 } from "../lib/rotterdamDannyW52";
 import { DEN_HAAG_PATRICK_W52 } from "../lib/denHaagPatrickW52";
 import { DEN_HAAG_ANTHONY_W52 } from "../lib/denHaagAnthonyW52";
+import { SANEER_CHECKLIST_VOORBEELDEN } from "../lib/saneerChecklistVoorbeelden";
 import { ROTTERDAM_DANNY_W51 } from "../lib/rotterdamDannyW51";
 import { DEN_HAAG_ANTHONY_W51 } from "../lib/denHaagAnthonyW51";
 import { DEN_HAAG_PATRICK_W51 } from "../lib/denHaagPatrickW51";
@@ -2083,6 +2084,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     for (const c of saneerChecklists) if (WEG_UIT_SANEREN.test(Object.values(c.velden ?? {}).join(" "))) deleteSaneerChecklist(c.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, saneerChecklists]);
+  // Drie voorbeeldchecklists "Checklist Consument Saneren" (18-12-2026, fictief). Wat iemand weggooit komt niet terug.
+  useEffect(() => {
+    if (!hydrated || (supabaseAan && sbSessie && !syncKlaar)) return;
+    const weg = deletes["saneerChecklists"] ?? {};
+    const ontbreekt = SANEER_CHECKLIST_VOORBEELDEN.filter((c) => !weg[c.id] && !saneerChecklists.some((x) => x.id === c.id));
+    if (ontbreekt.length) setSaneerChecklists((prev) => [...prev, ...ontbreekt.filter((c) => !prev.some((x) => x.id === c.id))]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, sbSessie, syncKlaar, saneerChecklists]);
   // Saneerdossiers staan op de server: een eigenaar/beheerder ruimt ze daar op (één keer per sessie).
   useEffect(() => {
     if (!supabaseAan || !currentUser || !["eigenaar", "beheer", "hr"].includes(currentUser.rol)) return;
