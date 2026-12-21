@@ -9,6 +9,7 @@ import { DEN_HAAG_PATRICK_W52 } from "../lib/denHaagPatrickW52";
 import { DEN_HAAG_ANTHONY_W52 } from "../lib/denHaagAnthonyW52";
 import { SANEER_CHECKLIST_VOORBEELDEN } from "../lib/saneerChecklistVoorbeelden";
 import { NL_NIEUW, NL_ISOLATIE } from "../lib/nieuwLekkerlandIsolatie";
+import { NL_PLANNING } from "../lib/nieuwLekkerlandPlanning";
 import { ROTTERDAM_DANNY_W51 } from "../lib/rotterdamDannyW51";
 import { DEN_HAAG_ANTHONY_W51 } from "../lib/denHaagAnthonyW51";
 import { DEN_HAAG_PATRICK_W51 } from "../lib/denHaagPatrickW51";
@@ -2216,6 +2217,47 @@ export function AppProvider({ children }: { children: ReactNode }) {
       ...nieuw.filter((n) => !prev.some((x) => x.id === n.id)),
     ]);
     setGasProjecten((prev) => prev.map((x) => (x.id === p.id ? { ...x, isolatieImport: nu, bijgewerktOp: nu } : x)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, sbSessie, syncKlaar, gasProjecten, gasAdressen]);
+
+  // Gasleidingen Nieuw-Lekkerland (21-12-2026): eenmalig alle afspraken uit "Planning gasleidingen wk 40
+  // t/m wk 2" erin zetten — datum, ochtend/middag, telefoonnummer en de opmerkingen uit de controle.
+  // Een adres dat (nog) niet in het project staat, komt erbij. Draait pas na de isolatie-import, zodat
+  // die een afgesproken adres niet meer terugzet.
+  useEffect(() => {
+    if (!hydrated || (supabaseAan && sbSessie && !syncKlaar)) return;
+    const p = gasProjecten.find((x) => x.naam.toLowerCase().replace(/[^a-z]/g, "") === "nieuwlekkerland" && !x.gearchiveerd);
+    if (!p || !p.isolatieImport || p.planningImport) return;
+    const eigen = gasAdressen.filter((a) => a.projectId === p.id);
+    if (eigen.length < 700) return;
+    const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const sleutel = (straat: string, nr: string, toev: string) => `${norm(straat)}|${norm(nr)}${norm(toev)}`;
+    const nu = new Date().toISOString();
+    const plan = new Map(NL_PLANNING.map((r) => [sleutel(r[0], r[1], ""), r]));
+    const gevonden = new Set<string>();
+    const zet = (a: GasAdres, r: (typeof NL_PLANNING)[number]): GasAdres => {
+      const [, , datum, blok, tijd, tel, opm] = r;
+      // Stond hij op Isolatie, dan blijft dat zichtbaar als opmerking.
+      const notitie = [tijd && tijd !== "8.00" && tijd !== "12.00" ? `om ${tijd} uur` : "", a.status === "weigert" ? "Isolatie volgens lijst opdrachtgever" : "", opm].filter(Boolean).join(" · ");
+      const opmerking = notitie && !(a.opmerking ?? "").includes(notitie) ? [a.opmerking, notitie].filter(Boolean).join(" · ") : a.opmerking;
+      return { ...a, status: "afgesproken", datum, blok, via: "telefoon", telefoon: tel || a.telefoon, opmerking, afgesprokenOp: a.afgesprokenOp ?? nu, bijgewerktOp: nu };
+    };
+    const bijgewerkt = gasAdressen.map((a) => {
+      if (a.projectId !== p.id) return a;
+      const k = sleutel(a.straat, a.huisnummer, a.toevoeging);
+      const r = plan.get(k);
+      if (!r) return a;
+      gevonden.add(k);
+      return zet(a, r);
+    });
+    let volg = Math.max(0, ...eigen.map((a) => a.volgorde || 0));
+    const weg = deletes["gasAdressen"] ?? {};
+    const nieuw: GasAdres[] = [...plan.entries()].filter(([k]) => !gevonden.has(k)).map(([, r]) => zet({
+      id: `gas-nl-${r[0].toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${r[1]}`,
+      projectId: p.id, volgorde: ++volg, straat: r[0], huisnummer: r[1], toevoeging: "", postcode: "", plaats: "Nieuw-Lekkerland", status: "open",
+    }, r)).filter((a) => !weg[a.id] && !gasAdressen.some((x) => x.id === a.id));
+    setGasAdressen([...bijgewerkt, ...nieuw]);
+    setGasProjecten((prev) => prev.map((x) => (x.id === p.id ? { ...x, planningImport: nu, bijgewerktOp: nu } : x)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, sbSessie, syncKlaar, gasProjecten, gasAdressen]);
 

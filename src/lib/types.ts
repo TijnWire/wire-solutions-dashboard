@@ -968,6 +968,7 @@ export type GasProject = {
   gearchiveerd?: boolean;
   gearchiveerdOp?: string;
   isolatieImport?: string; // ISO — wanneer de isolatielijst van de opdrachtgever is verwerkt (eenmalig)
+  planningImport?: string; // ISO — wanneer de planning wk 40 t/m wk 2 is verwerkt (eenmalig)
 };
 export type GasBezoek = { op: string; door?: string };
 export type GasAdres = {
