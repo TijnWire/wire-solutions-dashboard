@@ -1517,6 +1517,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [hydrated, users]);
 
+  // 21-12-2026: Roxanne krijgt dezelfde machtigingen als Tijn (rol eigenaar) en de functie Leiding.
+  // Alleen zolang ze nog op de oude rol staat, zodat een latere wijziging via Gebruikers blijft staan.
+  useEffect(() => {
+    if (!hydrated || (supabaseAan && sbSessie && !syncKlaar)) return;
+    const rox = users.find((u) => u.id === "u-roxanne");
+    if (!rox || rox.rol !== "monteur") return;
+    setUsers((prev) => prev.map((u) => (u.id === "u-roxanne" ? { ...u, rol: "eigenaar", functie: "Leiding", bijgewerktOp: new Date().toISOString() } : u)));
+  }, [hydrated, sbSessie, syncKlaar, users]);
+
   // Op verzoek uit het systeem gehaald (10-11-2026). Het grafsteentje zorgt dat het account ook op de
   // server en op andere toestellen verdwijnt en niet terugkomt bij het samenvoegen.
   useEffect(() => {
