@@ -29,9 +29,20 @@
   }
   /* iOS (app op het beginscherm): 100% stopt soms boven de thuisbalk, waardoor er onderin een losse
      lichte strook bleef staan. De "grote" viewporthoogte loopt door tot de onderrand (14-12-2026). */
-  @supports (height: 100lvh) {
-    html, body, #root { height: 100lvh; }
+  /* 21-12-2026: in de gewone browser (Safari/Chrome op de telefoon) is 100lvh HOGER dan wat je ziet
+     zolang de adresbalk in beeld is. Dan schoof de hele app een stukje omhoog: de kop verdween half
+     achter de statusbalk en werd wazig. In de browser volgen we daarom de zichtbare hoogte (dvh);
+     alleen als app op het beginscherm (standalone) loopt hij door tot de onderrand (lvh). */
+  @supports (height: 100dvh) {
+    html, body, #root { height: 100dvh; }
   }
+  @media (display-mode: standalone) {
+    @supports (height: 100lvh) {
+      html, body, #root { height: 100lvh; }
+    }
+  }
+  /* Nooit zijwaarts schuiven: niets mag breder zijn dan het scherm. */
+  html, body { max-width: 100%; overflow-x: hidden; }
   /* Mobiel: de hele app iets compacter. Tailwind-afstanden en -tekst gebruiken rem, dus een
      kleinere basismaat verkleint alles proportioneel — zo past er meer op het scherm. */
   @media (max-width: 640px) {

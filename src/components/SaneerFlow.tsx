@@ -31,38 +31,20 @@ import {
 // Vier regels beeldscherm voordat je één adres zag, en op een telefoon was dat de halve pagina. En
 // erger: "Langs de deur" en "Bellen" waren aparte stappen, terwijl het hetzelfde adres is — vul je
 // aan de deur een nummer in, dan schoof het onder je handen naar een andere pagina.
-type StapKey = "inlezen" | "verdelen" | "afronden" | "instellingen";
+type StapKey = "verdelen" | "afronden" | "instellingen";
 
 const EXTRAS: { key: StapKey; titel: string; Icon: typeof ListPlus }[] = [
-  { key: "inlezen",  titel: "Inlezen",  Icon: ListPlus },
   { key: "verdelen", titel: "Adressen", Icon: Home },
   { key: "afronden", titel: "Afronden", Icon: FileCheck2 },
   { key: "instellingen", titel: "Wijzigen", Icon: Settings },
 ];
 const knop = "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors";
-const knop2 = knop;
 const KLEUR: Record<string, string> = {
   green: "bg-green-100 text-green-800", amber: "bg-amber-100 text-amber-800",
   red: "bg-red-100 text-red-800", slate: "bg-ink-100 text-ink-600", brand: "bg-brand-100 text-brand-800",
 };
 // Een lege stap: vertel wat er moet gebeuren en zet de knop ernaartoe klaar. Een grijze regel tekst
 // laat iemand raden of er iets stuk is.
-function Leeg({ Icon, titel, tekst, knop, onKlik }: {
-  Icon: typeof ListPlus; titel: string; tekst: string; knop?: string; onKlik?: () => void;
-}) {
-  return (
-    <div className="rounded-2xl border border-dashed border-ink-300 bg-white px-6 py-12 text-center">
-      <span className="mx-auto inline-flex rounded-full bg-brand-50 p-4 text-brand-500"><Icon className="h-7 w-7" /></span>
-      <h4 className="mt-3 text-base font-bold text-ink-900">{titel}</h4>
-      <p className="mx-auto mt-1 max-w-md text-sm text-ink-500">{tekst}</p>
-      {knop && onKlik && (
-        <button type="button" onClick={onKlik} className={`${knop2} mt-4 bg-brand-600 text-white hover:bg-brand-700`}>
-          {knop} <ChevronRight className="h-4 w-4" />
-        </button>
-      )}
-    </div>
-  );
-}
 
 const dagNL = (iso: string) => {
   if (!iso || iso === "—") return "";
@@ -104,7 +86,6 @@ export function SaneerFlow({ pd, onTerug }: { pd: string; onTerug: () => void })
 
   // Wanneer is een stap af? Puur informatief — je mag altijd overal heen.
   const af: Record<StapKey, boolean> = {
-    inlezen: adressen.length > 0,
     verdelen: clusters.length > 0 && verdeeld === clusters.length,
     afronden: detail?.dossier.status === "afgerond" || detail?.dossier.status === "afgeboekt",
     instellingen: false,
@@ -211,12 +192,12 @@ export function SaneerFlow({ pd, onTerug }: { pd: string; onTerug: () => void })
 
         {/* De onderdelen van een dossier als grote, duidelijke knoppen met tekst (21-12-2026): ook wie
             minder handig is met telefoon of computer ziet meteen waar hij moet tikken. */}
-        <div className={`grid gap-1.5 ${isLeiding ? "grid-cols-5" : "grid-cols-4"}`}>
+        <div className={`grid gap-1.5 ${isLeiding ? "grid-cols-4" : "grid-cols-3"}`}>
           {([{ key: null, titel: "Afspraken", Icon: CalendarCheck2 }, ...EXTRAS.filter((x) => x.key !== "instellingen" || isLeiding)] as { key: StapKey | null; titel: string; Icon: typeof ListPlus }[]).map((x) => {
             const aan = actief === x.key;
             return (
               <button key={x.titel} type="button" onClick={() => { setStap(x.key); setCluster(null); }} aria-pressed={aan}
-                className={`relative flex flex-col items-center justify-center gap-1 rounded-xl border-2 px-1 py-2 text-xs font-bold transition-colors sm:flex-row sm:gap-2 sm:py-2.5 sm:text-sm ${
+                className={`relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl border-2 px-1 py-2 text-xs font-bold transition-colors sm:flex-row sm:gap-2 sm:py-2.5 sm:text-sm ${
                   aan ? "border-brand-600 bg-brand-600 text-white" : "border-ink-200 bg-white text-ink-700 hover:border-brand-300 hover:bg-brand-50"}`}>
                 <x.Icon className="h-5 w-5 shrink-0" />
                 <span className="truncate">{x.titel}</span>
@@ -236,31 +217,41 @@ export function SaneerFlow({ pd, onTerug }: { pd: string; onTerug: () => void })
           de balk aan en lijkt hij erbij te horen. */}
       <div className="space-y-4 p-4 pt-7 md:p-6 md:pt-9">
       {/* Zonder zijpad zie je waar je voor komt: de adressen. */}
-      {!actief && (
-        adressen.length === 0
-          ? <Leeg Icon={ListPlus} titel="Nog geen adressen"
-              tekst="Lees eerst het adressenbestand van de opdrachtgever in. De app haalt daar de adressen en de telefoonnummers uit, en zet de rest apart zodat je weet waar je langs moet."
-              knop="Bestand inlezen" onKlik={() => setStap("inlezen")} />
-          : <SaneerWerklijst adressen={adressen} clusters={clusters} naamVan={naamVan} onWijzig={() => void laad()} beeld={beeld} setBeeld={setBeeld} zoek={zoek} uitvoering={dossier.uitvoering_van} starttijd={dossier.starttijd} />
+      {/* Inlezen en toewijzen gebeurt één keer, bij het aanmaken (21-12-2026): zolang het dossier nog
+          geen adressen heeft is dít het scherm. Daarna verdwijnt het en zie je alleen nog het werk. */}
+      {adressen.length === 0 && actief !== "instellingen" && (
+        <div className="space-y-3">
+          <div className="rounded-2xl border-2 border-brand-200 bg-brand-50/60 px-4 py-3">
+            <div className="text-base font-bold text-ink-900">Laatste stap: adressen inlezen en toewijzen</div>
+            <p className="text-sm text-ink-600">Kies het bestand of de checklist van de opdrachtgever. Daarna kun je meteen aan de slag.</p>
+          </div>
+          <SaneerImport dossier={dossier} aantalNu={0} bestaandeAdressen={adressen} onKlaar={() => { void laad(); setStap("verdelen"); }} />
+        </div>
+      )}
+      {!actief && adressen.length > 0 && (
+          <SaneerWerklijst adressen={adressen} clusters={clusters} naamVan={naamVan} onWijzig={() => void laad()} beeld={beeld} setBeeld={setBeeld} zoek={zoek} uitvoering={dossier.uitvoering_van} starttijd={dossier.starttijd} />
       )}
 
-      {/* Na het toevoegen meteen door naar Adressen: daar staat het overzicht om namen en nummers aan te vullen. */}
-      {actief === "inlezen" && <SaneerImport dossier={dossier} aantalNu={adressen.length} bestaandeAdressen={adressen} onKlaar={() => { void laad(); setStap("verdelen"); }} />}
-
-      {actief === "verdelen" && (
-        adressen.length === 0
-          ? <Leeg Icon={ListPlus} titel="Nog geen adressen" tekst="Lees eerst het bestand van de opdrachtgever in bij stap 1. Daarna maakt de app hier vanzelf groepen op postcode." knop="Naar Inlezen" onKlik={() => setStap("inlezen")} />
-          : <>
-              <AdressenInvullen dossier={dossier} adressen={adressen} clusters={clusters} naamVan={naamVan} onWijzig={() => void laad()} />
-              <SaneerVerdelen dossier={dossier} adressen={adressen} clusters={clusters} veldwerkers={veldwerkers} naamVan={naamVan} onWijzig={() => void laad()} />
-            </>
+      {actief === "verdelen" && adressen.length > 0 && (
+          <AdressenInvullen dossier={dossier} adressen={adressen} clusters={clusters} naamVan={naamVan} onWijzig={() => void laad()} />
       )}
 
 
-      {actief === "afronden" && <Afronden dossier={dossier} clusters={clusters} adressen={adressen} taken={taken} naamVan={naamVan} onWijzig={() => void laad()} />}
+      {actief === "afronden" && adressen.length > 0 && <Afronden dossier={dossier} clusters={clusters} adressen={adressen} taken={taken} naamVan={naamVan} onWijzig={() => void laad()} />}
 
       {actief === "instellingen" && isLeiding && (
-        <DossierWijzigen dossier={dossier} onOpgeslagen={() => { setStap(null); void laad(); }} onVerwijderd={onTerug} />
+        <>
+          <DossierWijzigen dossier={dossier} onOpgeslagen={() => { setStap(null); void laad(); }} onVerwijderd={onTerug} />
+          {/* Toewijzen gebeurt bij het aanmaken; alleen als het écht anders moet kan leiding het hier nog aanpassen. */}
+          {adressen.length > 0 && (
+            <details className="rounded-2xl border border-ink-200 bg-white">
+              <summary className="cursor-pointer px-4 py-3 text-sm font-bold text-ink-800">Toewijzing aanpassen</summary>
+              <div className="border-t border-ink-100 p-3">
+                <SaneerVerdelen dossier={dossier} adressen={adressen} clusters={clusters} veldwerkers={veldwerkers} naamVan={naamVan} onWijzig={() => void laad()} />
+              </div>
+            </details>
+          )}
+        </>
       )}
 
       </div>

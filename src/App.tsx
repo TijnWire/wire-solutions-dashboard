@@ -244,7 +244,7 @@ export default function App() {
 
       {/* Uitschuifmenu op mobiel */}
       {menuOpen && (
-        <div className="fixed inset-x-0 top-0 z-40 h-full supports-[height:100lvh]:h-[100lvh] md:hidden">
+        <div className="fixed inset-0 z-40 md:hidden">
           <div className="absolute inset-0 bg-black/40" onClick={() => setMenuOpen(false)} />
           <div className="absolute left-0 top-0 h-full shadow-2xl">
             <button
