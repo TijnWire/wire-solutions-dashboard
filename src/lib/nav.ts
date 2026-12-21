@@ -27,9 +27,11 @@ import {
   Megaphone,
   type LucideIcon,
   Workflow,
+  FlaskConical,
 } from "lucide-react";
 import type { Role } from "./types";
 import { magMededelingPlaatsen } from "./mededelingen";
+import { DEMO } from "./demo";
 
 export type NavGroup = "Werk" | "Projecten" | "Operatie" | "Boekhouding" | "Bedrijfsdata" | "Systeem";
 
@@ -99,6 +101,8 @@ export const NAV: NavItem[] = [
   { key: "boetes", label: "Boetes", icon: AlertTriangle, group: "Boekhouding", roles: ALLE },
   { key: "medewerkers", label: "Medewerkers", icon: Users, group: "Boekhouding", roles: LEIDING, verborgen: true },
 
+  // Alleen in de demo-omgeving: klopt wat de collega's indienen met wat het systeem toont?
+  ...(DEMO ? [{ key: "demo", label: "Demo-inzichten", icon: FlaskConical, group: "Bedrijfsdata" as NavGroup, roles: LEIDING }] : []),
   { key: "overzicht", label: "Dashboard", icon: LayoutDashboard, group: "Bedrijfsdata", roles: LEIDING },
   // Projectbeheer tussen Dashboard en Team (14-12-2026).
   { key: "projectbeheer", label: "Projectbeheer", icon: Briefcase, group: "Bedrijfsdata", roles: LEIDING },

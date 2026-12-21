@@ -44,6 +44,8 @@ import { PaginaSleutel } from "./components/PaginaIcoon";
 import { scrollNaarBoven } from "./lib/scroll";
 import { Dagafspraken } from "./pages/Dagafspraken";
 import { Instellingen } from "./pages/Instellingen";
+import { DemoInzichten } from "./pages/DemoInzichten";
+import { DemoBalk, DemoLive } from "./components/DemoLive";
 import { meldingenVoor, type Melding } from "./lib/meldingen";
 import { zoekResultaten, type ZoekItem, type AdresRegel } from "./lib/zoeken";
 import { GebruikersToegang } from "./pages/GebruikersToegang";
@@ -220,6 +222,8 @@ export default function App() {
         return <Dagafspraken />;
       case "instellingen":
         return <Instellingen />;
+      case "demo":
+        return <DemoInzichten />;
       case "beheer":
         return <GebruikersToegang />;
       default:
@@ -272,6 +276,8 @@ export default function App() {
           synced={synced}
           onSync={onSync}
         />
+        <DemoBalk />
+        <DemoLive />
         <OfflineBanner />
         {/* Kan dit apparaat niet verbinden omdat de centrale database een ander wachtwoord kent, dan zeggen
             we dat meteen — anders werkt iemand lokaal door zonder dat er iets wordt gedeeld. */}

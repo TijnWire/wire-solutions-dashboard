@@ -1,4 +1,5 @@
 import { DocumentKnop } from "../components/DocumentKnop";
+import { DEMO } from "../lib/demo";
 import { PaginaIcoon } from "../components/PaginaIcoon";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
@@ -222,7 +223,7 @@ export function SaneerDossiers({ initieelPd }: { archiefExtra?: ReactNode; initi
   // Dit gebeurt hier, zodra de lijst geladen is (dan is de sessie er zeker), met de uitkomst in beeld.
   const [opruim, setOpruim] = useState<{ bezig: boolean; weg: number; fouten: string[] } | null>(null);
   useEffect(() => {
-    if (!isLeiding || !dossiers || opruim) return;
+    if (DEMO || !isLeiding || !dossiers || opruim) return; // de demo heeft zijn eigen dossiers
     const GRENS = Date.parse("2026-12-21T11:15:00Z");
     const tijd = (v: string) => { const t = Date.parse(String(v || "").replace(" ", "T") + (/[zZ]|[+-]\d\d:?\d\d$/.test(v || "") ? "" : "Z")); return Number.isFinite(t) ? t : 0; };
     const oud = dossiers.filter((d) => tijd(d.aangemaakt_op) < GRENS);

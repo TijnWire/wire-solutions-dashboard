@@ -1,3 +1,4 @@
+import "./lib/demo"; // als eerste: in de demo krijgt de opslag een eigen voorvoegsel
 import { leesTekstgrootte, pasTekstgrootteToe } from "./lib/tekstgrootte";
 import "./lib/polyfills";
 import React from "react";

@@ -1,6 +1,7 @@
 // Bodemonderzoeken: de adreslijst van een plaats met per huis de stand. "Afgesproken" volgt uit de
 // planning: er staat een (niet geannuleerde) afspraak op dat adres.
 import type { GasAdres, Schouwafspraak } from "./types";
+import { normPlaats } from "./schouw";
 
 // Adres vergelijken tussen de adreslijst en de afspraken: straat + huisnummer (met toevoeging), zonder spaties/hoofdletters.
 export const adresSleutel = (straat: string, nr: string) => `${straat.toLowerCase().replace(/\s+/g, " ").trim()}|${nr.toLowerCase().replace(/[\s-]+/g, "")}`;
@@ -26,4 +27,21 @@ export function bodemCijfers(lijst: GasAdres[]): BodemCijfers {
     weigert: lijst.filter((x) => x.status === "weigert").length,
     alleenBrief: lijst.filter((x) => x.briefOp && x.status !== "afgesproken" && x.status !== "vrij" && x.status !== "weigert").length,
   };
+}
+
+// De stand over alle plaatsen samen, zoals de kop van Mijn werk hem toont (leiding). Eén functie, zodat
+// elke plek die deze cijfers laat zien (ook de demo-controle) precies hetzelfde telt.
+export function bodemStandTotaal(gasAdressen: GasAdres[], schouwafspraken: Schouwafspraak[], vandaag: string) {
+  const plaatsen = [...new Set(gasAdressen.filter((a) => a.projectId.startsWith("bodem:")).map((a) => a.projectId.slice(6)))];
+  let open = 0, gepland = 0, gedaan = 0, weigert = 0;
+  for (const pl of plaatsen) {
+    for (const a of bodemAdressen(pl, gasAdressen, schouwafspraken.filter((x) => x.soort === "bodem" && !x.gearchiveerd && normPlaats(x.plaats) === pl))) {
+      if (a.status === "weigert") { weigert++; continue; }
+      if (a.status === "vrij") { gepland++; continue; }
+      if (a.status !== "afgesproken") open++;
+      else if (a.datum && a.datum < vandaag) gedaan++;
+      else gepland++;
+    }
+  }
+  return { plaatsen, open, gepland, gedaan, weigert };
 }

@@ -7,10 +7,14 @@
 // Na het deployen van de Worker: vul hieronder CLOUD_API_URL in (bv. https://wire-solutions-api.<jouw>.workers.dev).
 // Zolang die niet is ingevuld, draait de app gewoon lokaal (supabaseAan = false).
 
+import { DEMO } from "./demo";
+import { demoApi } from "./demoServer";
+
 export const CLOUD_API_URL = "https://wire-solutions-api.denhaantijn1.workers.dev";
 
 // Of de centrale database geconfigureerd is. Zonder dit draait de app gewoon local-first.
-export const supabaseAan = !CLOUD_API_URL.includes("PLAK-HIER");
+// In de demo nooit: daar komt niets in (of uit) de echte database.
+export const supabaseAan = !CLOUD_API_URL.includes("PLAK-HIER") && !DEMO;
 
 // ── Token (JWT) — alleen lokaal op dit apparaat bewaard ──
 const TOK_KEY = "wire.tok";
@@ -54,6 +58,7 @@ export class SessieFout extends Error {
 type ApiOpts = { method?: string; body?: unknown; auth?: boolean; timeoutMs?: number };
 async function api<T = unknown>(path: string, opts: ApiOpts = {}): Promise<T> {
   const { method = "GET", body, auth = true, timeoutMs = 12000 } = opts;
+  if (DEMO) return demoApi<T>(path, method, body); // nagebootste server, alleen in het geheugen van de demo
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (auth) { const t = leesToken(); if (t) headers["Authorization"] = `Bearer ${t}`; }
   const ctrl = new AbortController();

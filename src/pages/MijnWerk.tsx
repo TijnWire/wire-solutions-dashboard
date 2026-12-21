@@ -32,7 +32,7 @@ import { TaakKaart } from "../components/TaakKaart";
 import { ProjectBord } from "../components/ProjectBord";
 import { BestandScanModal } from "../components/BestandScanModal";
 import { MededelingenBord } from "../components/MededelingenBord";
-import { bodemAdressen, bodemCijfers } from "../lib/bodemStand";
+import { bodemAdressen, bodemCijfers, bodemStandTotaal } from "../lib/bodemStand";
 import { normPlaats } from "../lib/schouw";
 import { MijnWerkHero } from "../components/MijnWerkHero";
 import { WerkgebiedKaart } from "../components/WerkgebiedKaart";
@@ -238,19 +238,9 @@ export function MijnWerk({ initieelProject }: { initieelProject?: string }) {
   // aantal afspraken → nog af te spreken → afgesproken.
   const bodemKop = (() => {
     if (currentUser.rol !== "eigenaar" && currentUser.rol !== "beheer") return null;
-    const plaatsen = [...new Set(gasAdressen.filter((a) => a.projectId.startsWith("bodem:")).map((a) => a.projectId.slice(6)))];
-    if (!plaatsen.length) return null;
     const vandaag = new Date().toISOString().slice(0, 10);
-    let open = 0, gepland = 0, gedaan = 0;
-    for (const pl of plaatsen) {
-      for (const a of bodemAdressen(pl, gasAdressen, schouwafspraken.filter((x) => x.soort === "bodem" && !x.gearchiveerd && normPlaats(x.plaats) === pl))) {
-        if (a.status === "weigert") continue;
-        if (a.status === "vrij") { gepland++; continue; }
-        if (a.status !== "afgesproken") open++;
-        else if (a.datum && a.datum < vandaag) gedaan++;
-        else gepland++;
-      }
-    }
+    const { plaatsen, open, gepland, gedaan } = bodemStandTotaal(gasAdressen, schouwafspraken, vandaag);
+    if (!plaatsen.length) return null;
     return {
       stats: [
         // Wij houden niet bij of het werk is uitgevoerd (dat doet de opdrachtgever): alleen of het is afgesproken.

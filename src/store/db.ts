@@ -1,8 +1,9 @@
 import { openDB, type IDBPDatabase } from "idb";
+import { DEMO } from "../lib/demo";
 
 // IndexedDB = de "kluis" op het apparaat. Veel grotere capaciteit dan browseropslag,
 // dus foto's lopen niet vol en ingevulde voorschouwen gaan niet verloren.
-const DB_NAAM = "wire-solutions";
+const DB_NAAM = DEMO ? "wire-solutions-demo" : "wire-solutions"; // de demo heeft een eigen kluis
 const STORE = "kv";
 
 let dbPromise: Promise<IDBPDatabase> | null = null;

@@ -1,4 +1,6 @@
 import { PaginaIcoon } from "../components/PaginaIcoon";
+import { DEMO, startDemo } from "../lib/demo";
+import { FlaskConical } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Building2, Activity, CheckCircle2, Info, AlertTriangle, Database, Pencil, Save, Lock, Plug, RefreshCw, Upload, Eye, ChevronRight, RotateCcw, Type, Check } from "lucide-react";
 import { useApp } from "../store/AppContext";
@@ -278,6 +280,12 @@ export function Instellingen() {
           {isLeiding ? "Weergave, bedrijfsgegevens, API-sleutels, sync & back-up en de systeemstatus van de app." : "Tekstgrootte en of dit apparaat meeloopt met de rest van het team."}
         </p>
       </div>
+      {isLeiding && !DEMO && (
+        <button type="button" onClick={startDemo}
+          className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-3.5 py-2 text-sm font-bold text-white shadow-sm hover:opacity-90">
+          <FlaskConical className="h-4 w-4" /> Demo openen
+        </button>
+      )}
       </div>
 
       <div className="flex flex-wrap gap-2 border-b border-ink-200">

@@ -91,6 +91,8 @@ import {
   SEED_BUURTAANPAK,
 } from "../lib/seed";
 import { idbGet, idbSet } from "./db";
+import { DEMO } from "../lib/demo";
+import { maakDemoStart, leesDemoLog, bewaarDemoLog } from "../lib/demoData";
 import { combineerMap, mergeCollection, mergeTombstones, pasWijzigingenToe, type Tombstones } from "../lib/merge";
 import { supabaseAan, sbLeesAlles, sbSchrijf, sbVersies, sbLeesKeys, sbLoginUitkomst, sbRegistreer, sbLogout, sbSessieEmail, bewaarSyncCred, wisSyncCred, sbHerstelSessie, cloudWsUrl, wisSessieGeweigerd, sbMijnRechten, TABBLAD_ID, type LoginUitkomst, type SchrijfBody } from "../lib/supabase";
 
@@ -192,9 +194,27 @@ const LS = {
 };
 
 // Laadt een onderdeel uit IndexedDB; migreert eenmalig vanuit oude browseropslag; anders seed.
+// Demo (22-12-2026): de beginstand komt uit de simulatie van de fictieve collega's. Wat niet in de
+// simulatie zit begint leeg — behalve vaste dingen als bedrijfsgegevens, instellingen en kennisbank.
+let demoStart: ReturnType<typeof maakDemoStart> | null = null;
+const DEMO_HOUDT_SEED = new Set(["bedrijf", "instellingen", "comm", "kennis", "opdrachtgevers", "deletes"]);
+function demoSeed<T>(key: string, seed: T): T {
+  demoStart ??= maakDemoStart();
+  if (!leesDemoLog().length) bewaarDemoLog(demoStart.log);
+  const m: Record<string, unknown> = {
+    users: demoStart.users, schouwafspraken: demoStart.schouwafspraken, schouwMappen: demoStart.schouwMappen,
+    gasProjecten: demoStart.gasProjecten, gasAdressen: demoStart.gasAdressen, urenstaat: demoStart.urenstaat,
+    verlof: demoStart.verlof, session: "d-tijn",
+  };
+  if (key in m) return m[key] as T;
+  if (DEMO_HOUDT_SEED.has(key)) return seed;
+  return (Array.isArray(seed) ? [] : seed) as T;
+}
+
 async function laadSlice<T>(key: string, lsKey: string, seed: T): Promise<T> {
   const fromIdb = await idbGet<T>(key);
   if (fromIdb !== undefined) return fromIdb;
+  if (DEMO) return demoSeed(key, seed);
   try {
     const raw = localStorage.getItem(lsKey);
     if (raw) {
@@ -510,7 +530,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // team met eigen projecten begint. Draait één keer per tag; alles wat je daarna zelf toevoegt
       // blijft staan. Team, bedrijfsgegevens, kennisbank en sjablonen worden NIET gewist.
       const SCHOON_TAG = "2026-06-eigen-start";
-      if (typeof localStorage !== "undefined" && localStorage.getItem("wire.schoon") !== SCHOON_TAG) {
+      if (!DEMO && typeof localStorage !== "undefined" && localStorage.getItem("wire.schoon") !== SCHOON_TAG) {
         p = []; t = []; pp = []; pl = []; san = []; tw = []; v = []; r = []; af = []; fac = []; loon = []; boe = []; verl = []; kl = []; vm = [];
         localStorage.setItem("wire.schoon", SCHOON_TAG);
       }
@@ -519,7 +539,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // Eenmalige wachtwoord-sync: bestaande apparaten nemen de (opnieuw ingestelde) wachtwoorden uit
       // de seed over, per account-id. Draait één keer per tag, zodat latere wijzigingen blijven staan.
       const CRED_SYNC_TAG = "2026-06-pwreset";
-      if (typeof localStorage !== "undefined" && localStorage.getItem("wire.credsSync") !== CRED_SYNC_TAG) {
+      if (!DEMO && typeof localStorage !== "undefined" && localStorage.getItem("wire.credsSync") !== CRED_SYNC_TAG) {
         const seedById = new Map(SEED_USERS.map((s) => [s.id, s]));
         basisUsers = basisUsers.map((x) => {
           const s = seedById.get(x.id);
@@ -1570,7 +1590,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // Ook wat via de centrale database binnenkomt: "Werknemer"/"Monteur" als functie wordt "Medewerker".
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || DEMO) return;
     if (users.some((u) => u.functie === "Werknemer" || u.functie === "Monteur")) {
       setUsers((prev) => prev.map((u) => (u.functie === "Werknemer" || u.functie === "Monteur" ? { ...u, functie: "Medewerker" } : u)));
     }
@@ -1579,7 +1599,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // 21-12-2026: Roxanne krijgt dezelfde machtigingen als Tijn (rol eigenaar) en de functie Leiding.
   // Alleen zolang ze nog op de oude rol staat, zodat een latere wijziging via Gebruikers blijft staan.
   useEffect(() => {
-    if (!hydrated || (supabaseAan && sbSessie && !syncKlaar)) return;
+    if (!hydrated || DEMO || (supabaseAan && sbSessie && !syncKlaar)) return;
     const rox = users.find((u) => u.id === "u-roxanne");
     if (!rox || rox.rol !== "monteur") return;
     setUsers((prev) => prev.map((u) => (u.id === "u-roxanne" ? { ...u, rol: "eigenaar", functie: "Leiding", bijgewerktOp: new Date().toISOString() } : u)));
@@ -1588,7 +1608,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Op verzoek uit het systeem gehaald (10-11-2026). Het grafsteentje zorgt dat het account ook op de
   // server en op andere toestellen verdwijnt en niet terugkomt bij het samenvoegen.
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || DEMO) return;
     const weg = users.filter((u) => VERWIJDERDE_GEBRUIKERS.includes(u.id) || VERWIJDERDE_NAMEN.includes(u.naam.trim().toLowerCase()));
     for (const u of weg) deleteUser(u.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1735,7 +1755,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // moment is aangemaakt gaat weg; wat daarna wordt toegevoegd blijft gewoon staan. Via de grafsteentjes
   // verdwijnt het ook op de server en op andere toestellen, ook als het daar pas later binnenkomt.
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || DEMO) return;
     const oud = rondes.filter((r) => !r.aangemaakt || r.aangemaakt < OPRUIM_GRENS);
     if (oud.length) {
       setRondes((prev) => prev.filter((r) => r.aangemaakt && r.aangemaakt >= OPRUIM_GRENS));
@@ -1748,7 +1768,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // ieders agenda. Nieuwe accounts komen uit de seed (met een tijdelijk wachtwoord dat bij de eerste
   // keer inloggen gewijzigd moet worden).
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || DEMO) return;
     const TAG = "2026-11-team";
     try { if (localStorage.getItem("wire.teamSync") === TAG) return; } catch { /* geen opslag: gewoon doen */ }
     const team: Record<string, Partial<User>> = {"u-edilson": {"naam": "Edilson dos Santos", "initialen": "ES", "email": "edilson@wiresolutions.nl", "geboortedatum": "1987-07-11"}, "u-wesley": {"naam": "Wesley Bout", "initialen": "WB", "email": "wesley@wiresolutions.nl", "geboortedatum": "1979-12-02"}, "u-melany": {"naam": "Melany Bout-van der Hulst", "initialen": "MB", "email": "melany@wiresolutions.nl", "geboortedatum": "1977-06-05"}, "u-brandon": {"naam": "Brandon Santos Cabral", "initialen": "BC", "email": "brandon@wiresolutions.nl", "geboortedatum": "1992-07-09"}, "u-mitchell": {"naam": "Mitchel Korving", "initialen": "MK", "email": "mitchel@wiresolutions.nl", "geboortedatum": "1992-11-09"}, "u-tijn": {"naam": "Tijn den Haan", "initialen": "TH", "email": "tijn@wiresolutions.nl", "geboortedatum": "2005-05-07"}, "u-jackie": {"naam": "Jackie Klijnoot", "initialen": "JK", "email": "jackie@wiresolutions.nl", "geboortedatum": "2001-08-06"}, "u-roxanne": {"naam": "Roxanne van Heijst", "initialen": "RH", "email": "roxanne@wiresolutions.nl", "geboortedatum": "1996-11-24"}, "u-stefano": {"naam": "Stefano Waremann", "initialen": "SW", "email": "stefano@wiresolutions.nl", "geboortedatum": "1999-10-16"}, "u-guus": {"naam": "Guus Zaal", "initialen": "GZ", "email": "guus@wiresolutions.nl", "geboortedatum": "1961-10-06"}, "u-adi": {"naam": "Adilcao Mendes Moreira", "initialen": "AM", "email": "adilcao@wiresolutions.nl", "geboortedatum": "1993-06-27"}, "u-denilcao": {"naam": "Danilcao Mendes Moreira", "initialen": "DM", "email": "danilcao@wiresolutions.nl", "geboortedatum": "1999-08-02"}, "u-patrick": {"naam": "Patrick Ruter", "initialen": "PR", "email": "patrick@wiresolutions.nl", "geboortedatum": "1968-10-05"}, "u-anthony": {"naam": "Anthony Lopes Pereira", "initialen": "AP", "email": "anthony@wiresolutions.nl", "geboortedatum": "1999-10-18"}, "u-rene": {"naam": "Rene Heeneman", "initialen": "RH", "email": "rene@wiresolutions.nl", "geboortedatum": "1965-04-23"}, "u-danny": {"naam": "Danny Steer", "initialen": "DS", "email": "danny@wiresolutions.nl", "geboortedatum": "1974-10-22"}};
@@ -1763,7 +1783,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // Roxanne doet de facturatie: zij ziet Facturen en krijgt de meldingen van afgeronde projecten.
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || DEMO) return;
     const r = users.find((u) => u.id === "u-roxanne");
     if (r && r.boekhouder === undefined) updateUser(r.id, { boekhouder: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1772,7 +1792,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Den Haag genummerd (27-11-2026): "Den Haag Patrick" → "Den Haag (1) Patrick" en "Den Haag Anthony" →
   // "Den Haag (2) Anthony", mappen én afspraken. Draait opnieuw als een oude versie de oude naam terugzet.
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || DEMO) return;
     // Rotterdam genummerd (03-12-2026): "Rotterdam Rene" → "Rotterdam (1) Rene".
     const NIEUW: Record<string, string> = { "den haag patrick": "Den Haag (1) Patrick", "den haag anthony": "Den Haag (2) Anthony", "rotterdam rene": "Rotterdam (1) Rene" };
     const nieuwVan = (n?: string) => NIEUW[(n ?? "").trim().replace(/\s+/g, " ").toLowerCase()];
@@ -1795,7 +1815,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   //    draait per apparaat maar één keer (vlag in localStorage) en pas na de eerste volledige ophaal;
   //  • opdrachtgever FUES verdwijnt uit het systeem (er wordt niet meer mee samengewerkt).
   useEffect(() => {
-    if (!hydrated || (supabaseAan && sbSessie && !syncKlaar)) return;
+    if (!hydrated || DEMO || (supabaseAan && sbSessie && !syncKlaar)) return;
     const VLAG = "wire.opruim-20261207";
     const isFues = (t?: string) => /\bfues\b/i.test(t ?? "");
     let gedaan = false;
@@ -1828,7 +1848,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // meerdere apparaten; een afspraak die iemand weggooit, komt niet terug. Pas na de eerste volledige
   // ophaal, zodat we zien wat collega's al hebben staan.
   useEffect(() => {
-    if (!hydrated || (supabaseAan && sbSessie && !syncKlaar)) return;
+    if (!hydrated || DEMO || (supabaseAan && sbSessie && !syncKlaar)) return;
     const isR = (n?: string) => (n ?? "").trim().replace(/\s+/g, " ").toLowerCase() === "rotterdam";
     const oud = schouwMappen.find((m) => m.soort !== "bodem" && isR(m.naam));
     const losse = schouwafspraken.some((a) => a.soort !== "bodem" && isR(a.plaats));
@@ -1854,7 +1874,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Rotterdam (2) Danny, week 50 (03-12-2026): de handgeschreven planning inlezen. Vaste id's (geen dubbele
   // afspraken op meerdere apparaten; wat iemand weggooit komt niet terug) en pas na de eerste volledige ophaal.
   useEffect(() => {
-    if (!hydrated || (supabaseAan && sbSessie && !syncKlaar)) return;
+    if (!hydrated || DEMO || (supabaseAan && sbSessie && !syncKlaar)) return;
     const weg = deletes["schouwafspraken"] ?? {};
     // Ook Rotterdam (1) Rene, week 50 (03-12-2026), op dezelfde manier.
     const bronnen = [
@@ -1887,7 +1907,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // (zelfde planning en tijdvakken, zonder afspraken en opmerkingen). Vast id en pas na de eerste volledige
   // ophaal, zodat meerdere apparaten geen dubbele map maken; een weggegooide map komt niet terug.
   useEffect(() => {
-    if (!hydrated || (supabaseAan && sbSessie && !syncKlaar)) return;
+    if (!hydrated || DEMO || (supabaseAan && sbSessie && !syncKlaar)) return;
     const naamVan = (m: SchouwMap) => m.naam.trim().replace(/\s+/g, " ").toLowerCase();
     if (schouwMappen.some((m) => m.soort !== "bodem" && (m.id === "smap-rotterdam-danny" || naamVan(m) === "rotterdam (2) danny"))) return;
     if ((deletes["schouwMappen"] ?? {})["smap-rotterdam-danny"]) return;
@@ -1904,7 +1924,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // ("bodem:<plaats>") en hebben vaste id's, zodat meerdere apparaten geen dubbele lijst maken. Een
   // oude tijdstempel zorgt dat afvinkwerk van andere apparaten altijd voorgaat.
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || DEMO) return;
     const ontbreekt = Object.keys(BODEM_ADRESSEN_SEED).filter((pl) => !gasAdressen.some((a) => a.projectId === `bodem:${normPlaats(pl)}`));
     if (!ontbreekt.length) return;
     const t = "2026-11-25T00:00:00.000Z";
@@ -1919,7 +1939,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // Lexmond (01-12-2026): adressen die van de lijst af zijn, weghalen; Kortenhoevendijk 59 heet Kortenhoevenseweg 59.
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || DEMO) return;
     const bestaatNiet = (a: GasAdres) => BODEM_BESTAAT_NIET.some(([p, st, nr]) => a.projectId === p && a.straat.trim().toLowerCase() === st && `${a.huisnummer}${a.toevoeging}`.replace(/\s+/g, "").toLowerCase() === nr);
     const weg = gasAdressen.filter((a) => BODEM_VERWIJDERD.includes(a.id) || bestaatNiet(a)).map((a) => a.id);
     const tv = (a: GasAdres) => BODEM_TOEVOEGING_CORRECTIE[a.id] !== undefined && a.toevoeging !== BODEM_TOEVOEGING_CORRECTIE[a.id];
@@ -1933,7 +1953,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // Adressen naar de map van een andere plaats verplaatsen (status, brief en notities blijven behouden).
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || DEMO) return;
     const doel = (a: GasAdres) => BODEM_VERPLAATST.find(([p, st, nr]) => a.projectId === p && a.straat.trim().toLowerCase() === st && `${a.huisnummer}${a.toevoeging}`.replace(/\s+/g, "").toLowerCase() === nr)?.[3];
     if (!gasAdressen.some((a) => doel(a))) return;
     const nu = new Date().toISOString();
@@ -1943,7 +1963,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // Losse adressen die later (weer) op een bodem-lijst zijn gekomen.
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || DEMO) return;
     const weg = deletes["gasAdressen"] ?? {};
     const nieuw = BODEM_EXTRA.filter(([id]) => !weg[id] && !gasAdressen.some((a) => a.id === id));
     if (!nieuw.length) return;
@@ -1957,7 +1977,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Lexmond (30-11-2026): een eigen bodem-map, zodat de adreslijst er direct staat. Vast id, en pas na de
   // eerste volledige ophaal, zodat er geen tweede map ontstaat als een collega hem al heeft.
   useEffect(() => {
-    if (!hydrated || (supabaseAan && sbSessie && !syncKlaar)) return;
+    if (!hydrated || DEMO || (supabaseAan && sbSessie && !syncKlaar)) return;
     if (schouwMappen.some((m) => m.soort === "bodem" && normPlaats(m.naam) === "lexmond")) return;
     if ((deletes["schouwMappen"] ?? {})["smap-bodem-lexmond"]) return;
     const nu = new Date().toISOString();
@@ -1967,7 +1987,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // Berkel en Rodenrijs & Bleiswijk (14-12-2026): eigen bodem-map, zelfde aanpak als Lexmond.
   useEffect(() => {
-    if (!hydrated || (supabaseAan && sbSessie && !syncKlaar)) return;
+    if (!hydrated || DEMO || (supabaseAan && sbSessie && !syncKlaar)) return;
     if (schouwMappen.some((m) => m.soort === "bodem" && (normPlaats(m.naam) === "berkel en rodenrijs & bleiswijk" || m.id === "smap-bodem-berkel"))) return;
     if ((deletes["schouwMappen"] ?? {})["smap-bodem-berkel"]) return;
     const nu = new Date().toISOString();
@@ -1978,7 +1998,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Herstel (17-12-2026): de factuur van PD295533 (bodemonderzoek Vreeland) is per ongeluk verwijderd.
   // Staat de map nog op "gefactureerd" en is er geen factuur met dat PD-nummer, dan terug naar "te factureren".
   useEffect(() => {
-    if (!hydrated || (supabaseAan && sbSessie && !syncKlaar)) return;
+    if (!hydrated || DEMO || (supabaseAan && sbSessie && !syncKlaar)) return;
     if (facturen.some((f) => pdKaal(f.pdNummer) === "PD295533")) return;
     if (!schouwMappen.some((m) => m.boekhouding === "gefactureerd" && pdKaal(m.pdNummer) === "PD295533")) return;
     const nu = new Date().toISOString();
@@ -1988,7 +2008,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // Loenersloot (15-12-2026): eigen bodem-map met 21 adressen uit de Stedin-lijst.
   useEffect(() => {
-    if (!hydrated || (supabaseAan && sbSessie && !syncKlaar)) return;
+    if (!hydrated || DEMO || (supabaseAan && sbSessie && !syncKlaar)) return;
     if (schouwMappen.some((m) => m.soort === "bodem" && (normPlaats(m.naam) === "loenersloot" || m.id === "smap-bodem-loenersloot"))) return;
     if ((deletes["schouwMappen"] ?? {})["smap-bodem-loenersloot"]) return;
     const nu = new Date().toISOString();
@@ -1999,7 +2019,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Hernoemd (14-12-2026): "Berkel en Rodenrijs" → "Berkel en Rodenrijs & Bleiswijk". Map, adressen
   // (met hun status) en eventuele afspraken gaan mee naar de nieuwe naam.
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || DEMO) return;
     const OUD = "berkel en rodenrijs", NIEUW = "Berkel en Rodenrijs & Bleiswijk";
     const oudId = "bodem-berkel-en-rodenrijs-", nieuwId = "bodem-berkel-en-rodenrijs-bleiswijk-";
     const nu = new Date().toISOString();
@@ -2029,7 +2049,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // schreef een oudere kopie terug), dan zet dit toestel het terug. Bewust verwijderde opmerkingen
   // (opmerkingenWeg) en een bewust gewijzigd PD-nummer (nieuwere pdOp) worden gerespecteerd.
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || DEMO) return;
     let veilig: BodemVeilig = {};
     try { veilig = JSON.parse(localStorage.getItem(BODEM_VEILIG) || "{}"); } catch { /* */ }
     // Eenmalig: de opmerkingen uit de bewaarde stash van 03-12 ook meenemen.
@@ -2077,7 +2097,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // het opstarten, vóór de ophaal), zet ze één keer terug op de map van die plaats; ontbreekt de map, dan
   // komt er een nieuwe. Alleen opmerkingen die er nog niet staan (op id), dus nooit dubbel.
   useEffect(() => {
-    if (!hydrated || (supabaseAan && sbSessie && !syncKlaar)) return;
+    if (!hydrated || DEMO || (supabaseAan && sbSessie && !syncKlaar)) return;
     const VLAG = "wire.opmHerstel-20261203";
     let stash: Record<string, { naam: string; opmerkingen: ProjectOpmerking[] }> = {};
     try { if (localStorage.getItem(VLAG)) return; stash = JSON.parse(localStorage.getItem(OPM_STASH) || "{}"); } catch { return; }
@@ -2106,7 +2126,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // een apparaat met een oude versie), zodat alles netjes onder Patrick blijft. De nieuwe map heeft een vast
   // id, zodat meerdere apparaten geen dubbele map maken.
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || DEMO) return;
     const isDH = (n?: string) => (n ?? "").trim().replace(/\s+/g, " ").toLowerCase() === "den haag";
     const oud = schouwMappen.find((m) => m.soort !== "bodem" && isDH(m.naam));
     const losseAfspraken = schouwafspraken.some((a) => a.soort !== "bodem" && isDH(a.plaats));
@@ -2132,14 +2152,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // De bodemonderzoek-opdrachten uit de vorige opzet zijn op verzoek van de eigenaar weggehaald
   // (19-11-2026); bodemonderzoeken lopen nu via dezelfde planning als Schouwafspraken.
   useEffect(() => {
-    if (!hydrated || tauwOpdrachten.length === 0) return;
+    if (!hydrated || DEMO || tauwOpdrachten.length === 0) return;
     for (const o of tauwOpdrachten) deleteTauw(o.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, tauwOpdrachten.length]);
   // Ook Oesterbank 19 is op verzoek van de eigenaar uit Saneren gehaald (11-11-2026).
   const WEG_UIT_SANEREN = /riedermorgen|oesterbank\s*19(?!\d)/i;
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || DEMO) return;
     for (const s of saneringen) {
       const enigAdres = s.adressen?.length === 1 ? `${s.adressen[0].straat} ${s.adressen[0].huisnummer}` : "";
       // Ook eerder "verwijderde" projecten (de oude prullenbak) gaan nu echt uit de database (07-12-2026).
@@ -2148,13 +2168,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, saneringen]);
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || DEMO) return;
     for (const c of saneerChecklists) if (WEG_UIT_SANEREN.test(Object.values(c.velden ?? {}).join(" "))) deleteSaneerChecklist(c.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, saneerChecklists]);
   // Drie voorbeeldchecklists "Checklist Consument Saneren" (18-12-2026, fictief). Wat iemand weggooit komt niet terug.
   useEffect(() => {
-    if (!hydrated || (supabaseAan && sbSessie && !syncKlaar)) return;
+    if (!hydrated || DEMO || (supabaseAan && sbSessie && !syncKlaar)) return;
     const weg = deletes["saneerChecklists"] ?? {};
     const ontbreekt = SANEER_CHECKLIST_VOORBEELDEN.filter((c) => !weg[c.id] && !saneerChecklists.some((x) => x.id === c.id));
     if (ontbreekt.length) setSaneerChecklists((prev) => [...prev, ...ontbreekt.filter((c) => !prev.some((x) => x.id === c.id))]);
@@ -2181,7 +2201,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Het project krijgt een stempel, zodat dit op geen enkel apparaat nog eens gebeurt (ook niet als
   // iemand later een isolatie weer open zet).
   useEffect(() => {
-    if (!hydrated || (supabaseAan && sbSessie && !syncKlaar)) return;
+    if (!hydrated || DEMO || (supabaseAan && sbSessie && !syncKlaar)) return;
     const p = gasProjecten.find((x) => x.naam.toLowerCase().replace(/[^a-z]/g, "") === "nieuwlekkerland" && !x.gearchiveerd);
     if (!p || p.isolatieImport) return;
     const eigen = gasAdressen.filter((a) => a.projectId === p.id);
@@ -2225,7 +2245,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Een adres dat (nog) niet in het project staat, komt erbij. Draait pas na de isolatie-import, zodat
   // die een afgesproken adres niet meer terugzet.
   useEffect(() => {
-    if (!hydrated || (supabaseAan && sbSessie && !syncKlaar)) return;
+    if (!hydrated || DEMO || (supabaseAan && sbSessie && !syncKlaar)) return;
     const p = gasProjecten.find((x) => x.naam.toLowerCase().replace(/[^a-z]/g, "") === "nieuwlekkerland" && !x.gearchiveerd);
     if (!p || !p.isolatieImport || p.planningImport) return;
     const eigen = gasAdressen.filter((a) => a.projectId === p.id);
@@ -2266,7 +2286,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // als opmerking staan). De adressen "gedaan t/m week 50" zijn afgesproken. En alles wat afgesproken is,
   // staat ook op "brief bezorgd".
   useEffect(() => {
-    if (!hydrated || (supabaseAan && sbSessie && !syncKlaar)) return;
+    if (!hydrated || DEMO || (supabaseAan && sbSessie && !syncKlaar)) return;
     const p = gasProjecten.find((x) => x.naam.toLowerCase().replace(/[^a-z]/g, "") === "nieuwlekkerland" && !x.gearchiveerd);
     if (!p || !p.planningImport || p.planningHerstel) return;
     const iso = new Set(NL_ISOLATIE);
@@ -2297,7 +2317,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Straatnaam goed schrijven (21-12-2026): "Dirk Iii Straat" → "Dirk III Straat". Zet alleen iets om als
   // het nog fout staat, dus dit kan gewoon blijven draaien.
   useEffect(() => {
-    if (!hydrated || (supabaseAan && sbSessie && !syncKlaar)) return;
+    if (!hydrated || DEMO || (supabaseAan && sbSessie && !syncKlaar)) return;
     const fout = (t: string) => /^dirk\s*iii[\s-]*straat$/i.test(t.trim()) && t !== "Dirk III Straat";
     if (!gasAdressen.some((a) => fout(a.straat))) return;
     const nu = new Date().toISOString();
