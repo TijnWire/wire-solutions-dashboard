@@ -9,8 +9,6 @@ import { useApp } from "../store/AppContext";
 import { DatumKiezer } from "../components/DatumKiezer";
 import { SaneerFlow } from "../components/SaneerFlow";
 import { SaneerBellijstMorgen } from "../components/SaneerBellijstMorgen";
-import { SaneerChecklists } from "../components/SaneerChecklists";
-import { VOORBEELD_PD } from "../lib/saneerChecklistVoorbeelden";
 import { checklistVanDossier, downloadDossierChecklist } from "../lib/dossierChecklist";
 import { haalFlowAdressen } from "../lib/saneerflowWerk";
 import { useProjectFilter } from "../components/ProjectFilter";
@@ -182,7 +180,7 @@ function NieuwDossier({ onKlaar, onAnnuleer }: { onKlaar: (pd: string, regio: Re
 }
 
 // ── Overzicht ──
-export function SaneerDossiers({ archiefExtra, initieelPd }: { archiefExtra?: ReactNode; initieelPd?: string }) {
+export function SaneerDossiers({ initieelPd }: { archiefExtra?: ReactNode; initieelPd?: string }) {
   const { currentUser, updateUser, saneerChecklists, users } = useApp();
   const [dossiers, setDossiers] = useState<Dossier[] | null>(null);
   const [nieuw, setNieuw] = useState(false);
@@ -408,17 +406,10 @@ export function SaneerDossiers({ archiefExtra, initieelPd }: { archiefExtra?: Re
         </div>
       )}
 
-      {/* Voorbeeldchecklists "Checklist Consument Saneren" (18-12-2026): drie ingevulde vellen met fictieve gegevens. */}
-      {tab === "overzicht" && (
-        <SaneerChecklists pdNummer={VOORBEELD_PD} bewerkbaar
-          titel="Checklists consument saneren — voorbeelden"
-          uitleg="Drie ingevulde voorbeeldvellen met fictieve adressen, namen, telefoonnummers en datums. Open er een om alle velden te zien en download het ingevulde formulier als PDF." />
-      )}
 
       </>)}
 
-      {/* Eerder ingevoerde saneringen (de oude opzet) staan ook in het archief. */}
-      {tab === "archief" && archiefExtra}
+
     </div>
   );
 }

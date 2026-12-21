@@ -4,7 +4,7 @@ import { kanUitvoeren } from "../lib/toewijzing";
 import {
   Check, ArrowLeft, ListPlus, Home, FileCheck2,
   Loader2, AlertTriangle, ChevronRight, MessageSquarePlus, History,
-  Settings, Trash2, Download, Phone,
+  Settings, Trash2, Download, Phone, CalendarCheck2,
 } from "lucide-react";
 import { checklistVanDossier, downloadDossierChecklist, logboekVanDossier, schrijfLog } from "../lib/dossierChecklist";
 import { useApp } from "../store/AppContext";
@@ -82,7 +82,7 @@ export function SaneerFlow({ pd, onTerug }: { pd: string; onTerug: () => void })
   const [stap, setStap] = useState<StapKey | null>(null);
   // De zeef staat in de kop maar hoort bij de lijst, dus de stand ervan woont hier — dan blijft hij
   // ook staan als je even een zijpad in duikt en terugkomt.
-  const [beeld, setBeeld] = useState<Beeld>("deur");
+  const [beeld, setBeeld] = useState<Beeld>("open");
   const [zoek, setZoek] = useState("");
 
   const isLeiding = currentUser?.rol === "eigenaar" || currentUser?.rol === "beheer" || currentUser?.rol === "hr";
@@ -207,19 +207,23 @@ export function SaneerFlow({ pd, onTerug }: { pd: string; onTerug: () => void })
             </p>
           </div>
 
-          {/* De zijpaden: klein en rechts, want je komt hier voor de adressen. */}
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
-            {EXTRAS.filter((x) => x.key !== "instellingen" || isLeiding).map((x) => (
-              <button key={x.key} type="button" onClick={() => { setStap(actief === x.key ? null : x.key); setCluster(null); }}
-                title={x.titel}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-                  actief === x.key ? "bg-brand-600 text-white" : "text-ink-500 hover:bg-ink-100 hover:text-ink-800"}`}>
-                <x.Icon className="h-3.5 w-3.5" />
-                <span className="hidden lg:inline">{x.titel}</span>
-                {af[x.key] && actief !== x.key && <Check className="h-3 w-3 text-green-500" />}
+        </div>
+
+        {/* De onderdelen van een dossier als grote, duidelijke knoppen met tekst (21-12-2026): ook wie
+            minder handig is met telefoon of computer ziet meteen waar hij moet tikken. */}
+        <div className={`grid gap-1.5 ${isLeiding ? "grid-cols-5" : "grid-cols-4"}`}>
+          {([{ key: null, titel: "Afspraken", Icon: CalendarCheck2 }, ...EXTRAS.filter((x) => x.key !== "instellingen" || isLeiding)] as { key: StapKey | null; titel: string; Icon: typeof ListPlus }[]).map((x) => {
+            const aan = actief === x.key;
+            return (
+              <button key={x.titel} type="button" onClick={() => { setStap(x.key); setCluster(null); }} aria-pressed={aan}
+                className={`relative flex flex-col items-center justify-center gap-1 rounded-xl border-2 px-1 py-2 text-xs font-bold transition-colors sm:flex-row sm:gap-2 sm:py-2.5 sm:text-sm ${
+                  aan ? "border-brand-600 bg-brand-600 text-white" : "border-ink-200 bg-white text-ink-700 hover:border-brand-300 hover:bg-brand-50"}`}>
+                <x.Icon className="h-5 w-5 shrink-0" />
+                <span className="truncate">{x.titel}</span>
+                {x.key && af[x.key] && !aan && <Check className="absolute right-1 top-1 h-3.5 w-3.5 text-green-600" />}
               </button>
-            ))}
-          </div>
+            );
+          })}
         </div>
 
         {/* De zeef hoort bij de kop: hij blijft staan terwijl je door 52 adressen scrollt. */}

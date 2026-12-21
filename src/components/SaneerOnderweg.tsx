@@ -157,7 +157,7 @@ export function SaneerOnderweg({ adressen, ronde, responsen, onWijzig }: {
                 <span className="min-w-0">
                   <span className="block truncate font-semibold text-ink-900">{adresTekst(a)}</span>
                   <span className="block truncate text-xs text-ink-500">
-                    {a.telefoon || (a.kaartje_op ? `kaartje ${datumNL(a.kaartje_op)}` : "nog geen nummer")}
+                    {a.telefoon || (a.kaartje_op ? `kaartje ${datumNL(a.kaartje_op.split(",").pop() ?? "")}` : "nog geen nummer")}
                   </span>
                 </span>
                 <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${
@@ -226,7 +226,7 @@ function Deur({ adres, ronde, respons, onWijzig, onVolgende, onVorige }: {
 
   async function zetKaartje() {
     setBezig("kaartje");
-    await wijzigFlowAdres(adres.id, { kaartje_op: adres.kaartje_op ? "" : vandaag(), bezoeken: (adres.bezoeken ?? 0) + 1 });
+    await wijzigFlowAdres(adres.id, { kaartje_op: [...(adres.kaartje_op ?? "").split(",").filter(Boolean), vandaag()].join(","), bezoeken: (adres.bezoeken ?? 0) + 1 });
     setBezig(""); onWijzig();
   }
 
@@ -249,7 +249,7 @@ function Deur({ adres, ronde, respons, onWijzig, onVolgende, onVorige }: {
           <div className="text-lg font-bold text-ink-900">{adresTekst(adres)}</div>
           <div className="text-xs text-ink-500">
             {adres.postcode} {adres.plaats}{adres.bewoner ? ` · ${adres.bewoner}` : ""}
-            {adres.kaartje_op ? ` · kaartje ${datumNL(adres.kaartje_op)}` : ""}
+            {adres.kaartje_op ? ` · ${adres.kaartje_op.split(",").length > 1 ? `${adres.kaartje_op.split(",").length} kaartjes, laatste ` : "kaartje "}${datumNL(adres.kaartje_op.split(",").pop() ?? "")}` : ""}
           </div>
         </div>
         <a href={naarAdres(adres)} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}
@@ -334,7 +334,7 @@ function Deur({ adres, ronde, respons, onWijzig, onVolgende, onVorige }: {
         <button type="button" onClick={() => void zetKaartje()} disabled={!!bezig}
           className={`${knop} ${adres.kaartje_op ? "bg-amber-100 text-amber-900" : "bg-white text-ink-600 ring-1 ring-ink-200 hover:bg-ink-50"}`}>
           {bezig === "kaartje" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
-          {adres.kaartje_op ? "Kaartje ligt erin" : "Niemand thuis — kaartje"}
+          {adres.kaartje_op ? `Nog een kaartje (${adres.kaartje_op.split(",").filter(Boolean).length})` : "Niemand thuis — kaartje"}
         </button>
         <button type="button" onClick={() => void zetWeigert()} disabled={!!bezig}
           className={`${knop} ${adres.belstatus === "weigert" ? "bg-red-100 text-red-800" : "bg-white text-ink-500 ring-1 ring-ink-200 hover:bg-ink-50"}`}>

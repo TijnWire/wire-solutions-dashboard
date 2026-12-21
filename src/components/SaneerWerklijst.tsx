@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { Phone, Check, Mail, Search, Loader2, MapPin, Navigation, Users, CalendarX, X, CheckSquare, Square, Trash2, Pencil } from "lucide-react";
+import { useRef, useState } from "react";
+import { Phone, Check, Mail, Search, Loader2, MapPin, Users, CalendarX, X, CheckSquare, Square, Trash2, Pencil } from "lucide-react";
 import { wijzigFlowAdres, startRonde, type FlowAdres } from "../lib/saneerflowWerk";
 import { DatumKiezer } from "./DatumKiezer";
 import { Bevestig } from "./ui";
@@ -26,7 +26,14 @@ type WerkGroep = { id: string; naam: string; toegewezen_aan: string | null; defi
 //   3. Niemand thuis                            → Kaartje in de bus, dat ze ons terugbellen
 // Meer smaken zijn er niet, dus meer knoppen horen er ook niet te zijn.
 
-export type Beeld = "deur" | "bellen" | "klaar" | "alles";
+// Wat je in de lijst ziet (21-12-2026, zo eenvoudig mogelijk): alles, wat nog open staat, of wat is afgesproken.
+export type Beeld = "alles" | "open" | "afgesproken";
+type Stand = "deur" | "bellen" | "klaar";
+// Kaartjes in de bus: er kunnen er meerdere zijn. Ze staan als datums achter elkaar in kaartje_op.
+export const kaartjes = (a: { kaartje_op?: string }) => (a.kaartje_op ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+const vandaagIso = () => new Date().toISOString().slice(0, 10);
+export const kaartjeErbij = (a: FlowAdres): Partial<FlowAdres> => ({ kaartje_op: [...kaartjes(a), vandaagIso()].join(","), bezoeken: (a.bezoeken || 0) + 1 });
+const kaartjeEraf = (a: FlowAdres): Partial<FlowAdres> => ({ kaartje_op: kaartjes(a).slice(0, -1).join(",") });
 
 const adresTekst = (a: FlowAdres) => `${a.straat} ${a.huisnummer}${a.toevoeging}`.replace(/\s+/g, " ").trim();
 
@@ -49,8 +56,8 @@ export function nummerCompleet(t: string): boolean {
 }
 
 // In welk beeld hoort dit adres?
-export function beeldVan(a: FlowAdres): Exclude<Beeld, "alles"> {
-  if (a.belstatus === "akkoord" || a.belstatus === "weigert") return "klaar";
+export function beeldVan(a: FlowAdres): Stand {
+  if (a.belstatus === "akkoord") return "klaar";
   return a.telefoon.trim() ? "bellen" : "deur";
 }
 
@@ -62,14 +69,13 @@ export function WerklijstZeef({ adressen, beeld, setBeeld, zoek, setZoek }: {
   beeld: Beeld; setBeeld: (b: Beeld) => void;
   zoek: string; setZoek: (z: string) => void;
 }) {
-  const tel = (b: Exclude<Beeld, "alles">) => adressen.filter((a) => beeldVan(a) === b).length;
+  const afgesproken = adressen.filter((a) => beeldVan(a) === "klaar").length;
   // Eerst het geheel, dan de volgorde waarin het werk loopt: langs de deur, daarna bellen, en dan is
   // het klaar. Zo lees je de balk van links naar rechts als het verloop van een dossier.
   const knopjes = ([
     ["alles", "Alles", adressen.length],
-    ["deur", "Langs de deur", tel("deur")],
-    ["bellen", "Te bellen", tel("bellen")],
-    ["klaar", "Klaar", tel("klaar")],
+    ["open", "Open", adressen.length - afgesproken],
+    ["afgesproken", "Afgesproken", afgesproken],
   ] as const);
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -90,14 +96,6 @@ export function WerklijstZeef({ adressen, beeld, setBeeld, zoek, setZoek }: {
           className="w-full rounded-xl border border-ink-200 py-2 pl-9 pr-3 text-sm outline-none focus:border-brand-400" />
       </div>
 
-      {/* Wat je op dit beeld doet. Stond eerst in de lijst, en verdween dus half onder de kop zodra
-          je ging scrollen. Hij hoort bij de zeef: hij verandert mee met wat je aanklikt. */}
-      <p className="w-full text-sm text-ink-600">
-        {beeld === "deur" ? "Rijd langs deze deuren. Gaan ze akkoord met de dag? Vink af. Willen ze gebeld worden? Vul het nummer in. Niemand thuis? Kaartje in de bus."
-          : beeld === "bellen" ? "Van deze adressen heb je een nummer. Bel ze en spreek de dag af waarop iedereen thuis moet zijn."
-          : beeld === "klaar" ? "Hier is het rond. Blijft staan zodat je kunt terugkijken wat er is afgesproken."
-          : "Alle adressen van dit dossier bij elkaar."}
-      </p>
     </div>
   );
 }
@@ -143,15 +141,10 @@ export function SaneerWerklijst({ adressen, clusters, naamVan, onWijzig, beeld, 
 
   // Het beeld waar niets meer in staat, hoef je niet open te houden. Heb je alle deuren gehad, dan
   // sta je vanzelf in de bellijst — dat is immers waar het werk dan ligt.
-  const inBeeld = (b: Exclude<Beeld, "alles">) => adressen.filter((a) => beeldVan(a) === b);
-  const telDeur = inBeeld("deur").length, telBellen = inBeeld("bellen").length;
-  useEffect(() => {
-    if (beeld === "deur" && telDeur === 0 && telBellen > 0) setBeeld("bellen");
-  }, [beeld, telDeur, telBellen]);
 
   const q = zoek.trim().toLowerCase();
   const lijst = adressen
-    .filter((a) => beeld === "alles" || beeldVan(a) === beeld)
+    .filter((a) => beeld === "alles" || (beeld === "afgesproken" ? beeldVan(a) === "klaar" : beeldVan(a) !== "klaar"))
     .filter((a) => !q || `${adresTekst(a)} ${a.postcode} ${a.bewoner} ${a.telefoon}`.toLowerCase().includes(q));
 
   const clusterVan = (a: FlowAdres) => clusters.find((k) => k.id === a.cluster_id);
@@ -171,16 +164,6 @@ export function SaneerWerklijst({ adressen, clusters, naamVan, onWijzig, beeld, 
     onWijzig();
   };
 
-  // Google Maps doet maximaal tien stops per route: het laatste adres is de bestemming, de rest zijn
-  // tussenpunten. Zit je daarboven, dan zeggen we dat erbij in plaats van er stilletjes een paar weg
-  // te laten — een route die zegt "8 adressen" maar er 6 rijdt, kost je een tweede rit.
-  const MAX_STOPS = 10;
-  const routeVoorSelectie = () => {
-    const stops = gekozen.slice(0, MAX_STOPS).map((a) => `${adresTekst(a)}, ${a.postcode} ${a.plaats}`);
-    const bestemming = encodeURIComponent(stops[stops.length - 1] ?? "");
-    const tussen = stops.slice(0, -1).map(encodeURIComponent).join("|");
-    return `https://www.google.com/maps/dir/?api=1&destination=${bestemming}${tussen ? `&waypoints=${tussen}` : ""}&travelmode=driving`;
-  };
   const inGroep = (clusterId: string) => adressen.filter((a) => a.cluster_id === clusterId);
 
   // Een nieuwe ronde starten zet de hele groep terug op "nog af te spreken" en wist de oude dag.
@@ -193,7 +176,7 @@ export function SaneerWerklijst({ adressen, clusters, naamVan, onWijzig, beeld, 
     setDagBezig(false);
     if (!r.ok) { setDagFout(r.fout ?? "Het starten van een nieuwe ronde mislukte."); return; }
     setNieuweDag(null);
-    setBeeld("bellen");
+    setBeeld("open");
     onWijzig();
   };
 
@@ -248,20 +231,15 @@ export function SaneerWerklijst({ adressen, clusters, naamVan, onWijzig, beeld, 
                   {bulkBezig ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />} Afgesproken
                 </button>
                 <button type="button" disabled={bulkBezig}
-                  onClick={() => void bulk((a) => ({ kaartje_op: new Date().toISOString().slice(0, 10), bezoeken: (a.bezoeken || 0) + 1 }))}
+                  onClick={() => void bulk((a) => kaartjeErbij(a))}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-600 disabled:opacity-50">
                   <Mail className="h-3.5 w-3.5" /> Kaartje in de bus
                 </button>
-                <a href={routeVoorSelectie()} target="_blank" rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 bg-white px-3 py-1.5 text-xs font-semibold text-ink-700 hover:bg-ink-50">
-                  <Navigation className="h-3.5 w-3.5" /> Route langs {Math.min(gekozen.length, MAX_STOPS)}
-                  {gekozen.length > MAX_STOPS ? ` van ${gekozen.length}` : ""}
-                </a>
               </div>
               <button type="button" onClick={() => setSel(new Set())} className="ml-auto rounded-lg px-2 py-1.5 text-xs font-medium text-ink-400 hover:text-ink-700">Wis selectie</button>
             </>
           ) : (
-            <span className="text-xs text-ink-500">Vink adressen aan om ze in één keer af te handelen of er een route langs te rijden.</span>
+            <span className="text-xs text-ink-500">Vink adressen aan om ze in één keer af te handelen.</span>
           )}
         </div>
       )}
@@ -271,9 +249,8 @@ export function SaneerWerklijst({ adressen, clusters, naamVan, onWijzig, beeld, 
           <MapPin className="mx-auto h-8 w-8 text-ink-300" />
           <p className="mt-2 text-sm text-ink-500">
             {q ? `Niets gevonden voor "${zoek}".`
-              : beeld === "deur" ? "Geen deuren meer — van elk adres is een nummer bekend."
-              : beeld === "bellen" ? "Niemand te bellen. Haal eerst nummers op aan de deur."
-              : beeld === "klaar" ? "Nog niets rond."
+              : beeld === "open" ? "Niets meer open — alles is afgesproken."
+              : beeld === "afgesproken" ? "Nog niets afgesproken."
               : "Nog geen adressen ingelezen."}
           </p>
         </div>
@@ -300,11 +277,6 @@ export function SaneerWerklijst({ adressen, clusters, naamVan, onWijzig, beeld, 
                   <input type="checkbox" checked={sel.has(a.id)} onChange={() => kies(a.id)} onClick={(e) => e.stopPropagation()}
                     aria-label={`${adresTekst(a)} selecteren`}
                     className="mt-1 h-4 w-4 shrink-0 accent-brand-600" />
-                  <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${adresTekst(a)}, ${a.postcode} ${a.plaats}`)}`}
-                    target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} title="Route hierheen" aria-label={`Route naar ${adresTekst(a)}`}
-                    className="order-last inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink-400 hover:bg-brand-50 hover:text-brand-700">
-                    <Navigation className="h-4 w-4" />
-                  </a>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span className="text-base font-bold text-ink-900">{adresTekst(a)}</span>
@@ -320,9 +292,9 @@ export function SaneerWerklijst({ adressen, clusters, naamVan, onWijzig, beeld, 
                           <Check className="h-3 w-3" /> {a.belstatus === "weigert" ? "Werkt niet mee" : "Afgesproken"}
                         </span>
                       )}
-                      {b !== "klaar" && a.kaartje_op && (
+                      {b !== "klaar" && kaartjes(a).length > 0 && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">
-                          <Mail className="h-3 w-3" /> Kaartje in de bus
+                          <Mail className="h-3 w-3" /> {kaartjes(a).length === 1 ? "1 kaartje in de bus" : `${kaartjes(a).length} kaartjes in de bus`}
                         </span>
                       )}
                     </div>
@@ -376,15 +348,20 @@ export function SaneerWerklijst({ adressen, clusters, naamVan, onWijzig, beeld, 
                       {/* Een keuze die je aan en uit zet. Hij verdween eerst zodra je hem aantikte, en
                           dan kon je een vergissing niet meer terugdraaien — terwijl je juist met een
                           telefoon in je hand op een galerij staat. */}
+                      {/* Kaartje in de bus: elke tik is één kaartje erbij (er kunnen er meerdere in gaan).
+                          Per ongeluk getikt? Met het minnetje haal je het laatste kaartje weer weg. */}
                       {b === "deur" && (
-                        <button type="button" disabled={bezigNu} aria-pressed={!!a.kaartje_op}
-                          onClick={() => void zet(a, a.kaartje_op
-                            ? { kaartje_op: "" }
-                            : { kaartje_op: new Date().toISOString().slice(0, 10), bezoeken: (a.bezoeken || 0) + 1 })}
-                          className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors disabled:opacity-50 ${
-                            a.kaartje_op ? "bg-amber-500 text-white hover:bg-amber-600" : "bg-white text-ink-700 ring-1 ring-ink-200 hover:bg-ink-50"}`}>
-                          {a.kaartje_op ? <Check className="h-4 w-4" /> : <Mail className="h-4 w-4" />} Kaartje in de bus
-                        </button>
+                        <span className="inline-flex items-stretch overflow-hidden rounded-xl ring-1 ring-amber-300">
+                          <button type="button" disabled={bezigNu} onClick={() => void zet(a, kaartjeErbij(a))}
+                            className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-semibold transition-colors disabled:opacity-50 ${
+                              kaartjes(a).length ? "bg-amber-500 text-white hover:bg-amber-600" : "bg-white text-ink-700 hover:bg-amber-50"}`}>
+                            <Mail className="h-4 w-4" /> {kaartjes(a).length ? `Nog een kaartje (${kaartjes(a).length})` : "Kaartje in de bus"}
+                          </button>
+                          {kaartjes(a).length > 0 && (
+                            <button type="button" disabled={bezigNu} onClick={() => void zet(a, kaartjeEraf(a))} title="Laatste kaartje weghalen" aria-label="Laatste kaartje weghalen"
+                              className="border-l border-amber-300 bg-white px-3 text-base font-bold text-amber-700 hover:bg-amber-50 disabled:opacity-50">−</button>
+                          )}
+                        </span>
                       )}
 
                       {b === "bellen" && (
@@ -466,9 +443,9 @@ export function SaneerWerklijst({ adressen, clusters, naamVan, onWijzig, beeld, 
         <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <div className="pointer-events-auto flex items-center gap-3 rounded-full bg-ink-900/95 px-4 py-2.5 text-sm text-white shadow-xl">
             <Phone className="h-4 w-4 shrink-0 text-green-400" />
-            <span><span className="font-semibold">{verhuisd}</span> staat nu bij Te bellen</span>
-            <button type="button" onClick={() => { setBeeld("bellen"); setVerhuisd(""); }}
-              className="rounded-full bg-white/15 px-3 py-1 text-xs font-bold hover:bg-white/25">Erheen</button>
+            <span>Nummer bewaard bij <span className="font-semibold">{verhuisd}</span></span>
+            <button type="button" onClick={() => setVerhuisd("")}
+              className="rounded-full bg-white/15 px-3 py-1 text-xs font-bold hover:bg-white/25">OK</button>
           </div>
         </div>
       )}
