@@ -730,7 +730,7 @@ export type Sanering = {
 // Eén "Checklist Consument Saneren" (één gebouw/postcode). `velden` volgt CHECKLIST_VELDEN in
 // lib/checklistVelden.ts (key → waarde; bij keuzevelden het gekozen label, bv. "Ja" of "GPLK").
 export type DossierLogRegel = { id: string; op: string; door?: string; soort: "opmerking" | "uitvoeringsdatum" | "wijziging"; tekst: string };
-export type ChecklistBewoner = { huisnr: string; naam: string; telefoon: string; opmerking: string };
+export type ChecklistBewoner = { huisnr: string; naam: string; telefoon: string; opmerking: string; afgesproken?: boolean };
 export type SaneerChecklist = {
   id: string;
   aangemaakt: string; // ISO

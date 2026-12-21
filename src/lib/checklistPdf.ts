@@ -4,6 +4,7 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { CHECKLIST_OPMERKINGEN, CHECKLIST_PAGINA, CHECKLIST_TABEL, CHECKLIST_VELDEN } from "./checklistVelden";
 import type { SaneerChecklist } from "./types";
+import { markeer } from "./markeer";
 
 const SJABLOON = "/Checklist Consument Saneren blanco.pdf";
 const INKT = rgb(0.05, 0.05, 0.05); // gewone zwarte letters, zoals een ingevuld formulier (21-12-2026)
@@ -86,6 +87,7 @@ export async function maakChecklistPdf(c: SaneerChecklist): Promise<Blob> {
     vulKop(page, font, vet, c);
     bewoners.slice(blad * regels, (blad + 1) * regels).forEach((b, i) => {
       const t0 = top + i * regelhoogte, t1 = t0 + regelhoogte;
+      if (b.afgesproken) markeer(page, kolommen.huisnr[0] + 0.8, H - t1 + 0.8, kolommen.opmerking[1] - 0.8, regelhoogte - 1.6);
       zetTekst(page, font, b.huisnr, [kolommen.huisnr[0], t0, kolommen.huisnr[1], t1], { midden: true });
       zetTekst(page, font, b.naam, [kolommen.naam[0], t0, kolommen.naam[1], t1], { midden: true });
       zetTekst(page, font, b.telefoon, [kolommen.telefoon[0], t0, kolommen.telefoon[1], t1], { midden: true });

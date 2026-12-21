@@ -10,6 +10,7 @@
 // verzameld (namen, telefoonnummers, uitvoeringsdatum, afsprakenmaker) — om uit te printen.
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { laadPdfjs } from "./pdfjsLaden";
+import { markeer } from "./markeer";
 import type { ChecklistBewoner } from "./types";
 
 export type MAVeld = { key: string; label: string; kop: string; regels?: 1 | 2; janee?: boolean };
@@ -303,6 +304,7 @@ export async function maakChecklistMAPdf(g: MAGegevens, o: { gemaakt?: string } 
       const b = lijst[r];
       for (let q = 0; q < 4; q++) huidigBlad.drawRectangle({ x: k[q], y: H - t - 15, width: k[q + 1] - k[q], height: 15, borderColor: rgb(0.6, 0.6, 0.6), borderWidth: 0.4 });
       if (!b) continue;
+      if (b.afgesproken) markeer(huidigBlad, k[0] + 0.5, H - t - 14.5, k[4] - 0.5, 14);
       tekst(huidigBlad, v, b.huisnr, k[0], k[1], t, 15, { midden: true });
       tekst(huidigBlad, f, b.naam, k[1], k[2], t, 15, { midden: true });
       tekst(huidigBlad, f, b.telefoon, k[2], k[3], t, 15, { midden: true, kleur: b.telefoon ? INKT : ROOD });

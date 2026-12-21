@@ -253,7 +253,7 @@ export function SaneerVerdelen({ dossier, adressen, clusters, veldwerkers, naamV
                     <div className="border-t border-ink-100 p-3">
                       <div className="max-h-72 space-y-1 overflow-y-auto">
                         {inGroep.map((a) => (
-                          <label key={a.id} className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-ink-50">
+                          <label key={a.id} className={`flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 ${a.belstatus === "akkoord" ? "bg-green-50 text-green-800 ring-1 ring-green-200" : "hover:bg-ink-50"}`}>
                             <input type="checkbox" checked={gekozen.has(a.id)}
                               onChange={(e) => setGekozen((s2) => { const n = new Set(s2); if (e.target.checked) n.add(a.id); else n.delete(a.id); return n; })}
                               className="h-4 w-4 shrink-0 accent-brand-600" />

@@ -301,11 +301,11 @@ export function SaneerWerklijst({ adressen, clusters, naamVan, onWijzig, beeld, 
               // wordt de tik tegengehouden, anders zou "Route" het adres ook aanvinken.
               <div key={a.id} onClick={() => kies(a.id)} role="button" tabIndex={0} aria-pressed={sel.has(a.id)}
                 onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === " " || e.key === "Enter")) { e.preventDefault(); kies(a.id); } }}
-                className={`cursor-pointer overflow-hidden rounded-2xl border-2 bg-white shadow-sm transition-colors ${
+                className={`cursor-pointer overflow-hidden rounded-2xl border-2 shadow-sm transition-colors ${b === "klaar" ? "bg-green-50" : "bg-white"} ${
                 sel.has(a.id) ? "border-brand-400 ring-2 ring-brand-200"
-                  : b === "klaar" ? "border-green-300" : kaartjes(a).length ? "border-amber-300" : "border-ink-200"}`}>
+                  : b === "klaar" ? "border-green-500" : kaartjes(a).length ? "border-amber-300" : "border-ink-200"}`}>
                 {/* Kop van de kaart: een huisje met het nummer, in de kleur van hoe het ervoor staat. */}
-                <div className={`flex items-center gap-3 px-4 py-3 ${b === "klaar" ? "bg-green-50" : kaartjes(a).length ? "bg-amber-50/70" : "bg-ink-50/70"}`}>
+                <div className={`flex items-center gap-3 px-4 py-3 ${b === "klaar" ? "bg-green-100" : kaartjes(a).length ? "bg-amber-50/70" : "bg-ink-50/70"}`}>
                   <input type="checkbox" checked={sel.has(a.id)} onChange={() => kies(a.id)} onClick={(e) => e.stopPropagation()}
                     aria-label={`${adresTekst(a)} selecteren`} className="h-4 w-4 shrink-0 accent-brand-600" />
                   <div className={`flex h-12 min-w-12 shrink-0 flex-col items-center justify-center rounded-xl px-2 text-white shadow-sm ${

@@ -3,6 +3,7 @@
 // opdrachtgever); daaroverheen komen de adressen zoals ze nu in het dossier staan — met de namen en
 // telefoonnummers die er onderweg bij zijn gekomen — en de uitvoeringsdatum die is afgesproken.
 import type { SaneerChecklist, ChecklistBewoner, DossierLogRegel } from "./types";
+import { markeer } from "./markeer";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { laadPdfjs } from "./pdfjsLaden";
 import type { Dossier } from "./saneerflow";
@@ -70,7 +71,7 @@ function zet(p: PDFPage, f: PDFFont, t: string, x0: number, x1: number, y: numbe
 }
 
 export async function vulOrigineleChecklist(pdfData: string, v: {
-  rijen: { huisnr: string; naam: string; telefoon: string; opmerking: string }[];
+  rijen: { huisnr: string; naam: string; telefoon: string; opmerking: string; afgesproken?: boolean }[];
   datumUitvoering?: string; afsprakenmaker?: string;
 }): Promise<Blob> {
   const b64 = pdfData.slice(pdfData.indexOf(",") + 1);
@@ -140,6 +141,8 @@ export async function vulOrigineleChecklist(pdfData: string, v: {
       vul(rNaam, r.naam, true);
       vul(rTel, r.telefoon, true);
       vul(rOpm, r.opmerking, true);
+      // Afgesproken: gele markeerstreep over de hele regel (ná het invullen, anders wist het wit hem weer).
+      if (r.afgesproken) markeer(p, rHn[0] + 1, y - pitch * 0.32, grens(opDeKop.length - 1, 1) - 1, pitch * 0.92);
     }
   }
 
@@ -201,6 +204,7 @@ export async function downloadDossierChecklist(v: {
         huisnr: new Set(adressen.map((x) => x.straat)).size > 1 ? `${a.straat} ${huisnr(a)}` : huisnr(a),
         naam: a.bewoner || vroeger?.naam || "",
         telefoon: a.telefoon || vroeger?.telefoon || "",
+        afgesproken: a.belstatus === "akkoord",
         opmerking: [...new Set(extra.flatMap((x) => String(x).split(" · ")).map((x) => x.trim()).filter((x) => x && !/^(nog geen dag|akkoord|weigert)$/i.test(x)))].join(" · "),
       };
     });
