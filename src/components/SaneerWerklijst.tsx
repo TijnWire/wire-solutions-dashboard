@@ -209,34 +209,63 @@ export function SaneerWerklijst({ adressen, clusters, naamVan, onWijzig, beeld, 
 
   return (
     <div className="space-y-3">
-      {/* Eén blik: hoe ver is dit dossier, en hoe werkt het. Drie stappen, altijd dezelfde volgorde. */}
-      <div className="overflow-hidden rounded-2xl border border-ink-200 bg-white">
-        <div className="flex flex-wrap items-center gap-4 px-4 py-4">
-          <div className="relative h-16 w-16 shrink-0">
-            <svg viewBox="0 0 36 36" className="h-16 w-16 -rotate-90">
-              <circle cx="18" cy="18" r="15.5" fill="none" stroke="#e5e7eb" strokeWidth="4" />
-              <circle cx="18" cy="18" r="15.5" fill="none" stroke="#16a34a" strokeWidth="4" strokeLinecap="round"
-                strokeDasharray={`${(pct / 100) * 97.4} 97.4`} />
+      {/* Voortgang als werkproces (21-12-2026): zelfde stijl als Werkprocessen — donker paneel, oranje
+          accent, drie genummerde stappen langs één lijn. Elke stap laat zien hoe ver hij is. */}
+      <section className="mw-paneel relative isolate overflow-hidden rounded-3xl border border-white/10 p-4 text-white sm:p-6">
+        <div className="pointer-events-none absolute -right-16 -top-24 -z-10 h-64 w-64 rounded-full bg-[radial-gradient(closest-side,rgba(240,138,36,0.35),transparent)]" />
+        <div className="flex items-center gap-4">
+          <div className="relative h-[76px] w-[76px] shrink-0">
+            <svg viewBox="0 0 36 36" className="h-full w-full -rotate-90">
+              <defs><linearGradient id="sw-ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#4ade80" /><stop offset="1" stopColor="#16a34a" /></linearGradient></defs>
+              <circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="3.5" />
+              <circle cx="18" cy="18" r="15.5" fill="none" stroke="url(#sw-ring)" strokeWidth="3.5" strokeLinecap="round"
+                strokeDasharray={`${Math.max(0.01, (pct / 100) * 97.4)} 97.4`} className="transition-[stroke-dasharray] duration-700" />
             </svg>
-            <span className="absolute inset-0 flex items-center justify-center text-sm font-extrabold text-ink-900">{pct}%</span>
+            <span className="absolute inset-0 flex flex-col items-center justify-center leading-none">
+              <span className="text-lg font-extrabold">{pct}%</span>
+              <span className="mt-0.5 text-[9px] font-bold uppercase tracking-wider text-white/50">klaar</span>
+            </span>
           </div>
           <div className="min-w-0 flex-1">
-            <div className="text-lg font-extrabold text-ink-900">{nAf} van {totaal} afgesproken</div>
-            <div className="mt-1 flex flex-wrap gap-1.5 text-xs font-semibold">
+            <div className="text-[11px] font-bold uppercase tracking-[.2em] text-orange-300">Werkproces · Saneren</div>
+            <div className="mt-0.5 text-2xl font-extrabold leading-tight tracking-tight">
+              {nAf}<span className="text-white/40"> / {totaal}</span> <span className="text-base font-bold text-white/80">afgesproken</span>
+            </div>
+            <div className="mt-1.5 flex flex-wrap gap-1.5 text-[11px] font-bold">
               {nZonder > 0
-                ? <span className="rounded-full bg-red-50 px-2 py-0.5 text-red-700 ring-1 ring-red-200">{nZonder} nog zonder telefoonnummer</span>
-                : <span className="rounded-full bg-green-50 px-2 py-0.5 text-green-700 ring-1 ring-green-200">Alle nummers compleet</span>}
-              {nKaart > 0 && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800 ring-1 ring-amber-200">{nKaart} met kaartje in de bus</span>}
+                ? <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-red-200 ring-1 ring-red-400/30">{nZonder} zonder nummer</span>
+                : <span className="rounded-full bg-green-500/15 px-2 py-0.5 text-green-200 ring-1 ring-green-400/30">Alle nummers compleet</span>}
+              {nKaart > 0 && <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-amber-200 ring-1 ring-amber-300/30">{nKaart} kaartje{nKaart === 1 ? "" : "s"} in de bus</span>}
             </div>
           </div>
-          {pdfKnop}
         </div>
-        <ol className="grid grid-cols-3 border-t border-ink-100 bg-ink-50/60 text-center text-[11px] font-semibold leading-tight text-ink-600 sm:text-xs">
-          <li className="flex flex-col items-center gap-1 px-2 py-2.5"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-white ring-1 ring-ink-200"><Phone className="h-3.5 w-3.5 text-ink-600" /></span>1. Nummer invullen<span className="font-normal text-ink-400">of kaartje in de bus</span></li>
-          <li className="flex flex-col items-center gap-1 border-x border-ink-100 px-2 py-2.5"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-white ring-1 ring-ink-200"><PhoneCall className="h-3.5 w-3.5 text-ink-600" /></span>2. Bewoner bellen<span className="font-normal text-ink-400">tik op het nummer</span></li>
-          <li className="flex flex-col items-center gap-1 px-2 py-2.5"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-green-600"><Check className="h-3.5 w-3.5 text-white" /></span>3. Afgesproken<span className="font-normal text-ink-400">groene knop</span></li>
+
+        {/* De drie stappen, als proces: nummer → bellen → afgesproken. */}
+        <ol className="relative mt-5 grid grid-cols-3 gap-2">
+          <span className="pointer-events-none absolute left-[16.6%] right-[16.6%] top-5 h-0.5 rounded-full bg-white/10" />
+          <span className="pointer-events-none absolute left-[16.6%] top-5 h-0.5 rounded-full bg-gradient-to-r from-orange-400 to-green-400 transition-all duration-700"
+            style={{ width: `${66.8 * (totaal ? (totaal - nZonder) / totaal : 0)}%` }} />
+          {([
+            { n: 1, titel: "Nummer", uitleg: "invullen of kaartje", Icon: Phone, telt: totaal - nZonder, klaar: nZonder === 0 },
+            { n: 2, titel: "Bellen", uitleg: "tik op Bel", Icon: PhoneCall, telt: adressen.filter((a) => a.telefoon.trim() && beeldVan(a) !== "klaar").length, klaar: nAf === totaal && totaal > 0, open: true },
+            { n: 3, titel: "Afgesproken", uitleg: "groene knop", Icon: CalendarCheck2, telt: nAf, klaar: nAf === totaal && totaal > 0 },
+          ]).map((st) => (
+            <li key={st.n} className="relative flex flex-col items-center text-center">
+              <span className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-full text-sm font-extrabold ring-4 ring-[#22110a] ${
+                st.klaar ? "bg-gradient-to-br from-green-400 to-green-600 text-white" : "bg-gradient-to-br from-orange-400 to-orange-600 text-[#1f0f04]"}`}>
+                {st.klaar ? <Check className="h-5 w-5" /> : st.n}
+              </span>
+              <span className="mt-2 inline-flex items-center gap-1 text-[13px] font-bold"><st.Icon className="h-3.5 w-3.5 text-orange-200" />{st.titel}</span>
+              <span className="text-[11px] text-white/50">{st.uitleg}</span>
+              <span className="mt-1 rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-bold tabular-nums text-white/85">
+                {st.open ? `${st.telt} te bellen` : `${st.telt} / ${totaal}`}
+              </span>
+            </li>
+          ))}
         </ol>
-      </div>
+
+        {pdfKnop && <div className="mt-4 flex justify-end border-t border-white/10 pt-3 [&_button]:border-white/15 [&_button]:bg-white/10 [&_button]:text-white [&_button:hover]:bg-white/20">{pdfKnop}</div>}
+      </section>
       {/* Selecteren en in één keer afhandelen. Dezelfde balk als bij Brieven & Routes, zodat je niet
           per pagina hoeft te leren hoe selecteren werkt. */}
       {lijst.length > 0 && (
