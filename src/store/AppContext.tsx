@@ -8,6 +8,7 @@ import { ROTTERDAM_DANNY_W52 } from "../lib/rotterdamDannyW52";
 import { DEN_HAAG_PATRICK_W52 } from "../lib/denHaagPatrickW52";
 import { DEN_HAAG_ANTHONY_W52 } from "../lib/denHaagAnthonyW52";
 import { SANEER_CHECKLIST_VOORBEELDEN } from "../lib/saneerChecklistVoorbeelden";
+import { NL_NIEUW, NL_ISOLATIE } from "../lib/nieuwLekkerlandIsolatie";
 import { ROTTERDAM_DANNY_W51 } from "../lib/rotterdamDannyW51";
 import { DEN_HAAG_ANTHONY_W51 } from "../lib/denHaagAnthonyW51";
 import { DEN_HAAG_PATRICK_W51 } from "../lib/denHaagPatrickW51";
@@ -2170,6 +2171,53 @@ export function AppProvider({ children }: { children: ReactNode }) {
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser]);
+
+  // Gasleidingen Nieuw-Lekkerland (21-12-2026): eenmalig de lijst van de opdrachtgever verwerken.
+  // 1) De 25 adressen die nog ontbraken erbij (714 → 739), elk in zijn eigen straat.
+  // 2) "Veenweideweg 10 / 8" was bij het inlezen verkeerd geknipt: dat is Veenweideweg 108.
+  // 3) Alle adressen met isolatie ("Ja, aangebracht" / "Ja, reeds aanwezig") op Isolatie (rood).
+  //    Een adres dat al is afgesproken laten we staan, met een opmerking erbij.
+  // Het project krijgt een stempel, zodat dit op geen enkel apparaat nog eens gebeurt (ook niet als
+  // iemand later een isolatie weer open zet).
+  useEffect(() => {
+    if (!hydrated || (supabaseAan && sbSessie && !syncKlaar)) return;
+    const p = gasProjecten.find((x) => x.naam.toLowerCase().replace(/[^a-z]/g, "") === "nieuwlekkerland" && !x.gearchiveerd);
+    if (!p || p.isolatieImport) return;
+    const eigen = gasAdressen.filter((a) => a.projectId === p.id);
+    if (eigen.length < 700) return; // de lijst is (nog) niet volledig binnen: niets doen
+    const sleutel = (straat: string, nr: string, toev: string) => `${straat.toLowerCase()}|${nr}|${toev.toUpperCase()}`;
+    const iso = new Set(NL_ISOLATIE);
+    const weg = deletes["gasAdressen"] ?? {};
+    const nu = new Date().toISOString();
+    const bekend = new Set(eigen.map((a) => sleutel(a.straat, a.huisnummer, a.toevoeging)));
+    let volg = Math.max(0, ...eigen.map((a) => a.volgorde || 0));
+    const nieuw: GasAdres[] = NL_NIEUW
+      .filter(([straat, nr, toev]) => !bekend.has(sleutel(straat, nr, toev)))
+      .map(([straat, nr, toev, postcode, isolatie]) => ({
+        id: `gas-nl-${straat.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${nr}${toev.toLowerCase()}`,
+        projectId: p.id, volgorde: ++volg, straat, huisnummer: nr, toevoeging: toev, postcode, plaats: "Nieuw-Lekkerland",
+        status: isolatie ? "weigert" as const : "open" as const, bijgewerktOp: nu,
+      }))
+      .filter((a) => !weg[a.id]);
+    setGasAdressen((prev) => [
+      ...prev.map((a) => {
+        if (a.projectId !== p.id) return a;
+        let b = a;
+        if (b.straat === "Veenweideweg 10" && b.huisnummer === "8") b = { ...b, straat: "Veenweideweg", huisnummer: "108", bijgewerktOp: nu };
+        if (iso.has(sleutel(a.straat, a.huisnummer, a.toevoeging))) {
+          if (b.status === "afgesproken") {
+            if (!/isolatie/i.test(b.opmerking ?? "")) b = { ...b, opmerking: [b.opmerking, "LET OP: isolatie aangebracht (lijst opdrachtgever)"].filter(Boolean).join(" · "), bijgewerktOp: nu };
+          } else if (b.status !== "weigert") {
+            b = { ...b, status: "weigert", datum: undefined, blok: undefined, bijgewerktOp: nu };
+          }
+        }
+        return b;
+      }),
+      ...nieuw.filter((n) => !prev.some((x) => x.id === n.id)),
+    ]);
+    setGasProjecten((prev) => prev.map((x) => (x.id === p.id ? { ...x, isolatieImport: nu, bijgewerktOp: nu } : x)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, sbSessie, syncKlaar, gasProjecten, gasAdressen]);
 
   const addBuurtaanpak: AppState["addBuurtaanpak"] = (b) => {
     const id = nextId("ba");
