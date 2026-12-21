@@ -83,6 +83,8 @@ export async function leesChecklistTekstPdf(file: File): Promise<ScanResultaat> 
     velden[v.key] = v.soort === "keuze" ? kiesOptie(v, t) : t;
   }
 
+  // Het postcodevak pakt soms het label ernaast mee ("3527XHADRES"): alleen de postcode zelf bewaren.
+  if (velden.postcode) { const pc = velden.postcode.toUpperCase().match(/(\d{4})\s?([A-Z]{2})/); velden.postcode = pc ? `${pc[1]} ${pc[2]}` : ""; }
   const bewoners: ChecklistBewoner[] = [];
   const { top, regelhoogte, regels, kolommen } = CHECKLIST_TABEL;
   for (let r = 0; r < regels; r++) {

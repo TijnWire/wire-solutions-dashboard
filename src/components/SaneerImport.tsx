@@ -120,6 +120,13 @@ export function SaneerImport({ dossier, aantalNu, bestaandeAdressen, onKlaar }: 
     setScan("sorteren");
     await adem(450);
     let rijen = bouwRijen(raster, kopIndex, mapping, []);
+    // Saneren (21-12-2026): een postcode is niet nodig — straat, huisnummer, naam en telefoon zijn genoeg.
+    // Staat er wél iets in het postcodevak, dan halen we de echte postcode eruit ("3527XHADRES" → 3527 XH).
+    for (const r of rijen) {
+      const pc = (r.postcode || "").toUpperCase().match(/(\d{4})\s?([A-Z]{2})/);
+      r.postcode = pc ? `${pc[1]} ${pc[2]}` : "";
+      r.fouten = r.fouten.filter((f) => !/postcode/i.test(f));
+    }
     if (rijen.length === 0) { setScan(null); setFout("In dit bestand staan geen regels die op adressen lijken."); return; }
 
     // ── Lege regels tellen niet mee ──
@@ -161,10 +168,9 @@ export function SaneerImport({ dossier, aantalNu, bestaandeAdressen, onKlaar }: 
     }
 
     // Wat daarna nog geen postcode heeft, gaat naar de te corrigeren regels.
+    // Geen postcode gevonden? Geen probleem meer: het adres gaat gewoon mee (alleen een waarschuwing).
     for (const r of rijen) {
-      if (r.fouten.length === 0 && !postcodeGeldig(r.postcode)) {
-        r.fouten = [r.postcode.trim() ? "Postcode klopt niet" : "Postcode niet gevonden"];
-      }
+      if (!postcodeGeldig(r.postcode) && !r.waarschuwingen.includes("geen postcode")) r.waarschuwingen.push("geen postcode");
     }
 
     // Op postcode en huisnummer, zodat de lijst er straks uitziet zoals je 'm ook zou rijden.
@@ -261,11 +267,7 @@ export function SaneerImport({ dossier, aantalNu, bestaandeAdressen, onKlaar }: 
       );
       opgezocht = uitslag.gevonden;
       setZoeken(null);
-      const mist = rijen.filter((r) => !postcodeGeldig(r.postcode));
-      if (mist.length > 0) {
-        setFout(`Geen postcode gevonden voor ${mist.map((r) => `${r.straat} ${r.huisnummer}${r.toevoeging}`).join(", ")}. Vul de postcode (en plaats) in en probeer opnieuw.`);
-        return false;
-      }
+      // Geen postcode gevonden mag: straat, huisnummer, naam en telefoon zijn genoeg.
     }
     setFout("");
     // Staat er al een ingelezen bestand klaar om te controleren, dan komen deze adressen erbij. Anders
@@ -317,7 +319,7 @@ export function SaneerImport({ dossier, aantalNu, bestaandeAdressen, onKlaar }: 
       const nogFout: string[] = [];
       if (!rij.straat.trim()) nogFout.push("Straat ontbreekt");
       if (!rij.huisnummer.trim()) nogFout.push("Huisnummer ontbreekt");
-      if (!postcodeGeldig(rij.postcode)) nogFout.push(rij.postcode.trim() ? "Postcode klopt niet" : "Postcode ontbreekt");
+      if (rij.postcode.trim() && !postcodeGeldig(rij.postcode)) nogFout.push("Postcode klopt niet (of laat hem leeg)");
       rij.fouten = nogFout;
       rij.dubbelInBestand = false;
       const afgekeurd = [...k.afgekeurd];
