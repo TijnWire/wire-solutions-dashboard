@@ -300,7 +300,7 @@ export async function sbSyncTest(onStap?: (stap: SyncStap, gelukt: boolean) => v
     r.email = tokenPayload()?.email ?? null;
     onStap?.("sessie", r.sessie);
     if (!r.sessie) {
-      r.melding = "Niet verbonden met de centrale database (geen sessie). Log uit en opnieuw in.";
+      r.melding = "Niet verbonden met de centrale database (geen sessie). Verbind opnieuw met je wachtwoord via het wolkje rechtsboven — uitloggen is niet nodig.";
       return r;
     }
     try { await sbVersies(); r.lezen = true; onStap?.("lezen", true); }

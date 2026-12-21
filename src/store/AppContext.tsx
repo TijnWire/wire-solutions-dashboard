@@ -90,7 +90,7 @@ import {
 } from "../lib/seed";
 import { idbGet, idbSet } from "./db";
 import { combineerMap, mergeCollection, mergeTombstones, pasWijzigingenToe, type Tombstones } from "../lib/merge";
-import { supabaseAan, sbLeesAlles, sbSchrijf, sbVersies, sbLeesKeys, sbLogin, sbLoginUitkomst, sbRegistreer, sbLogout, sbSessieEmail, bewaarSyncCred, wisSyncCred, sbHerstelSessie, cloudWsUrl, wisSessieGeweigerd, sbMijnRechten, TABBLAD_ID, type LoginUitkomst, type SchrijfBody } from "../lib/supabase";
+import { supabaseAan, sbLeesAlles, sbSchrijf, sbVersies, sbLeesKeys, sbLoginUitkomst, sbRegistreer, sbLogout, sbSessieEmail, bewaarSyncCred, wisSyncCred, sbHerstelSessie, cloudWsUrl, wisSessieGeweigerd, sbMijnRechten, TABBLAD_ID, type LoginUitkomst, type SchrijfBody } from "../lib/supabase";
 
 // Uitkomst van een inlogpoging. Bewust géén kale boolean meer: de gebruiker moet het verschil zien tussen
 // een verkeerd wachtwoord en een database die even niet bereikbaar is.
@@ -257,6 +257,11 @@ type AppState = {
   currentUser: User | null;
 
   login: (email: string, wachtwoord: string) => Promise<LoginResultaat>;
+  // Waarom dit apparaat niet met de centrale database verbonden is (null = verbonden of onbekend).
+  // "wachtwoord": je wachtwoord werkt hier wel, maar de centrale database kent een ander wachtwoord.
+  // "onbereikbaar": de server reageerde niet; de app probeert het op de achtergrond steeds opnieuw.
+  syncProbleem: null | "wachtwoord" | "onbereikbaar";
+  verbindOpnieuw: (wachtwoord: string) => Promise<LoginUitkomst>;
   logout: () => void;
   wisselGebruiker: (id: string) => void; // dev/demo: direct van account wisselen zonder wachtwoord
 
@@ -434,6 +439,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   // Supabase: actieve sessie + bijhouden wat we al gesynct hebben (tegen terugkaats-lussen).
   const [sbSessie, setSbSessie] = useState(false);
+  const [syncProbleem, setSyncProbleem] = useState<null | "wachtwoord" | "onbereikbaar">(null);
+  // Het wachtwoord van deze inlog, ALLEEN in het geheugen (nooit opgeslagen): lukt verbinden met de
+  // centrale database bij het inloggen niet door een haperende verbinding, dan proberen we het hiermee
+  // op de achtergrond opnieuw — zonder dat iemand opnieuw hoeft in te loggen.
+  const geheugenWw = useRef<{ email: string; ww: string } | null>(null);
   // Eerste volledige ophaal binnen? Alleen dán weet je zeker dat je ziet wat collega's al hebben staan.
   // Nodig voor acties die uit zichzelf data aanmaken (zie de automatische weekvulling in Urenstaat).
   const [syncKlaar, setSyncKlaar] = useState(false);
@@ -1427,6 +1437,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       cloud = await sbLoginUitkomst(e, wachtwoord);
       if (cloud === "ok") {
         setSbSessie(true);
+        setSyncProbleem(null);
+        geheugenWw.current = null;
         wisSessieGeweigerd();
         bewaarSyncCred(e, wachtwoord); // lokaal bewaren → blijft vanzelf gekoppeld na heropenen
         let u = users.find((x) => x.email.toLowerCase() === e);
@@ -1469,12 +1481,57 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // sbRegistreer is hier nog steeds goed: het maakt het inlog-account aan voor iemand die wél in de
       // teamlijst staat maar nog nooit bij de centrale database is geweest (de oorspronkelijke medewerkers).
       // De Worker weigert nu onbekende e-mailadressen, dus dit kan geen vreemde accounts meer opleveren.
-      void (async () => { try { await sbRegistreer(e, wachtwoord); if (await sbLogin(e, wachtwoord)) setSbSessie(true); } catch { /* lokaal blijven werken */ } })();
+      // Weigert de centrale database dit wachtwoord ("fout"), dan zeggen we dat duidelijk: anders werkt
+      // iemand dagen lokaal zonder dat er iets wordt gedeeld (zo ging het bij Roxanne, 21-12-2026).
+      setSyncProbleem(cloud === "fout" ? "wachtwoord" : "onbereikbaar");
+      geheugenWw.current = cloud === "fout" ? null : { email: e, ww: wachtwoord };
+      void (async () => {
+        try {
+          await sbRegistreer(e, wachtwoord);
+          const u2 = await sbLoginUitkomst(e, wachtwoord);
+          if (u2 === "ok") { setSbSessie(true); setSyncProbleem(null); geheugenWw.current = null; wisSessieGeweigerd(); }
+          else if (u2 === "fout") { setSyncProbleem("wachtwoord"); geheugenWw.current = null; }
+        } catch { /* lokaal blijven werken; de achtergrondpoging hieronder neemt het over */ }
+      })();
     }
     return { ok: true };
   };
 
-  const logout = () => { if (supabaseAan) { void sbLogout(); wisSyncCred(); setSbSessie(false); } setCurrentUserId(null); };
+  const logout = () => { if (supabaseAan) { void sbLogout(); wisSyncCred(); setSbSessie(false); } geheugenWw.current = null; setSyncProbleem(null); setCurrentUserId(null); };
+
+  // Opnieuw verbinden met de centrale database met het eigen wachtwoord (vanuit "Sync testen").
+  const verbindOpnieuw: AppState["verbindOpnieuw"] = async (wachtwoord) => {
+    const email = currentUser?.email?.trim().toLowerCase();
+    if (!supabaseAan || !email) return "onbereikbaar";
+    const uit = await sbLoginUitkomst(email, wachtwoord);
+    if (uit === "ok") {
+      setSbSessie(true); setSyncProbleem(null); geheugenWw.current = null;
+      wisSessieGeweigerd(); bewaarSyncCred(email, wachtwoord);
+    } else setSyncProbleem(uit === "fout" ? "wachtwoord" : "onbereikbaar");
+    return uit;
+  };
+
+  // Lukte verbinden bij het inloggen niet door de verbinding, blijf het dan op de achtergrond proberen:
+  // elke 20 seconden, en meteen zodra het apparaat weer online komt of het tabblad weer zichtbaar wordt.
+  useEffect(() => {
+    if (!supabaseAan || sbSessie || syncProbleem !== "onbereikbaar") return;
+    let actief = true;
+    const probeer = async () => {
+      const g = geheugenWw.current;
+      if (!actief || !g) return;
+      const uit = await sbLoginUitkomst(g.email, g.ww);
+      if (!actief) return;
+      if (uit === "ok") { setSbSessie(true); setSyncProbleem(null); geheugenWw.current = null; wisSessieGeweigerd(); }
+      else if (uit === "fout") { setSyncProbleem("wachtwoord"); geheugenWw.current = null; }
+    };
+    const iv = setInterval(() => void probeer(), 20000);
+    window.addEventListener("online", probeer);
+    document.addEventListener("visibilitychange", probeer);
+    return () => { actief = false; clearInterval(iv); window.removeEventListener("online", probeer); document.removeEventListener("visibilitychange", probeer); };
+  }, [sbSessie, syncProbleem]);
+
+  // Een geslaagde sessie (ook via het automatisch herstellen) ruimt een oude melding op.
+  useEffect(() => { if (sbSessie) setSyncProbleem(null); }, [sbSessie]);
   // Demo-switcher: direct als een ander account verdergaan (alle data is gedeeld in dezelfde store).
   const wisselGebruiker: AppState["wisselGebruiker"] = (id) => { if (users.some((u) => u.id === id)) setCurrentUserId(id); };
 
@@ -2471,6 +2528,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       value={{
         hydrated,
         synced: supabaseAan && sbSessie && syncGezond,
+        syncProbleem,
+        verbindOpnieuw,
         syncKlaar: !supabaseAan || syncKlaar, // zonder centrale database is er niets om op te wachten
         backupInfo,
         herstelBackup,

@@ -1,4 +1,5 @@
 import { leesTekstgrootte, pasTekstgrootteToe } from "./lib/tekstgrootte";
+import { SyncTestModal } from "./components/SyncTestPaneel";
 import { bodemTeFactureren } from "./lib/schouw";
 import { useEffect, useState, useMemo, useCallback, useRef, useLayoutEffect } from "react";
 import { X } from "lucide-react";
@@ -68,7 +69,7 @@ const LAATSTE_PAGINA = "wire.laatstePagina"; // waar je gebleven was, zodat verv
 const DONKER = new Set(["agenda", "mededelingen", "werkprocessen", "overzicht", "projectbeheer", "team", "dagafspraken", "klanten"]);
 
 export default function App() {
-  const { currentUser, hydrated, bedrijf, instellingen, verlof, taken, rondes, afspraken, voorschouwen, voorschouwMappen, klanten, facturen, users, kennis, projects, projectPosts, tauwOpdrachten, saneringen, buurtaanpak, schouwMappen, schouwafspraken, gasProjecten, gasAdressen, logout, synced } = useApp();
+  const { currentUser, hydrated, bedrijf, instellingen, verlof, taken, rondes, afspraken, voorschouwen, voorschouwMappen, klanten, facturen, users, kennis, projects, projectPosts, tauwOpdrachten, saneringen, buurtaanpak, schouwMappen, schouwafspraken, gasProjecten, gasAdressen, logout, synced, syncProbleem } = useApp();
   const saneerAdressen = useSaneerAdressen(!!currentUser);
   const [active, setActive] = useState("mijnwerk");
   const [target, setTarget] = useState<NavTarget>(null);
@@ -96,7 +97,9 @@ export default function App() {
   }, []);
   const ga = useCallback((key: string) => navigeer(key), [navigeer]);
   const onMenu = useCallback(() => setMenuOpen(true), []);
-  const onSync = useCallback(() => navigeer("instellingen"), [navigeer]);
+  // Het wolkje rechtsboven opent voor iedereen "Synchronisatie testen" (21-12-2026).
+  const [syncOpen, setSyncOpen] = useState(false);
+  const onSync = useCallback(() => setSyncOpen(true), []);
   const logoutRef = useRef(logout); logoutRef.current = logout;
   const onLogout = useCallback(() => logoutRef.current(), []);
   const onMelding = useCallback((m: Melding) => { if (m.navKey) navigeer(m.navKey, m.target ?? null); }, [navigeer]);
@@ -270,6 +273,16 @@ export default function App() {
           onSync={onSync}
         />
         <OfflineBanner />
+        {/* Kan dit apparaat niet verbinden omdat de centrale database een ander wachtwoord kent, dan zeggen
+            we dat meteen — anders werkt iemand lokaal door zonder dat er iets wordt gedeeld. */}
+        {currentUser && !synced && syncProbleem === "wachtwoord" && (
+          <button type="button" onClick={() => setSyncOpen(true)}
+            className="flex w-full items-center gap-2 border-b border-red-200 bg-red-50 px-4 py-2 text-left text-sm text-red-800 hover:bg-red-100">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-red-500" />
+            <span className="min-w-0 flex-1"><b>Dit apparaat synchroniseert niet.</b> De centrale database kent een ander wachtwoord voor jouw account. Tik hier om het op te lossen.</span>
+          </button>
+        )}
+        <SyncTestModal open={syncOpen} onSluit={() => setSyncOpen(false)} onInstellingen={() => { setSyncOpen(false); navigeer("instellingen"); }} />
         {/* De key zorgt dat elke nieuwe pagina opnieuw mount, waardoor de schuif-animatie afspeelt. */}
         {/* id: deze kolom is wat er scrollt — zie lib/scroll.ts (detailpagina's beginnen bovenaan). */}
         <main id={HOOFDINHOUD_ID} className={`scrollbar-thin flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:p-6 md:pb-6`}>

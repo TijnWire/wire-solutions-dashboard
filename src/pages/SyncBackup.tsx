@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CheckCircle2, AlertTriangle, RotateCcw, Database, Lock, Loader2, RefreshCw } from "lucide-react";
 import { useApp } from "../store/AppContext";
+import { VerbindOpnieuw } from "../components/SyncTestPaneel";
 import { Card, Bevestig } from "../components/ui";
 import { magAlles } from "../lib/rechten";
 import { sbSyncTest, sbAantallen, sbDbStatus, sbHerstelSpiegel, sbKoppelAccounts, type SyncTest, type DbStatus, type SyncStap } from "../lib/supabase";
@@ -94,6 +95,8 @@ export function SyncBackup() {
   return (
     <div className="space-y-5">
       <p className="text-sm text-ink-500">Of dit apparaat met het team synchroniseert, en de automatische veiligheidskopie.</p>
+
+      {!synced && <VerbindOpnieuw onGelukt={() => void syncTesten()} />}
 
       {/* Sync-status van DIT apparaat */}
       <Card className={`p-4 ${synced ? "border-green-300 bg-green-50/60" : "border-amber-300 bg-amber-50/60"}`}>
