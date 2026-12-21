@@ -2,18 +2,18 @@ import { PaginaIcoon } from "./PaginaIcoon";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { kanUitvoeren } from "../lib/toewijzing";
 import {
-  Check, ArrowLeft, ListPlus, Home, StickyNote, FileCheck2,
-  Loader2, AlertTriangle, CalendarCheck, ChevronRight, ShieldAlert,
+  Check, ArrowLeft, ListPlus, Home, FileCheck2,
+  Loader2, AlertTriangle, ChevronRight, MessageSquarePlus, History,
   Settings, Trash2, Download, Phone,
 } from "lucide-react";
-import { checklistVanDossier, downloadDossierChecklist } from "../lib/dossierChecklist";
+import { checklistVanDossier, downloadDossierChecklist, logboekVanDossier, schrijfLog } from "../lib/dossierChecklist";
 import { useApp } from "../store/AppContext";
 import { SaneerWerklijst, WerklijstZeef, type Beeld } from "./SaneerWerklijst";
 import { SaneerImport } from "./SaneerImport";
 import { SaneerVerdelen, SaneerClusterWerk } from "./SaneerCluster";
 import { haalDossier, bewaarDossier, verwijderDossier, speelruimteTot, STATUS_INFO, type Dossier, type DossierDetail } from "../lib/saneerflow";
 import {
-  haalFlowAdressen, haalTaken, vinkTaak, rondDossierAf, wijzigFlowAdres,
+  haalFlowAdressen, haalTaken, rondDossierAf, wijzigFlowAdres,
   type FlowAdres, type Taak,
 } from "../lib/saneerflowWerk";
 
@@ -31,12 +31,11 @@ import {
 // Vier regels beeldscherm voordat je één adres zag, en op een telefoon was dat de halve pagina. En
 // erger: "Langs de deur" en "Bellen" waren aparte stappen, terwijl het hetzelfde adres is — vul je
 // aan de deur een nummer in, dan schoof het onder je handen naar een andere pagina.
-type StapKey = "inlezen" | "verdelen" | "poster" | "afronden" | "instellingen";
+type StapKey = "inlezen" | "verdelen" | "afronden" | "instellingen";
 
 const EXTRAS: { key: StapKey; titel: string; Icon: typeof ListPlus }[] = [
   { key: "inlezen",  titel: "Inlezen",  Icon: ListPlus },
   { key: "verdelen", titel: "Adressen", Icon: Home },
-  { key: "poster",   titel: "Poster",   Icon: StickyNote },
   { key: "afronden", titel: "Afronden", Icon: FileCheck2 },
   { key: "instellingen", titel: "Wijzigen", Icon: Settings },
 ];
@@ -102,13 +101,11 @@ export function SaneerFlow({ pd, onTerug }: { pd: string; onTerug: () => void })
 
   const clusters = detail?.clusters ?? [];
   const verdeeld = clusters.filter((k) => k.toegewezen_aan).length;
-  const openTaken = taken.filter((t) => !t.afgevinkt_op).length;
 
   // Wanneer is een stap af? Puur informatief — je mag altijd overal heen.
   const af: Record<StapKey, boolean> = {
     inlezen: adressen.length > 0,
     verdelen: clusters.length > 0 && verdeeld === clusters.length,
-    poster: taken.length > 0 && openTaken === 0,
     afronden: detail?.dossier.status === "afgerond" || detail?.dossier.status === "afgeboekt",
     instellingen: false,
   };
@@ -243,7 +240,8 @@ export function SaneerFlow({ pd, onTerug }: { pd: string; onTerug: () => void })
           : <SaneerWerklijst adressen={adressen} clusters={clusters} naamVan={naamVan} onWijzig={() => void laad()} beeld={beeld} setBeeld={setBeeld} zoek={zoek} uitvoering={dossier.uitvoering_van} starttijd={dossier.starttijd} />
       )}
 
-      {actief === "inlezen" && <SaneerImport dossier={dossier} aantalNu={adressen.length} bestaandeAdressen={adressen} onKlaar={() => void laad()} />}
+      {/* Na het toevoegen meteen door naar Adressen: daar staat het overzicht om namen en nummers aan te vullen. */}
+      {actief === "inlezen" && <SaneerImport dossier={dossier} aantalNu={adressen.length} bestaandeAdressen={adressen} onKlaar={() => { void laad(); setStap("verdelen"); }} />}
 
       {actief === "verdelen" && (
         adressen.length === 0
@@ -255,7 +253,6 @@ export function SaneerFlow({ pd, onTerug }: { pd: string; onTerug: () => void })
       )}
 
 
-      {actief === "poster" && <Posters taken={taken} naamVan={naamVan} onWijzig={() => void laad()} />}
       {actief === "afronden" && <Afronden dossier={dossier} clusters={clusters} adressen={adressen} taken={taken} naamVan={naamVan} onWijzig={() => void laad()} />}
 
       {actief === "instellingen" && isLeiding && (
@@ -274,14 +271,16 @@ export function SaneerFlow({ pd, onTerug }: { pd: string; onTerug: () => void })
 function AdressenInvullen({ dossier, adressen, clusters, naamVan, onWijzig }: {
   dossier: Dossier; adressen: FlowAdres[]; clusters: DossierDetail["clusters"]; naamVan: (id?: string | null) => string; onWijzig: () => void;
 }) {
-  const { saneerChecklists } = useApp();
-  const [invoer, setInvoer] = useState<Record<string, { bewoner: string; telefoon: string }>>({});
+  const app = useApp();
+  const { saneerChecklists, currentUser } = app;
+  const [invoer, setInvoer] = useState<Record<string, { bewoner: string; telefoon: string; opmerking: string }>>({});
   const [status, setStatus] = useState<Record<string, "bezig" | "ok" | "fout">>({});
   const [pdfBezig, setPdfBezig] = useState(false);
   const [fout, setFout] = useState("");
   const nr = (s: string) => parseInt(s.replace(/\D/g, ""), 10) || 0;
   const lijst = useMemo(() => [...adressen].sort((a, b) => a.postcode.localeCompare(b.postcode) || a.straat.localeCompare(b.straat) || nr(a.huisnummer) - nr(b.huisnummer) || a.toevoeging.localeCompare(b.toevoeging)), [adressen]);
-  const waarde = (a: FlowAdres) => invoer[a.id] ?? { bewoner: a.bewoner, telefoon: a.telefoon };
+  const schoneOpm = (o: string) => (/^wijk:/i.test(o) ? "" : o);
+  const waarde = (a: FlowAdres) => invoer[a.id] ?? { bewoner: a.bewoner, telefoon: a.telefoon, opmerking: schoneOpm(a.opmerking ?? "") };
   const zonder = lijst.filter((a) => !waarde(a).telefoon.trim()).length;
 
   const bewaar = async (a: FlowAdres) => {
@@ -289,11 +288,16 @@ function AdressenInvullen({ dossier, adressen, clusters, naamVan, onWijzig }: {
     const patch: Partial<FlowAdres> = {};
     if (w.bewoner.trim() !== a.bewoner) patch.bewoner = w.bewoner.trim();
     if (w.telefoon.trim() !== a.telefoon) patch.telefoon = w.telefoon.trim();
+    if (w.opmerking.trim() !== schoneOpm(a.opmerking ?? "")) patch.opmerking = w.opmerking.trim();
     if (!Object.keys(patch).length) return;
     setStatus((s) => ({ ...s, [a.id]: "bezig" }));
     const r = await wijzigFlowAdres(a.id, patch);
     setStatus((s) => ({ ...s, [a.id]: r.ok ? "ok" : "fout" }));
-    if (r.ok) onWijzig(); else setFout(r.fout ?? "Opslaan is niet gelukt.");
+    if (r.ok) {
+      // Een opmerking komt ook in het logboek van het dossier (te zien bij Wijzigen).
+      if (patch.opmerking) schrijfLog(app, dossier.pd_nummer, { soort: "opmerking", door: currentUser?.naam, tekst: `${a.straat} ${a.huisnummer}${a.toevoeging}: ${patch.opmerking}` });
+      onWijzig();
+    } else setFout(r.fout ?? "Opslaan is niet gelukt.");
   };
   const veld = "w-full min-w-0 rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2";
 
@@ -303,7 +307,7 @@ function AdressenInvullen({ dossier, adressen, clusters, naamVan, onWijzig }: {
         <div className="min-w-0">
           <h4 className="flex items-center gap-2 text-sm font-bold text-ink-900"><Home className="h-4 w-4 text-brand-600" /> Adressenlijst</h4>
           <p className="text-xs text-ink-500">
-            {lijst.length} adressen · naam mag leeg blijven, een telefoonnummer is verplicht
+            {lijst.length} adressen · naam en opmerking mogen leeg blijven, een telefoonnummer is verplicht
             {zonder > 0 ? <> · <b className="text-red-600">nog {zonder} zonder nummer</b></> : <> · <b className="text-green-700">alles compleet</b></>}
           </p>
         </div>
@@ -319,7 +323,7 @@ function AdressenInvullen({ dossier, adressen, clusters, naamVan, onWijzig }: {
           const mist = !w.telefoon.trim();
           const st = status[a.id];
           return (
-            <div key={a.id} className="grid grid-cols-1 items-center gap-2 px-4 py-3 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)_24px]">
+            <div key={a.id} className="grid grid-cols-1 items-center gap-2 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)_24px]">
               <div className="min-w-0">
                 <div className="truncate text-sm font-bold text-ink-900">{`${a.straat} ${a.huisnummer}${a.toevoeging}`.replace(/\s+/g, " ").trim()}</div>
                 <div className="truncate text-xs text-ink-500">{[a.postcode, a.plaats].filter(Boolean).join(" ")}</div>
@@ -338,6 +342,11 @@ function AdressenInvullen({ dossier, adressen, clusters, naamVan, onWijzig }: {
                     className={`${veld} pl-8 ${mist ? "border-red-300 bg-red-50/40 focus:border-red-400 focus:ring-red-100" : "border-ink-200 focus:border-brand-400 focus:ring-brand-100"}`} />
                 </div>
                 {mist && <span className="mt-0.5 block text-[11px] font-semibold text-red-600">Verplicht</span>}
+              </label>
+              <label className="min-w-0">
+                <span className="mb-0.5 block text-[11px] font-semibold text-ink-500 sm:hidden">Opmerking</span>
+                <input value={w.opmerking} placeholder="Opmerking" onChange={(e) => setInvoer((v) => ({ ...v, [a.id]: { ...w, opmerking: e.target.value } }))} onBlur={() => void bewaar(a)}
+                  className={`${veld} border-ink-200 focus:border-brand-400 focus:ring-brand-100`} />
               </label>
               <span className="hidden justify-center sm:flex">
                 {st === "bezig" ? <Loader2 className="h-4 w-4 animate-spin text-ink-400" /> : st === "ok" ? <Check className="h-4 w-4 text-green-600" /> : st === "fout" ? <AlertTriangle className="h-4 w-4 text-red-500" /> : null}
@@ -358,6 +367,10 @@ function DossierWijzigen({ dossier, onOpgeslagen, onVerwijderd }: { dossier: Dos
   const [bezig, setBezig] = useState(false);
   const [fout, setFout] = useState("");
   const [zeker, setZeker] = useState(false);
+  const app = useApp();
+  const { saneerChecklists, currentUser } = app;
+  const log = logboekVanDossier(saneerChecklists, dossier.pd_nummer);
+  const [notitie, setNotitie] = useState("");
   const veld = "w-full rounded-lg border border-ink-200 px-3 py-2 text-sm outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100";
   const gewijzigd = gebouw.trim() !== dossier.gebouw || dag !== dossier.uitvoering_van;
 
@@ -369,6 +382,9 @@ function DossierWijzigen({ dossier, onOpgeslagen, onVerwijderd }: { dossier: Dos
     const r = await bewaarDossier({ ...dossier, gebouw: gebouw.trim(), uitvoering_van: dag, uitvoering_tot: speelruimteTot(dag), bijwerken: true });
     setBezig(false);
     if (!r.ok) return setFout(r.fout ?? "Opslaan is niet gelukt.");
+    const dagNL2 = (d: string) => (d ? d.split("-").reverse().join("-") : "—");
+    if (dag !== dossier.uitvoering_van) schrijfLog(app, dossier.pd_nummer, { soort: "uitvoeringsdatum", door: currentUser?.naam, tekst: `Uitvoeringsdatum gewijzigd: ${dagNL2(dossier.uitvoering_van)} → ${dagNL2(dag)}` });
+    if (gebouw.trim() !== dossier.gebouw) schrijfLog(app, dossier.pd_nummer, { soort: "wijziging", door: currentUser?.naam, tekst: `Naam gewijzigd: ${dossier.gebouw} → ${gebouw.trim()}` });
     onOpgeslagen();
   };
 
@@ -403,6 +419,33 @@ function DossierWijzigen({ dossier, onOpgeslagen, onVerwijderd }: { dossier: Dos
         </div>
       </div>
 
+      {/* Logboek: opmerkingen en wijzigingen van de uitvoeringsdatum, met wie en wanneer. */}
+      <div className="rounded-2xl border border-ink-200 bg-white p-4 shadow-sm">
+        <h3 className="flex items-center gap-2 text-sm font-bold text-ink-900"><History className="h-4 w-4 text-brand-600" /> Logboek</h3>
+        <p className="text-xs text-ink-500">Opmerkingen en wijzigingen van de uitvoeringsdatum komen hier vanzelf te staan.</p>
+        <div className="mt-3 flex gap-2">
+          <input value={notitie} onChange={(e) => setNotitie(e.target.value)} placeholder="Opmerking toevoegen…" className={`${veld} min-w-0 flex-1`}
+            onKeyDown={(e) => { if (e.key === "Enter" && notitie.trim()) { schrijfLog(app, dossier.pd_nummer, { soort: "opmerking", door: currentUser?.naam, tekst: notitie.trim() }); setNotitie(""); } }} />
+          <button type="button" disabled={!notitie.trim()} onClick={() => { schrijfLog(app, dossier.pd_nummer, { soort: "opmerking", door: currentUser?.naam, tekst: notitie.trim() }); setNotitie(""); }}
+            className={`${knop} bg-brand-600 text-white hover:bg-brand-700 disabled:opacity-40`}><MessageSquarePlus className="h-4 w-4" /> Toevoegen</button>
+        </div>
+        {log.length === 0 ? (
+          <p className="mt-3 rounded-lg bg-ink-50 px-3 py-3 text-center text-xs text-ink-500">Nog niets in het logboek.</p>
+        ) : (
+          <ol className="mt-3 space-y-2">
+            {log.map((r) => (
+              <li key={r.id} className="flex gap-3 rounded-xl border border-ink-100 px-3 py-2">
+                <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${r.soort === "uitvoeringsdatum" ? "bg-amber-500" : r.soort === "opmerking" ? "bg-sky-500" : "bg-ink-400"}`} />
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm text-ink-900">{r.tekst}</div>
+                  <div className="text-[11px] text-ink-500">{new Date(r.op).toLocaleString("nl-NL", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}{r.door ? ` · ${r.door}` : ""}{r.soort === "uitvoeringsdatum" ? " · uitvoeringsdatum" : ""}</div>
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+
       <div className="rounded-2xl border border-red-200 bg-red-50/50 p-4">
         <h3 className="text-sm font-bold text-red-800">Sanering verwijderen</h3>
         <p className="mt-1 text-xs text-red-700">Haalt {dossier.gebouw || "deze sanering"} met alle adressen en afspraken weg uit Saneren.</p>
@@ -432,51 +475,6 @@ function DossierWijzigen({ dossier, onOpgeslagen, onVerwijderd }: { dossier: Dos
   );
 }
 
-// ── Poster ──
-// De taak ontstaat vanzelf zodra een groep een datum heeft. Ophangen moet binnen twee weken ná die
-// afspraak — en nooit later dan de dag vóór de uitvoering, want daarna kondigt hij niets meer aan.
-// De herinnering hiervoor komt als pop-up over het scherm heen; zie PosterHerinnering.
-function Posters({ taken, naamVan, onWijzig }: { taken: Taak[]; naamVan: (id?: string | null) => string; onWijzig: () => void }) {
-  const [bezig, setBezig] = useState("");
-  const vandaag = new Date().toISOString().slice(0, 10);
-
-  if (taken.length === 0) return <Leeg Icon={StickyNote} titel="Nog geen poster nodig" tekst="Zodra met alle bewoners een dag is afgesproken, verschijnt hier vanzelf de taak om de aankondiging op te hangen — met een herinnering die blijft komen tot hij hangt." />;
-
-  return (
-    <div className="space-y-2">
-      {taken.map((t) => {
-        const teLaat = !t.afgevinkt_op && t.deadline && t.deadline < vandaag;
-        return (
-          <div key={t.id} className={`rounded-2xl border p-4 ${teLaat ? "border-red-300 bg-red-50" : t.afgevinkt_op ? "border-green-200 bg-green-50" : "border-ink-200 bg-white"}`}>
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="min-w-0">
-                <div className="font-semibold text-ink-900">{t.cluster_naam || "Groep"}</div>
-                <div className="text-xs text-ink-500">
-                  Uitvoering {kortNL(t.definitieve_datum ?? "")} · ophangen vóór {kortNL(t.deadline)}
-                </div>
-              </div>
-              {teLaat && <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${KLEUR.red}`}><ShieldAlert className="h-3.5 w-3.5" /> te laat</span>}
-            </div>
-            {t.afgevinkt_op ? (
-              <p className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-green-800">
-                <CalendarCheck className="h-4 w-4" /> Opgehangen op {kortNL(t.afgevinkt_op)} door {naamVan(t.afgevinkt_door) !== "—" ? naamVan(t.afgevinkt_door) : t.afgevinkt_door}
-              </p>
-            ) : (
-              <button type="button" disabled={bezig === t.id}
-                onClick={async () => { setBezig(t.id); await vinkTaak(t.id); setBezig(""); onWijzig(); }}
-                className={`${knop} mt-3 bg-brand-600 text-white hover:bg-brand-700 disabled:opacity-60`}>
-                {bezig === t.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Poster opgehangen
-              </button>
-            )}
-            {t.notitie && <p className="mt-2 text-xs text-ink-500">{t.notitie}</p>}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-
 // ── Afronden: met "Dossier bevestigen" staat de sanering op afgerond ──
 function Afronden({ dossier, clusters, adressen, naamVan, onWijzig }: {
   dossier: Dossier;
@@ -488,7 +486,10 @@ function Afronden({ dossier, clusters, adressen, naamVan, onWijzig }: {
 }) {
   const [bezig, setBezig] = useState("");
   const [fout, setFout] = useState("");
-  const { saneerChecklists } = useApp();
+  const app = useApp();
+  const { saneerChecklists, currentUser } = app;
+  // Vóór het bevestigen: moet er een poster in het gebouw worden opgehangen? (verplicht te beantwoorden)
+  const [poster, setPoster] = useState<"" | "ja" | "nee">(checklistVanDossier(saneerChecklists, dossier.pd_nummer)?.posterNodig ?? "");
   const formulier = async () => {
     setBezig("formulier"); setFout("");
     try {
@@ -500,7 +501,7 @@ function Afronden({ dossier, clusters, adressen, naamVan, onWijzig }: {
   const formulierKnop = (groot = false) => (
     <button type="button" onClick={() => void formulier()} disabled={!!bezig}
       className={`${knop} ${groot ? "w-full py-3.5 text-base sm:w-auto" : "px-3 py-1.5 text-xs"} border border-red-200 bg-white text-red-700 hover:bg-red-50 disabled:opacity-60`}>
-      {bezig === "formulier" ? <Loader2 className={groot ? "h-5 w-5 animate-spin" : "h-4 w-4 animate-spin"} /> : <Download className={groot ? "h-5 w-5" : "h-4 w-4"} />} Formulier downloaden (PDF)
+      {bezig === "formulier" ? <Loader2 className={groot ? "h-5 w-5 animate-spin" : "h-4 w-4 animate-spin"} /> : <Download className={groot ? "h-5 w-5" : "h-4 w-4"} />} Formulier (PDF)
     </button>
   );
   const zonderNummer = adressen.filter((a) => !a.telefoon.trim()).length;
@@ -516,10 +517,12 @@ function Afronden({ dossier, clusters, adressen, naamVan, onWijzig }: {
   }, new Map<string, FlowAdres[]>())].sort((x, y) => (x[0] === "—" ? 1 : y[0] === "—" ? -1 : x[0].localeCompare(y[0])));
 
   async function doe(soort: "afronden") {
+    if (!poster) { setFout("Geef eerst aan of het ophangen van een poster noodzakelijk is."); return; }
     setBezig(soort); setFout("");
     const r = await rondDossierAf(dossier.pd_nummer, { afboeken: false, toch: true }) // bevestigen is genoeg: geen extra controles;
     setBezig("");
     if (!r.ok) { setFout(r.fout ?? "Mislukt."); return; }
+    schrijfLog(app, dossier.pd_nummer, { soort: "wijziging", door: currentUser?.naam, tekst: `Dossier bevestigd · poster ophangen ${poster === "ja" ? "noodzakelijk" : "niet nodig"}` }, { posterNodig: poster });
     onWijzig();
   }
 
@@ -590,16 +593,23 @@ function Afronden({ dossier, clusters, adressen, naamVan, onWijzig }: {
           Dossier bevestigd — deze sanering staat op afgerond.
         </p>
       ) : (
-        <button type="button" onClick={() => void doe("afronden")} disabled={!!bezig} className={`${knop} w-full bg-brand-600 py-3.5 text-base text-white hover:bg-brand-700 disabled:opacity-60 sm:w-auto`}>
+        <>
+        <div className="rounded-2xl border border-ink-200 bg-white p-4">
+          <div className="text-sm font-bold text-ink-900">Poster ophangen noodzakelijk? <span className="text-red-500">*</span></div>
+          <p className="text-xs text-ink-500">Beantwoord dit voordat je het dossier bevestigt.</p>
+          <div className="mt-2 flex gap-2">
+            {(["ja", "nee"] as const).map((k) => (
+              <button key={k} type="button" onClick={() => { setPoster(k); setFout(""); }} aria-pressed={poster === k}
+                className={`rounded-xl border-2 px-5 py-2 text-sm font-bold capitalize transition ${poster === k ? "border-brand-600 bg-brand-50 text-brand-800" : "border-ink-200 text-ink-600 hover:border-ink-300"}`}>{k}</button>
+            ))}
+          </div>
+        </div>
+        <button type="button" onClick={() => void doe("afronden")} disabled={!!bezig || !poster} className={`${knop} w-full bg-brand-600 py-3.5 text-base text-white hover:bg-brand-700 disabled:opacity-60 sm:w-auto`}>
           {bezig === "afronden" ? <Loader2 className="h-5 w-5 animate-spin" /> : <FileCheck2 className="h-5 w-5" />} Dossier bevestigen
         </button>
+        </>
       )}
-      {/* Het ingevulde checklistvel om uit te printen: de gegevens van de opdrachtgever plus alles wat
-          tijdens het afspraken maken is verzameld. */}
-      <div className="flex flex-wrap items-center gap-2">
-        {formulierKnop(true)}
-        <span className="text-xs text-ink-500">Checklist met alle namen, telefoonnummers en de uitvoeringsdatum — klaar om te printen.</span>
-      </div>
+
     </div>
   );
 }

@@ -103,7 +103,11 @@ export function SaneerImport({ dossier, aantalNu, bestaandeAdressen, onKlaar }: 
     const cl: ChecklistGegevens | undefined = pdf?.ok ? pdf.checklist : undefined;
     if (cl) {
       const nu = new Date().toISOString();
-      addSaneerChecklist({ id: `cl-${Math.random().toString(36).slice(2, 10)}`, aangemaakt: nu, bijgewerktOp: nu, bron: "pdf", soort: pdf?.ok ? pdf.checklist?.soort : undefined, bestandNaam: file.name, pdNummer: dossier.pd_nummer, velden: cl.velden, bewoners: cl.bewoners, opmerkingen: cl.opmerkingen });
+      // Het formulier zelf bewaren (tot ~2 MB): "Formulier (PDF)" vult straks precies deze checklist aan.
+      const pdfData = file.size < 2_000_000 ? await new Promise<string | undefined>((res) => {
+        const fr = new FileReader(); fr.onload = () => res(String(fr.result)); fr.onerror = () => res(undefined); fr.readAsDataURL(file);
+      }) : undefined;
+      addSaneerChecklist({ pdfData, id: `cl-${Math.random().toString(36).slice(2, 10)}`, aangemaakt: nu, bijgewerktOp: nu, bron: "pdf", soort: pdf?.ok ? pdf.checklist?.soort : undefined, bestandNaam: file.name, pdNummer: dossier.pd_nummer, velden: cl.velden, bewoners: cl.bewoners, opmerkingen: cl.opmerkingen });
     }
 
     setScan("herkennen");
@@ -332,8 +336,6 @@ export function SaneerImport({ dossier, aantalNu, bestaandeAdressen, onKlaar }: 
     });
   }
 
-  const metTelefoon = klaar?.goed.filter((r) => r.telefoon.trim()).length ?? 0;
-  const zonderTelefoon = (klaar?.goed.length ?? 0) - metTelefoon;
 
   return (
     <div className="space-y-4">
@@ -478,19 +480,6 @@ export function SaneerImport({ dossier, aantalNu, bestaandeAdressen, onKlaar }: 
             </div>
           )}
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="rounded-2xl border border-ink-200 bg-white p-4">
-              <div className="flex items-center gap-2 text-brand-700"><Phone className="h-4 w-4" /><span className="text-sm font-semibold">Naar de bellijst</span></div>
-              <div className="mt-1 text-3xl font-bold text-ink-900">{metTelefoon}</div>
-              <p className="text-xs text-ink-500">Telefoonnummer bekend — hier hoeft niemand langs.</p>
-            </div>
-            <div className="rounded-2xl border border-ink-200 bg-white p-4">
-              <div className="flex items-center gap-2 text-amber-700"><PhoneOff className="h-4 w-4" /><span className="text-sm font-semibold">Langs de deur</span></div>
-              <div className="mt-1 text-3xl font-bold text-ink-900">{zonderTelefoon}</div>
-              <p className="text-xs text-ink-500">Geen nummer bekend — deze adressen worden veldwerk.</p>
-            </div>
-          </div>
-
           {/* De adressen zoals ze straks in de database komen: op postcode, dan huisnummer. Zo zie je
               in één oogopslag of het klopt — en of de goede kolommen zijn herkend. */}
           <div className="overflow-hidden rounded-2xl border border-ink-200 bg-white">
@@ -510,7 +499,7 @@ export function SaneerImport({ dossier, aantalNu, bestaandeAdressen, onKlaar }: 
                   </span>
                   {r.telefoon.trim()
                     ? <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-50 px-2 py-1 text-xs font-semibold text-brand-800"><Phone className="h-3 w-3" /> {r.telefoon}</span>
-                    : <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-800"><PhoneOff className="h-3 w-3" /> langs</span>}
+                    : <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-800"><PhoneOff className="h-3 w-3" /> geen nummer</span>}
                 </div>
               ))}
               {klaar.goed.length > 200 && (

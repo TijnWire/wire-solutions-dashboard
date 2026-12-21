@@ -178,7 +178,7 @@ export async function leesChecklistMAPdf(file: File): Promise<MAUitkomst> {
 // ── Het vel opnieuw maken, ingevuld ──────────────────────────────────────────
 
 const GEEL = rgb(1, 0.902, 0.6), BLAUW = rgb(0.741, 0.843, 0.933), RAND = rgb(0.15, 0.15, 0.15), GRIJS = rgb(0.55, 0.55, 0.55);
-const INKT = rgb(0.07, 0.2, 0.55), ROOD = rgb(0.8, 0.07, 0.07), GROEN = rgb(0.66, 0.82, 0.56), ROZE = rgb(1, 0.8, 0.8);
+const INKT = rgb(0.05, 0.05, 0.05), ROOD = rgb(0.8, 0.07, 0.07), GROEN = rgb(0.66, 0.82, 0.56), ROZE = rgb(1, 0.8, 0.8);
 const W = 595.28, H = 841.89, L = 28, R = W - 28;
 
 // Helvetica kent alleen de Westerse tekenset: de rest weglaten in plaats van te crashen.

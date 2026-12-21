@@ -1,5 +1,4 @@
 import { DocumentKnop } from "../components/DocumentKnop";
-import { exporteerDocumentenExcel } from "../lib/excel";
 import { PaginaIcoon } from "../components/PaginaIcoon";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
@@ -12,6 +11,8 @@ import { SaneerFlow } from "../components/SaneerFlow";
 import { SaneerBellijstMorgen } from "../components/SaneerBellijstMorgen";
 import { SaneerChecklists } from "../components/SaneerChecklists";
 import { VOORBEELD_PD } from "../lib/saneerChecklistVoorbeelden";
+import { checklistVanDossier, downloadDossierChecklist } from "../lib/dossierChecklist";
+import { haalFlowAdressen } from "../lib/saneerflowWerk";
 import { useProjectFilter } from "../components/ProjectFilter";
 import { WerkTabs, type WerkTab } from "../components/WerkTabs";
 import { SaneerAgenda } from "../components/SaneerAgenda";
@@ -182,7 +183,7 @@ function NieuwDossier({ onKlaar, onAnnuleer }: { onKlaar: (pd: string, regio: Re
 
 // ── Overzicht ──
 export function SaneerDossiers({ archiefExtra, initieelPd }: { archiefExtra?: ReactNode; initieelPd?: string }) {
-  const { currentUser, updateUser, bedrijf } = useApp();
+  const { currentUser, updateUser, saneerChecklists, users } = useApp();
   const [dossiers, setDossiers] = useState<Dossier[] | null>(null);
   const [nieuw, setNieuw] = useState(false);
   const [zoek, setZoek] = useState("");
@@ -392,17 +393,15 @@ export function SaneerDossiers({ archiefExtra, initieelPd }: { archiefExtra?: Re
                     style={{ width: `${Math.round(((VOORTGANG[d.status] ?? 0) / 100) * 100)}%` }} />
                 </div>
               </button>
-              {/* Document (15-12-2026): het dossier met zijn groepen en uitvoeringsdagen als Excel. */}
-              {tab === "archief" && (
-                <div className="flex flex-wrap items-center gap-2 border-t border-ink-100 px-4 py-2.5">
-                  <DocumentKnop label="Dossier" onClick={() => void (async () => {
-                    const det = await haalDossier(d.pd_nummer);
-                    const rijen = (det?.clusters ?? []).map((c) => ({ "PD-nummer": d.pd_nummer, Gebouw: d.gebouw, Regio: d.regio, Groep: c.naam, Postcode: c.postcode, Adressen: c.adressen, Uitvoering: c.definitieve_datum ? datumNL(c.definitieve_datum) : (d.uitvoering_van ? datumNL(d.uitvoering_van) : "") }));
-                    exporteerDocumentenExcel(rijen.length ? rijen : [{ "PD-nummer": d.pd_nummer, Gebouw: d.gebouw, Regio: d.regio, Adressen: d.adressen ?? "", Uitvoering: d.uitvoering_van ? datumNL(d.uitvoering_van) : "" }],
-                      { bedrijfsnaam: bedrijf.naam, titel: `Saneren ${d.gebouw || d.pd_nummer}`, bestandsnaam: `Saneren_${d.pd_nummer}` });
-                  })()} />
-                </div>
-              )}
+              {/* Formulier (PDF) (21-12-2026): de checklist zoals hij in het project staat, aangevuld met de
+                  namen, telefoonnummers, opmerkingen en uitvoeringsdatum uit het dossier. */}
+              <div className="flex flex-wrap items-center gap-2 border-t border-ink-100 px-4 py-2.5">
+                <DocumentKnop pdf label="Formulier (PDF)" onClick={() => void (async () => {
+                  const [det, adr] = await Promise.all([haalDossier(d.pd_nummer), haalFlowAdressen(d.pd_nummer)]);
+                  if (!det) return;
+                  await downloadDossierChecklist({ dossier: det.dossier, adressen: adr.adressen, clusters: det.clusters, checklist: checklistVanDossier(saneerChecklists, d.pd_nummer), naamVan: (id) => users.find((u) => u.id === id)?.naam ?? "—" });
+                })()} />
+              </div>
               </div>
             );
           })}

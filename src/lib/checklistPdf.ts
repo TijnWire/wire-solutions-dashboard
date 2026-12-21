@@ -6,7 +6,7 @@ import { CHECKLIST_OPMERKINGEN, CHECKLIST_PAGINA, CHECKLIST_TABEL, CHECKLIST_VEL
 import type { SaneerChecklist } from "./types";
 
 const SJABLOON = "/Checklist Consument Saneren blanco.pdf";
-const INKT = rgb(0.07, 0.2, 0.55); // donkerblauw, als balpen
+const INKT = rgb(0.05, 0.05, 0.05); // gewone zwarte letters, zoals een ingevuld formulier (21-12-2026)
 const H = CHECKLIST_PAGINA.hoogte;
 
 // Tekst links in een vak, verkleind tot hij past (min. 6 pt), verticaal gecentreerd.
@@ -44,7 +44,8 @@ function zetAlinea(page: PDFPage, font: PDFFont, tekst: string, [x0, top, x1, bo
   }
 }
 
-function omcirkel(page: PDFPage, o: { x0: number; x1: number; y0: number; y1: number }) {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function omcirkel(page: PDFPage, o: { x0: number; x1: number; y0: number; y1: number }) {
   const cx = (o.x0 + o.x1) / 2, cy = (o.y0 + o.y1) / 2;
   page.drawEllipse({ x: cx, y: H - cy, xScale: (o.x1 - o.x0) / 2 + 2.6, yScale: (o.y1 - o.y0) / 2 + 2, borderColor: INKT, borderWidth: 1.1 });
 }
@@ -54,8 +55,14 @@ function vulKop(page: PDFPage, font: PDFFont, vet: PDFFont, c: SaneerChecklist) 
     const w = (c.velden[v.key] ?? "").trim();
     if (!w) continue;
     if (v.soort === "keuze") {
-      const o = v.opties?.find((x) => x.label === w);
-      if (o) omcirkel(page, o);
+      // Geen cirkels meer: de keuzes in het vak wegwerken en de gekozen waarde er gewoon in typen.
+      const o = v.opties ?? [];
+      if (o.length) {
+        const x0 = Math.min(...o.map((x) => x.x0)) - 2, x1 = Math.max(...o.map((x) => x.x1)) + 2;
+        const y0 = Math.min(...o.map((x) => x.y0)) - 1.5, y1 = Math.max(...o.map((x) => x.y1)) + 1.5;
+        page.drawRectangle({ x: x0, y: H - y1, width: x1 - x0, height: y1 - y0, color: rgb(1, 1, 1) });
+        zetTekst(page, font, w, [x0, y0, x1, y1], { midden: true });
+      }
     } else {
       zetTekst(page, v.key === "datumUitvoering" ? vet : font, w, v.cel, { midden: v.key === "datumUitvoering" || v.key === "adres" || v.key === "postcode", max: v.key === "datumUitvoering" ? 12 : 9.5 });
     }

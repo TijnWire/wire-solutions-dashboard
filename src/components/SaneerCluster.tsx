@@ -13,6 +13,8 @@ import {
 } from "../lib/saneerflowWerk";
 import type { Dossier } from "../lib/saneerflow";
 import type { User } from "../lib/types";
+import { useApp } from "../store/AppContext";
+import { schrijfLog } from "../lib/dossierChecklist";
 
 // Saneren — clusters verdelen (stap 3) en per cluster één datum rond krijgen (stap 4).
 // ─────────────────────────────────────────────────────────────────────────────
@@ -286,6 +288,7 @@ export function SaneerVerdelen({ dossier, adressen, clusters, veldwerkers, naamV
 
 export function SaneerClusterWerk({ clusterId, onTerug }: { clusterId: string; onTerug: () => void }) {
   const [data, setData] = useState<ClusterDetail | null>(null);
+  const app = useApp();
   const [laden, setLaden] = useState(true);
   const [deur, setDeur] = useState<FlowAdres | null>(null);
   const [fout, setFout] = useState("");
@@ -343,6 +346,8 @@ export function SaneerClusterWerk({ clusterId, onTerug }: { clusterId: string; o
     const r = await zetDefinitieveDatum(clusterId, datum);
     setBezig(false);
     if (!r.ok) { setFout(r.fout ?? "Vastleggen mislukt."); return; }
+    // In het logboek van het dossier: welke groep, welke datum, door wie.
+    if (data?.dossier?.pd_nummer) schrijfLog(app, data.dossier.pd_nummer, { soort: "uitvoeringsdatum", door: app.currentUser?.naam, tekst: `Uitvoeringsdatum ${data.cluster?.naam || data.cluster?.postcode || "groep"} vastgelegd: ${datum.split("-").reverse().join("-")}${data.cluster?.definitieve_datum && data.cluster.definitieve_datum !== datum ? ` (was ${data.cluster.definitieve_datum.split("-").reverse().join("-")})` : ""}` });
     void laad();
   }
 

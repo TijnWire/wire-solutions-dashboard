@@ -729,6 +729,7 @@ export type Sanering = {
 
 // Eén "Checklist Consument Saneren" (één gebouw/postcode). `velden` volgt CHECKLIST_VELDEN in
 // lib/checklistVelden.ts (key → waarde; bij keuzevelden het gekozen label, bv. "Ja" of "GPLK").
+export type DossierLogRegel = { id: string; op: string; door?: string; soort: "opmerking" | "uitvoeringsdatum" | "wijziging"; tekst: string };
 export type ChecklistBewoner = { huisnr: string; naam: string; telefoon: string; opmerking: string };
 export type SaneerChecklist = {
   id: string;
@@ -736,6 +737,9 @@ export type SaneerChecklist = {
   bijgewerktOp: string; // ISO
   bron: "pdf" | "ai" | "handmatig"; // hoe hij erin kwam: tekst-PDF uitgelezen, foto/scan via AI, of leeg begonnen
   soort?: "consument" | "ma"; // welk formulier: Checklist Consument Saneren (standaard) of Checklist M&A Saneren
+  pdfData?: string;     // het ingelezen PDF-formulier zelf (data-URL): basis voor "Formulier (PDF)"
+  logboek?: DossierLogRegel[]; // opmerkingen en wijzigingen (o.a. uitvoeringsdatum) bij dit dossier
+  posterNodig?: "ja" | "nee";  // gevraagd bij Dossier bevestigen
   pdNummer?: string;   // hoort bij dit saneerdossier (PD-nummer)…
   saneringId?: string; // …of bij deze (oudere) sanering
   bestandNaam?: string;
