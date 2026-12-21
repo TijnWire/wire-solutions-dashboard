@@ -3,13 +3,14 @@ import { PaginaIcoon } from "../components/PaginaIcoon";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Plus, ArrowLeft, Search, Loader2, AlertCircle,
-  FolderOpen, RotateCcw, Building2, ChevronRight,
+  FolderOpen, RotateCcw, Trash2, Building2, ChevronRight,
 } from "lucide-react";
 import { useApp } from "../store/AppContext";
 import { DatumKiezer } from "../components/DatumKiezer";
 import { SaneerFlow } from "../components/SaneerFlow";
 import { SaneerBellijstMorgen } from "../components/SaneerBellijstMorgen";
-import { checklistVanDossier, downloadDossierChecklist } from "../lib/dossierChecklist";
+import { checklistVanDossier, downloadDossierChecklist, schrijfLog } from "../lib/dossierChecklist";
+import { Bevestig } from "../components/ui";
 import { haalFlowAdressen } from "../lib/saneerflowWerk";
 import { useProjectFilter } from "../components/ProjectFilter";
 import { WerkTabs, type WerkTab } from "../components/WerkTabs";
@@ -181,7 +182,15 @@ function NieuwDossier({ onKlaar, onAnnuleer }: { onKlaar: (pd: string, regio: Re
 
 // ── Overzicht ──
 export function SaneerDossiers({ initieelPd }: { archiefExtra?: ReactNode; initieelPd?: string }) {
-  const { currentUser, updateUser, saneerChecklists, users } = useApp();
+  const app = useApp();
+  const { currentUser, updateUser, saneerChecklists, users } = app;
+  // Formulieren die eruit gehaald zijn (nog niet afgesproken) — die staan in Archief › Niet afgesproken (21-12-2026).
+  const uitgehaald = useMemo(() => new Set(saneerChecklists.filter((c) => c.uitgehaald).map((c) => c.pdNummer)), [saneerChecklists]);
+  const [eruit, setEruit] = useState<Dossier | null>(null);
+  const [definitief, setDefinitief] = useState<Dossier | null>(null);
+  const [archiefDeel, setArchiefDeel] = useState<"alles" | "niet">("alles");
+  const haalEruit = (d: Dossier) => schrijfLog(app, d.pd_nummer, { soort: "wijziging", door: currentUser?.naam, tekst: "Formulier eruit gehaald (nog niet afgesproken) → Archief" }, { uitgehaald: new Date().toISOString() });
+  const zetTerug = (d: Dossier) => schrijfLog(app, d.pd_nummer, { soort: "wijziging", door: currentUser?.naam, tekst: "Formulier teruggezet uit het archief" }, { uitgehaald: "" });
   const [dossiers, setDossiers] = useState<Dossier[] | null>(null);
   const [nieuw, setNieuw] = useState(false);
   const [zoek, setZoek] = useState("");
@@ -238,13 +247,14 @@ export function SaneerDossiers({ initieelPd }: { archiefExtra?: ReactNode; initi
   // Een dossier waarvan de uitvoeringsdatum voorbij is, gaat vanzelf naar het archief (09-12-2026).
   const vandaagStr = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const verlopen = (d: Dossier) => { const dt = (d.uitvoering_tot || d.uitvoering_van || "").slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(dt) && dt < vandaagStr; };
-  const inArchief = (d: Dossier) => d.status === "afgeboekt" || verlopen(d);
-  const archiefLijst = useMemo(() => alle.filter(inArchief), [alle, vandaagStr]);
+  const inArchief = (d: Dossier) => d.status === "afgeboekt" || verlopen(d) || uitgehaald.has(d.pd_nummer);
+  const archiefLijst = useMemo(() => alle.filter(inArchief), [alle, vandaagStr, uitgehaald]);
+  const nietAfgesproken = useMemo(() => archiefLijst.filter((d) => uitgehaald.has(d.pd_nummer)), [archiefLijst, uitgehaald]);
   const inTab = useMemo(
     // Geen apart tabblad "Klaar voor Stedin" meer: afgeronde dossiers blijven in het overzicht tot ze zijn afgeboekt.
-    () => (tab === "archief" ? archiefLijst : alle.filter((d) => !inArchief(d))),
+    () => (tab === "archief" ? (archiefDeel === "niet" ? nietAfgesproken : archiefLijst) : alle.filter((d) => !inArchief(d))),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [alle, tab, klaarLijst, archiefLijst, vandaagStr]
+    [alle, tab, klaarLijst, archiefLijst, vandaagStr, archiefDeel, nietAfgesproken, uitgehaald]
   );
 
   const filter = useProjectFilter(inTab, {
@@ -330,6 +340,16 @@ export function SaneerDossiers({ initieelPd }: { archiefExtra?: ReactNode; initi
         ) : <SaneerAgenda dossiers={alle} onOpenDossier={openDossier} regio={regioKeuze || undefined} />
       ) : (<>
       {tab !== "archief" && filter.balk}
+      {tab === "archief" && (
+        <div className="flex flex-wrap gap-2">
+          {([["alles", "Alles", archiefLijst.length], ["niet", "Niet afgesproken", nietAfgesproken.length]] as const).map(([k, l, n]) => (
+            <button key={k} type="button" onClick={() => setArchiefDeel(k)}
+              className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-bold transition-colors ${archiefDeel === k ? "bg-brand-600 text-white" : "bg-white text-ink-600 ring-1 ring-ink-200 hover:bg-ink-50"}`}>
+              {l}<span className={`rounded-full px-1.5 text-xs ${archiefDeel === k ? "bg-white/25" : "bg-ink-100 text-ink-500"}`}>{n}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {(dossiers?.length ?? 0) > 4 && (
         <div className="relative">
@@ -349,7 +369,7 @@ export function SaneerDossiers({ initieelPd }: { archiefExtra?: ReactNode; initi
           <p className="mt-3 text-sm text-ink-500">
             {zoek ? `Geen dossier gevonden voor "${zoek}".`
               : tab === "stedin" ? "Nog niets klaar voor Stedin. Zodra het werk van een dossier is afgerond, staat het hier klaar om af te boeken."
-              : tab === "archief" ? "Het archief is nog leeg."
+              : tab === "archief" ? (archiefDeel === "niet" ? "Geen formulieren die eruit zijn gehaald." : "Het archief is nog leeg.")
               : isLeiding ? "Nog geen saneringen. Maak er een aan met Nieuwe sanering." : "Er zijn nog geen dossiers."}
           </p>
         </div>
@@ -375,7 +395,8 @@ export function SaneerDossiers({ initieelPd }: { archiefExtra?: ReactNode; initi
                       {[d.opdrachtgever, d.regio, d.adressen ? `${d.adressen} adressen` : ""].filter(Boolean).join(" · ")}
                     </div>
                   </div>
-                  {d.status !== "verdeeld" && <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${STATUS_KLEUR[info.kleur]}`}>{info.label}</span>}
+                  {uitgehaald.has(d.pd_nummer) && <span className="shrink-0 rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-bold text-red-700 ring-1 ring-inset ring-red-200">Niet afgesproken</span>}
+                  {d.status !== "verdeeld" && !uitgehaald.has(d.pd_nummer) && <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${STATUS_KLEUR[info.kleur]}`}>{info.label}</span>}
                   <ChevronRight className="h-5 w-5 shrink-0 text-ink-300" />
                 </div>
 
@@ -399,6 +420,24 @@ export function SaneerDossiers({ initieelPd }: { archiefExtra?: ReactNode; initi
                   if (!det) return;
                   await downloadDossierChecklist({ dossier: det.dossier, adressen: adr.adressen, clusters: det.clusters, checklist: checklistVanDossier(saneerChecklists, d.pd_nummer), naamVan: (id) => users.find((u) => u.id === id)?.naam ?? "—" });
                 })()} />
+                {isLeiding && !uitgehaald.has(d.pd_nummer) && tab !== "archief" && (
+                  <button type="button" onClick={() => setEruit(d)}
+                    className="ml-auto inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-ink-500 hover:bg-red-50 hover:text-red-700">
+                    <Trash2 className="h-3.5 w-3.5" /> Eruit halen
+                  </button>
+                )}
+                {isLeiding && uitgehaald.has(d.pd_nummer) && (
+                  <span className="ml-auto flex items-center gap-1.5">
+                    <button type="button" onClick={() => zetTerug(d)}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-ink-700 ring-1 ring-ink-200 hover:bg-ink-50">
+                      <RotateCcw className="h-3.5 w-3.5" /> Terugzetten
+                    </button>
+                    <button type="button" onClick={() => setDefinitief(d)}
+                      className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50">
+                      <Trash2 className="h-3.5 w-3.5" /> Definitief verwijderen
+                    </button>
+                  </span>
+                )}
               </div>
               </div>
             );
@@ -409,7 +448,16 @@ export function SaneerDossiers({ initieelPd }: { archiefExtra?: ReactNode; initi
 
       </>)}
 
-
+      <Bevestig open={!!eruit} titel="Weet je het zeker om dit formulier eruit te halen?"
+        tekst={eruit ? `${eruit.gebouw || "Dit formulier"} gaat naar Archief › Niet afgesproken. Daar kun je het altijd terugzetten.` : ""}
+        bevestigLabel="Ja, eruit halen"
+        onBevestig={() => { if (eruit) haalEruit(eruit); setEruit(null); }}
+        onAnnuleer={() => setEruit(null)} />
+      <Bevestig open={!!definitief} titel="Definitief verwijderen?"
+        tekst={definitief ? `${definitief.gebouw || "Dit formulier"} wordt met alle adressen en afspraken verwijderd. Dit kan niet ongedaan worden.` : ""}
+        bevestigLabel="Ja, definitief verwijderen"
+        onBevestig={() => { const d = definitief; setDefinitief(null); if (d) void verwijderDossier(d.pd_nummer).then(() => laad()); }}
+        onAnnuleer={() => setDefinitief(null)} />
     </div>
   );
 }

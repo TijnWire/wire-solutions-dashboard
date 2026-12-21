@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Phone, Check, Mail, Search, Loader2, MapPin, CalendarX, X, CheckSquare, Square, Trash2, Home, PhoneCall, CalendarCheck2 } from "lucide-react";
+import { Check, Mail, Search, Loader2, MapPin, CalendarX, X, CheckSquare, Square, Trash2, Home, PhoneCall, CalendarCheck2, DoorOpen } from "lucide-react";
 import { useApp } from "../store/AppContext";
 import { schrijfLog } from "../lib/dossierChecklist";
 import { wijzigFlowAdres, startRonde, type FlowAdres } from "../lib/saneerflowWerk";
@@ -206,6 +206,8 @@ export function SaneerWerklijst({ adressen, clusters, naamVan, onWijzig, beeld, 
   const nZonder = adressen.filter((a) => !a.telefoon.trim()).length;
   const nKaart = adressen.filter((a) => beeldVan(a) !== "klaar" && kaartjes(a).length > 0).length;
   const pct = totaal ? Math.round((nAf / totaal) * 100) : 0;
+  const nBellen = adressen.filter((a) => beeldVan(a) === "bellen").length;
+  const nLangs = adressen.filter((a) => beeldVan(a) === "deur").length;
 
   return (
     <div className="space-y-3">
@@ -244,11 +246,11 @@ export function SaneerWerklijst({ adressen, clusters, naamVan, onWijzig, beeld, 
         <ol className="relative mt-5 grid grid-cols-3 gap-2">
           <span className="pointer-events-none absolute left-[16.6%] right-[16.6%] top-5 h-0.5 rounded-full bg-white/10" />
           <span className="pointer-events-none absolute left-[16.6%] top-5 h-0.5 rounded-full bg-gradient-to-r from-orange-400 to-green-400 transition-all duration-700"
-            style={{ width: `${66.8 * (totaal ? (totaal - nZonder) / totaal : 0)}%` }} />
+            style={{ width: `${66.8 * (pct / 100)}%` }} />
           {([
-            { n: 1, titel: "Nummer", uitleg: "invullen of kaartje", Icon: Phone, telt: totaal - nZonder, klaar: nZonder === 0 },
-            { n: 2, titel: "Bellen", uitleg: "tik op Bel", Icon: PhoneCall, telt: adressen.filter((a) => a.telefoon.trim() && beeldVan(a) !== "klaar").length, klaar: nAf === totaal && totaal > 0, open: true },
-            { n: 3, titel: "Afgesproken", uitleg: "groene knop", Icon: CalendarCheck2, telt: nAf, klaar: nAf === totaal && totaal > 0 },
+            { n: 1, titel: "Bellen", uitleg: "bij beschikbaar nummer", Icon: PhoneCall, tekst: `${nBellen} te bellen`, klaar: nBellen === 0 },
+            { n: 2, titel: "Langsgaan", uitleg: "niet thuis? kaartje achterlaten", Icon: DoorOpen, tekst: `${nLangs} langsgaan`, klaar: nLangs === 0 },
+            { n: 3, titel: "Afspreken", uitleg: "bevestigen in systeem", Icon: CalendarCheck2, tekst: `${nAf} / ${totaal}`, klaar: nAf === totaal && totaal > 0 },
           ]).map((st) => (
             <li key={st.n} className="relative flex flex-col items-center text-center">
               <span className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-full text-sm font-extrabold ring-4 ring-[#22110a] ${
@@ -258,7 +260,7 @@ export function SaneerWerklijst({ adressen, clusters, naamVan, onWijzig, beeld, 
               <span className="mt-2 inline-flex items-center gap-1 text-[13px] font-bold"><st.Icon className="h-3.5 w-3.5 text-orange-200" />{st.titel}</span>
               <span className="text-[11px] text-white/50">{st.uitleg}</span>
               <span className="mt-1 rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-bold tabular-nums text-white/85">
-                {st.open ? `${st.telt} te bellen` : `${st.telt} / ${totaal}`}
+                {st.tekst}
               </span>
             </li>
           ))}

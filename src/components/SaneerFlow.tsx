@@ -11,7 +11,7 @@ import { useApp } from "../store/AppContext";
 import { SaneerWerklijst, WerklijstZeef, type Beeld } from "./SaneerWerklijst";
 import { SaneerImport } from "./SaneerImport";
 import { SaneerVerdelen, SaneerClusterWerk } from "./SaneerCluster";
-import { haalDossier, bewaarDossier, verwijderDossier, speelruimteTot, type Dossier, type DossierDetail } from "../lib/saneerflow";
+import { haalDossier, bewaarDossier, speelruimteTot, type Dossier, type DossierDetail } from "../lib/saneerflow";
 import {
   haalFlowAdressen, haalTaken, rondDossierAf,
   type FlowAdres, type Taak,
@@ -295,11 +295,10 @@ function DossierWijzigen({ dossier, onOpgeslagen, onVerwijderd }: { dossier: Dos
     onOpgeslagen();
   };
 
-  const verwijder = async () => {
-    setBezig(true); setFout("");
-    const r = await verwijderDossier(dossier.pd_nummer);
-    setBezig(false);
-    if (!r.ok) return setFout(r.fout ?? "Verwijderen is niet gelukt.");
+  // Eruit halen (21-12-2026): niet weggooien, maar naar Archief › Niet afgesproken. Definitief
+  // verwijderen kan daarna nog vanuit het archief.
+  const verwijder = () => {
+    schrijfLog(app, dossier.pd_nummer, { soort: "wijziging", door: currentUser?.naam, tekst: "Formulier eruit gehaald (nog niet afgesproken) → Archief" }, { uitgehaald: new Date().toISOString() });
     onVerwijderd();
   };
 
@@ -354,19 +353,19 @@ function DossierWijzigen({ dossier, onOpgeslagen, onVerwijderd }: { dossier: Dos
       </div>
 
       <div className="rounded-2xl border border-red-200 bg-red-50/50 p-4">
-        <h3 className="text-sm font-bold text-red-800">Sanering verwijderen</h3>
-        <p className="mt-1 text-xs text-red-700">Haalt {dossier.gebouw || "deze sanering"} met alle adressen en afspraken weg uit Saneren.</p>
+        <h3 className="text-sm font-bold text-red-800">Formulier eruit halen</h3>
+        <p className="mt-1 text-xs text-red-700">{dossier.gebouw || "Dit formulier"} gaat naar Archief › Niet afgesproken. Daar kun je het altijd terugzetten.</p>
         {!zeker ? (
           <button type="button" onClick={() => setZeker(true)} disabled={bezig}
             className={`${knop} mt-3 border border-red-300 bg-white text-red-700 hover:bg-red-100`}>
-            <Trash2 className="h-4 w-4" /> Verwijderen
+            <Trash2 className="h-4 w-4" /> Eruit halen
           </button>
         ) : (
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold text-red-800">Weet je het zeker?</span>
-            <button type="button" onClick={() => void verwijder()} disabled={bezig}
+            <span className="w-full text-sm font-semibold text-red-800">Weet je het zeker om dit formulier eruit te halen?</span>
+            <button type="button" onClick={verwijder} disabled={bezig}
               className={`${knop} bg-red-600 text-white hover:bg-red-700 disabled:opacity-40`}>
-              {bezig ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />} Ja, verwijderen
+              {bezig ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />} Ja, eruit halen
             </button>
             <button type="button" onClick={() => setZeker(false)} disabled={bezig} className={`${knop} bg-ink-100 text-ink-700 hover:bg-ink-200`}>Annuleren</button>
           </div>

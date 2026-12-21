@@ -740,6 +740,7 @@ export type SaneerChecklist = {
   pdfData?: string;     // het ingelezen PDF-formulier zelf (data-URL): basis voor "Formulier (PDF)"
   logboek?: DossierLogRegel[]; // opmerkingen en wijzigingen (o.a. uitvoeringsdatum) bij dit dossier
   posterNodig?: "ja" | "nee";  // gevraagd bij Dossier bevestigen
+  uitgehaald?: string;         // ISO: formulier eruit gehaald (nog niet afgesproken) → Archief › Niet afgesproken
   pdNummer?: string;   // hoort bij dit saneerdossier (PD-nummer)…
   saneringId?: string; // …of bij deze (oudere) sanering
   bestandNaam?: string;
