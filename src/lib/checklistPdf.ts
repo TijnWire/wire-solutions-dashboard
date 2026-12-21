@@ -10,7 +10,7 @@ const INKT = rgb(0.05, 0.05, 0.05); // gewone zwarte letters, zoals een ingevuld
 const H = CHECKLIST_PAGINA.hoogte;
 
 // Tekst links in een vak, verkleind tot hij past (min. 6 pt), verticaal gecentreerd.
-function zetTekst(page: PDFPage, font: PDFFont, tekst: string, [x0, top, x1, bottom]: readonly number[], opts: { midden?: boolean; max?: number } = {}) {
+function zetTekst(page: PDFPage, font: PDFFont, tekst: string, [x0, top, x1, bottom]: readonly number[], opts: { midden?: boolean; max?: number; kleur?: ReturnType<typeof rgb> } = {}) {
   const t = tekst.replace(/\s+/g, " ").trim();
   if (!t) return;
   const ruimte = x1 - x0 - 6;
@@ -21,7 +21,7 @@ function zetTekst(page: PDFPage, font: PDFFont, tekst: string, [x0, top, x1, bot
   const breedte = font.widthOfTextAtSize(s, grootte);
   const x = opts.midden ? x0 + (x1 - x0 - breedte) / 2 : x0 + 3;
   const yMidden = (top + bottom) / 2;
-  page.drawText(s, { x, y: H - yMidden - grootte * 0.35, size: grootte, font, color: INKT });
+  page.drawText(s, { x, y: H - yMidden - grootte * 0.35, size: grootte, font, color: opts.kleur ?? INKT });
 }
 
 // Meerdere regels in het grote opmerkingenvak.
@@ -64,7 +64,7 @@ function vulKop(page: PDFPage, font: PDFFont, vet: PDFFont, c: SaneerChecklist) 
         zetTekst(page, font, w, [x0, y0, x1, y1], { midden: true });
       }
     } else {
-      zetTekst(page, v.key === "datumUitvoering" ? vet : font, w, v.cel, { midden: v.key === "datumUitvoering" || v.key === "adres" || v.key === "postcode", max: v.key === "datumUitvoering" ? 12 : 9.5 });
+      zetTekst(page, v.key === "datumUitvoering" ? vet : font, w, v.cel, { midden: true, max: v.key === "datumUitvoering" ? 12 : 9.5, kleur: v.key === "datumUitvoering" ? rgb(0.86, 0.1, 0.1) : undefined });
     }
   }
 }
@@ -88,8 +88,8 @@ export async function maakChecklistPdf(c: SaneerChecklist): Promise<Blob> {
       const t0 = top + i * regelhoogte, t1 = t0 + regelhoogte;
       zetTekst(page, font, b.huisnr, [kolommen.huisnr[0], t0, kolommen.huisnr[1], t1], { midden: true });
       zetTekst(page, font, b.naam, [kolommen.naam[0], t0, kolommen.naam[1], t1], { midden: true });
-      zetTekst(page, font, b.telefoon, [kolommen.telefoon[0], t0, kolommen.telefoon[1], t1]);
-      zetTekst(page, font, b.opmerking, [kolommen.opmerking[0], t0, kolommen.opmerking[1], t1]);
+      zetTekst(page, font, b.telefoon, [kolommen.telefoon[0], t0, kolommen.telefoon[1], t1], { midden: true });
+      zetTekst(page, font, b.opmerking, [kolommen.opmerking[0], t0, kolommen.opmerking[1], t1], { midden: true });
     });
     if (blad === 0 && c.opmerkingen.trim()) zetAlinea(page, font, c.opmerkingen, CHECKLIST_OPMERKINGEN);
     if (bladen > 1) page.drawText(`Blad ${blad + 1} van ${bladen}`, { x: 500, y: 16, size: 8, font, color: rgb(0.4, 0.4, 0.4) });

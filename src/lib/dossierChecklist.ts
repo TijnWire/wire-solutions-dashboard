@@ -12,12 +12,12 @@ import { maakChecklistPdf } from "./checklistPdf";
 
 type Groep = { id: string; definitieve_datum: string; toegewezen_aan: string | null };
 
-const datumNL = (iso: string) => {
+// Uitgeschreven, zonder weekdag: "13 oktober 2026" (21-12-2026).
+const kort = (iso: string) => {
   if (!iso) return "";
   const d = new Date(`${iso.slice(0, 10)}T12:00:00Z`);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 };
-const kort = (iso: string) => (iso ? iso.slice(0, 10).split("-").reverse().join("-") : "");
 const huisnr = (a: FlowAdres) => `${a.huisnummer}${a.toevoeging}`.replace(/\s+/g, "").toUpperCase();
 const nr = (s: string) => parseInt(s.replace(/\D/g, ""), 10) || 0;
 
@@ -133,12 +133,12 @@ export async function vulOrigineleChecklist(pdfData: string, v: {
       const vul = (rng: readonly [number, number] | null, waarde: string, midden: boolean) => {
         if (!rng || !waarde.trim()) return;
         const er = stukken.filter((s) => inRij(s) && inKol(rng, s));
-        if (norm(er.map((s) => s.t).join(" ")) === norm(waarde)) return; // staat er al zo
+        // Ook wat er al stond opnieuw schrijven, dan staat alles netjes in het midden (21-12-2026).
         wis(p, er);
         zet(p, f, waarde, rng[0], rng[1], y!, { midden, max: 9 });
       };
       vul(rNaam, r.naam, true);
-      vul(rTel, r.telefoon, false);
+      vul(rTel, r.telefoon, true);
       vul(rOpm, r.opmerking, true);
     }
   }
@@ -194,14 +194,14 @@ export async function downloadDossierChecklist(v: {
       const extra = [
         vroeger?.opmerking,
         a.opmerking && !/^wijk:/i.test(a.opmerking) ? a.opmerking : "",
-        a.belstatus === "akkoord" ? "akkoord" : a.belstatus === "weigert" ? "weigert" : "",
-        dag && dag !== hoofdDag ? `uitvoering ${kort(dag)}` : !dag ? "nog geen dag" : "",
+        // Alleen echte opmerkingen: geen automatische teksten als "nog geen dag" of "akkoord".
+        dag && dag !== hoofdDag ? `uitvoering ${kort(dag)}` : "",
       ].filter(Boolean);
       return {
         huisnr: new Set(adressen.map((x) => x.straat)).size > 1 ? `${a.straat} ${huisnr(a)}` : huisnr(a),
         naam: a.bewoner || vroeger?.naam || "",
         telefoon: a.telefoon || vroeger?.telefoon || "",
-        opmerking: [...new Set(extra)].join(" · "),
+        opmerking: [...new Set(extra.flatMap((x) => String(x).split(" · ")).map((x) => x.trim()).filter((x) => x && !/^(nog geen dag|akkoord|weigert)$/i.test(x)))].join(" · "),
       };
     });
 
@@ -212,7 +212,7 @@ export async function downloadDossierChecklist(v: {
   zet("postcode", eerste?.postcode ?? "");
   if (adressen.length) velden.aantalAansluitingen = String(adressen.filter((a) => !a.verwijderd).length);
   // Wat in het dossier is afgesproken gaat vóór wat er bij het inlezen stond.
-  if (hoofdDag) velden.datumUitvoering = datumNL(hoofdDag);
+  if (hoofdDag) velden.datumUitvoering = kort(hoofdDag);
   zet("afsprakenmaker", afsprakenmakers.join(", "));
 
   let blob: Blob;
@@ -221,8 +221,8 @@ export async function downloadDossierChecklist(v: {
   if (checklist?.pdfData) {
     // De checklist zoals hij in het project staat (het ingelezen formulier), aangevuld.
     blob = await vulOrigineleChecklist(checklist.pdfData, {
-      rijen: bewoners.map((b) => ({ ...b, opmerking: b.opmerking.split(" · ").filter((x) => x !== "nog geen dag").join(" · ") })),
-      datumUitvoering: hoofdDag ? datumNL(hoofdDag) : undefined,
+      rijen: bewoners,
+      datumUitvoering: hoofdDag ? kort(hoofdDag) : undefined,
       afsprakenmaker: afsprakenmakers.join(", "),
     });
     naam = `Checklist_${basis}.pdf`;

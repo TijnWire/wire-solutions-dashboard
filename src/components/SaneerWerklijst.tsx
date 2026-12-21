@@ -1,5 +1,7 @@
-import { useRef, useState } from "react";
-import { Phone, Check, Mail, Search, Loader2, MapPin, Users, CalendarX, X, CheckSquare, Square, Trash2, Pencil } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Phone, Check, Mail, Search, Loader2, MapPin, CalendarX, X, CheckSquare, Square, Trash2, Home, PhoneCall, CalendarCheck2 } from "lucide-react";
+import { useApp } from "../store/AppContext";
+import { schrijfLog } from "../lib/dossierChecklist";
 import { wijzigFlowAdres, startRonde, type FlowAdres } from "../lib/saneerflowWerk";
 import { DatumKiezer } from "./DatumKiezer";
 import { Bevestig } from "./ui";
@@ -100,7 +102,8 @@ export function WerklijstZeef({ adressen, beeld, setBeeld, zoek, setZoek }: {
   );
 }
 
-export function SaneerWerklijst({ adressen, clusters, naamVan, onWijzig, beeld, setBeeld, zoek, uitvoering, starttijd }: {
+export function SaneerWerklijst({ adressen, clusters, naamVan, onWijzig, beeld, setBeeld, zoek, uitvoering, starttijd, pd, pdfKnop }: {
+  pd?: string; pdfKnop?: ReactNode;
   adressen: FlowAdres[];
   clusters: WerkGroep[];
   uitvoering: string;   // de dag die op het dossier staat, zolang de groep er zelf nog geen heeft
@@ -111,8 +114,10 @@ export function SaneerWerklijst({ adressen, clusters, naamVan, onWijzig, beeld, 
   zoek: string;
 }) {
   const [bezig, setBezig] = useState<string>("");
-  const [concept, setConcept] = useState<Record<string, string>>({});
-  const timers = useRef<Record<string, number>>({});
+  // Naam, telefoon en opmerking typ je direct in de kaart; bij het verlaten van het vak wordt het bewaard.
+  const app = useApp();
+  const [invoer, setInvoer] = useState<Record<string, { bewoner: string; telefoon: string; opmerking: string }>>({});
+  const [bewaard, setBewaard] = useState<Record<string, "bezig" | "ok" | "fout">>({});
   // Eén bewoner die niet kan, maakt de dag voor het hele portiek ongeldig — er wordt in één keer
   // gesaneerd, dus half is niets. Dit houdt bij welke groep een nieuwe dag zoekt.
   const [nieuweDag, setNieuweDag] = useState<{ clusterId: string; datum: string } | null>(null);
@@ -127,17 +132,6 @@ export function SaneerWerklijst({ adressen, clusters, naamVan, onWijzig, beeld, 
   // de database — maar uit de lijst is uit de lijst, en dat wil je niet per ongeluk doen terwijl je
   // met een telefoon in je hand op een galerij staat.
   const [teVerwijderen, setTeVerwijderen] = useState<FlowAdres | null>(null);
-  // Zodra er een nummer staat, hoort dit adres niet meer bij de deuren maar bij de bellijst. Dat
-  // gebeurt vanzelf — maar dan verdwijnt de regel onder je handen, en zonder bericht lijkt het alsof
-  // je invoer weg is. Dit meldt kort waar hij gebleven is.
-  const [verhuisd, setVerhuisd] = useState("");
-  // Welk nummer sta je te wijzigen? Een nummer kan verkeerd zijn overgenomen of veranderd zijn, en
-  // dan moet je er gewoon bij kunnen — zonder het adres eerst ergens anders te moeten opzoeken.
-  const [telBewerk, setTelBewerk] = useState("");
-  // Geen gehoor telt een belpoging. Die stond op één tik, en dan staat er na een middag met de
-  // telefoon in je zak zomaar "(18)" — een getal waar niemand meer iets aan heeft. Er komt nu een
-  // vraag overheen.
-  const [geenGehoor, setGeenGehoor] = useState<FlowAdres | null>(null);
 
   // Het beeld waar niets meer in staat, hoef je niet open te houden. Heb je alle deuren gehad, dan
   // sta je vanzelf in de bellijst — dat is immers waar het werk dan ligt.
@@ -187,27 +181,62 @@ export function SaneerWerklijst({ adressen, clusters, naamVan, onWijzig, beeld, 
     onWijzig();
   };
 
-  // Tikt iemand een compleet nummer, dan gaat het na een korte stilte vanzelf mee. Geen knop, geen
-  // "weet je het zeker" — het staat er of het staat er niet.
-  const tikNummer = (a: FlowAdres, waarde: string) => {
-    setConcept((c) => ({ ...c, [a.id]: waarde }));
-    window.clearTimeout(timers.current[a.id]);
-    if (!nummerCompleet(waarde)) return;
-    timers.current[a.id] = window.setTimeout(() => {
-      void zet(a, { telefoon: waarde.trim() });
-      setConcept((c) => { const n = { ...c }; delete n[a.id]; return n; });
-      // Bij een nieuw nummer verhuist het adres naar de bellijst; bij een correctie verandert er
-      // niets aan waar het staat, en dan is een melding daarover alleen maar ruis.
-      if (!a.telefoon.trim()) {
-        setVerhuisd(adresTekst(a));
-        window.setTimeout(() => setVerhuisd(""), 5000);
-      }
-      setTelBewerk("");
-    }, 600);
+  const schoon = (o: string) => (/^wijk:/i.test(o) ? "" : o);
+  const waardeVan = (a: FlowAdres) => invoer[a.id] ?? { bewoner: a.bewoner, telefoon: a.telefoon, opmerking: schoon(a.opmerking ?? "") };
+  const bewaarVelden = async (a: FlowAdres) => {
+    const w = waardeVan(a);
+    const patch: Partial<FlowAdres> = {};
+    if (w.bewoner.trim() !== a.bewoner) patch.bewoner = w.bewoner.trim();
+    if (w.telefoon.trim() !== a.telefoon) patch.telefoon = w.telefoon.trim();
+    if (w.opmerking.trim() !== schoon(a.opmerking ?? "")) patch.opmerking = w.opmerking.trim();
+    if (!Object.keys(patch).length) return;
+    setBewaard((s) => ({ ...s, [a.id]: "bezig" }));
+    const r = await wijzigFlowAdres(a.id, patch);
+    setBewaard((s) => ({ ...s, [a.id]: r.ok ? "ok" : "fout" }));
+    if (r.ok) {
+      if (patch.opmerking && pd) schrijfLog(app, pd, { soort: "opmerking", door: app.currentUser?.naam, tekst: `${adresTekst(a)}: ${patch.opmerking}` });
+      setInvoer((v) => { const n = { ...v }; delete n[a.id]; return n; });
+      onWijzig();
+    }
   };
+
+  // Overzicht bovenaan: hoe ver ben je?
+  const totaal = adressen.length;
+  const nAf = adressen.filter((a) => beeldVan(a) === "klaar").length;
+  const nZonder = adressen.filter((a) => !a.telefoon.trim()).length;
+  const nKaart = adressen.filter((a) => beeldVan(a) !== "klaar" && kaartjes(a).length > 0).length;
+  const pct = totaal ? Math.round((nAf / totaal) * 100) : 0;
 
   return (
     <div className="space-y-3">
+      {/* Eén blik: hoe ver is dit dossier, en hoe werkt het. Drie stappen, altijd dezelfde volgorde. */}
+      <div className="overflow-hidden rounded-2xl border border-ink-200 bg-white">
+        <div className="flex flex-wrap items-center gap-4 px-4 py-4">
+          <div className="relative h-16 w-16 shrink-0">
+            <svg viewBox="0 0 36 36" className="h-16 w-16 -rotate-90">
+              <circle cx="18" cy="18" r="15.5" fill="none" stroke="#e5e7eb" strokeWidth="4" />
+              <circle cx="18" cy="18" r="15.5" fill="none" stroke="#16a34a" strokeWidth="4" strokeLinecap="round"
+                strokeDasharray={`${(pct / 100) * 97.4} 97.4`} />
+            </svg>
+            <span className="absolute inset-0 flex items-center justify-center text-sm font-extrabold text-ink-900">{pct}%</span>
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="text-lg font-extrabold text-ink-900">{nAf} van {totaal} afgesproken</div>
+            <div className="mt-1 flex flex-wrap gap-1.5 text-xs font-semibold">
+              {nZonder > 0
+                ? <span className="rounded-full bg-red-50 px-2 py-0.5 text-red-700 ring-1 ring-red-200">{nZonder} nog zonder telefoonnummer</span>
+                : <span className="rounded-full bg-green-50 px-2 py-0.5 text-green-700 ring-1 ring-green-200">Alle nummers compleet</span>}
+              {nKaart > 0 && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800 ring-1 ring-amber-200">{nKaart} met kaartje in de bus</span>}
+            </div>
+          </div>
+          {pdfKnop}
+        </div>
+        <ol className="grid grid-cols-3 border-t border-ink-100 bg-ink-50/60 text-center text-[11px] font-semibold leading-tight text-ink-600 sm:text-xs">
+          <li className="flex flex-col items-center gap-1 px-2 py-2.5"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-white ring-1 ring-ink-200"><Phone className="h-3.5 w-3.5 text-ink-600" /></span>1. Nummer invullen<span className="font-normal text-ink-400">of kaartje in de bus</span></li>
+          <li className="flex flex-col items-center gap-1 border-x border-ink-100 px-2 py-2.5"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-white ring-1 ring-ink-200"><PhoneCall className="h-3.5 w-3.5 text-ink-600" /></span>2. Bewoner bellen<span className="font-normal text-ink-400">tik op het nummer</span></li>
+          <li className="flex flex-col items-center gap-1 px-2 py-2.5"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-green-600"><Check className="h-3.5 w-3.5 text-white" /></span>3. Afgesproken<span className="font-normal text-ink-400">groene knop</span></li>
+        </ol>
+      </div>
       {/* Selecteren en in één keer afhandelen. Dezelfde balk als bij Brieven & Routes, zodat je niet
           per pagina hoeft te leren hoe selecteren werkt. */}
       {lijst.length > 0 && (
@@ -259,7 +288,9 @@ export function SaneerWerklijst({ adressen, clusters, naamVan, onWijzig, beeld, 
           {lijst.map((a) => {
             const b = beeldVan(a);
             const k = clusterVan(a);
-            const waarde = concept[a.id] ?? a.telefoon;
+            const w = waardeVan(a);
+            const mist = !w.telefoon.trim();
+            const st = bewaard[a.id];
             // De groep bepaalt de dag; heeft die er nog geen, dan staat de dag van het dossier er als
             // voorstel, met erbij dat hij nog niet vaststaat.
             const dag = k?.definitieve_datum || uitvoering;
@@ -269,74 +300,74 @@ export function SaneerWerklijst({ adressen, clusters, naamVan, onWijzig, beeld, 
               // millimeter; ernaast tikken deed niets. De knoppen houden hun eigen werking — daar
               // wordt de tik tegengehouden, anders zou "Route" het adres ook aanvinken.
               <div key={a.id} onClick={() => kies(a.id)} role="button" tabIndex={0} aria-pressed={sel.has(a.id)}
-                onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); kies(a.id); } }}
-                className={`cursor-pointer rounded-2xl border bg-white p-4 shadow-sm transition-colors ${
+                onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === " " || e.key === "Enter")) { e.preventDefault(); kies(a.id); } }}
+                className={`cursor-pointer overflow-hidden rounded-2xl border-2 bg-white shadow-sm transition-colors ${
                 sel.has(a.id) ? "border-brand-400 ring-2 ring-brand-200"
-                  : b === "klaar" ? "border-green-200 bg-green-50/40" : a.kaartje_op ? "border-amber-200" : "border-ink-200"}`}>
-                <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                  : b === "klaar" ? "border-green-300" : kaartjes(a).length ? "border-amber-300" : "border-ink-200"}`}>
+                {/* Kop van de kaart: een huisje met het nummer, in de kleur van hoe het ervoor staat. */}
+                <div className={`flex items-center gap-3 px-4 py-3 ${b === "klaar" ? "bg-green-50" : kaartjes(a).length ? "bg-amber-50/70" : "bg-ink-50/70"}`}>
                   <input type="checkbox" checked={sel.has(a.id)} onChange={() => kies(a.id)} onClick={(e) => e.stopPropagation()}
-                    aria-label={`${adresTekst(a)} selecteren`}
-                    className="mt-1 h-4 w-4 shrink-0 accent-brand-600" />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="text-base font-bold text-ink-900">{adresTekst(a)}</span>
-                      {a.telefoon.trim() && (
-                        <button type="button" title="Telefoonnummer wijzigen" aria-label={`Telefoonnummer van ${adresTekst(a)} wijzigen`}
-                          onClick={(e) => { e.stopPropagation(); setTelBewerk(a.id); setConcept((c) => ({ ...c, [a.id]: a.telefoon })); }}
-                          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-ink-300 hover:bg-ink-100 hover:text-ink-700">
-                          <Pencil className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                      {b === "klaar" && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-xs font-bold text-green-800">
-                          <Check className="h-3 w-3" /> {a.belstatus === "weigert" ? "Werkt niet mee" : "Afgesproken"}
-                        </span>
-                      )}
-                      {b !== "klaar" && kaartjes(a).length > 0 && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">
-                          <Mail className="h-3 w-3" /> {kaartjes(a).length === 1 ? "1 kaartje in de bus" : `${kaartjes(a).length} kaartjes in de bus`}
-                        </span>
-                      )}
-                    </div>
-                    <div className="mt-0.5 truncate text-xs text-ink-500">
-                      {[a.postcode, a.plaats, a.bewoner || null, k?.naam || a.cluster_naam || null,
-                        k?.toegewezen_aan ? naamVan(k.toegewezen_aan) : null].filter(Boolean).join(" · ")}
-                    </div>
+                    aria-label={`${adresTekst(a)} selecteren`} className="h-4 w-4 shrink-0 accent-brand-600" />
+                  <div className={`flex h-12 min-w-12 shrink-0 flex-col items-center justify-center rounded-xl px-2 text-white shadow-sm ${
+                    b === "klaar" ? "bg-green-600" : kaartjes(a).length ? "bg-amber-500" : "bg-ink-700"}`}>
+                    <Home className="h-3.5 w-3.5 opacity-80" />
+                    <span className="text-sm font-extrabold leading-none">{`${a.huisnummer}${a.toevoeging}`}</span>
                   </div>
-
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-base font-bold text-ink-900">{adresTekst(a)}</div>
+                    <div className="truncate text-xs text-ink-500">{[a.postcode, a.plaats, k?.toegewezen_aan ? naamVan(k.toegewezen_aan) : null].filter(Boolean).join(" · ")}</div>
+                  </div>
+                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${
+                    b === "klaar" ? "bg-green-600 text-white" : kaartjes(a).length ? "bg-amber-100 text-amber-800" : "bg-white text-ink-600 ring-1 ring-ink-200"}`}>
+                    {b === "klaar" ? "✓ Afgesproken" : kaartjes(a).length ? (kaartjes(a).length === 1 ? "1 kaartje" : `${kaartjes(a).length} kaartjes`) : "Open"}
+                  </span>
                 </div>
 
-                {/* Wanneer moet iedereen thuis zijn? Dat is geen bijzaak maar de kern van de
-                    afspraak: het hele portiek moet op dezelfde dag thuis zijn, want er wordt in één
-                    keer gesaneerd. Zonder die dag op de regel sta je aan een deur iets te beloven
-                    wat je zelf niet weet. */}
+                <div className="space-y-3 p-4">
+                {/* De gegevens van de bewoner: direct hier invullen, je hoeft nergens anders heen. */}
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" onClick={(e) => e.stopPropagation()}>
+                  <label className="order-2 min-w-0 sm:order-1">
+                    <span className="mb-0.5 block text-[11px] font-semibold text-ink-500">Naam <span className="font-normal text-ink-400">(niet verplicht)</span></span>
+                    <input value={w.bewoner} placeholder="Naam bewoner" onChange={(e) => setInvoer((v) => ({ ...v, [a.id]: { ...w, bewoner: e.target.value } }))} onBlur={() => void bewaarVelden(a)}
+                      className="w-full min-w-0 rounded-xl border border-ink-200 px-3 py-2.5 text-sm outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100" />
+                  </label>
+                  <label className="order-1 col-span-2 min-w-0 sm:order-2 sm:col-span-1">
+                    <span className={`mb-0.5 block text-[11px] font-semibold ${mist ? "text-red-600" : "text-ink-500"}`}>Telefoonnummer <span className="font-normal">(verplicht)</span></span>
+                    <div className="flex gap-1.5">
+                      <input value={w.telefoon} type="tel" inputMode="tel" placeholder="06 12 34 56 78" aria-invalid={mist}
+                        onChange={(e) => setInvoer((v) => ({ ...v, [a.id]: { ...w, telefoon: e.target.value } }))} onBlur={() => void bewaarVelden(a)}
+                        className={`w-full min-w-0 rounded-xl border px-3 py-2.5 font-mono text-sm outline-none focus:ring-2 ${mist ? "border-red-300 bg-red-50/40 focus:border-red-400 focus:ring-red-100" : "border-ink-200 focus:border-brand-400 focus:ring-brand-100"}`} />
+                      {!mist && a.telefoon.trim() && (
+                        <a href={`tel:${a.telefoon}`} title="Bellen" aria-label={`${adresTekst(a)} bellen`}
+                          className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-green-600 px-3 text-sm font-bold text-white hover:bg-green-700">
+                          <PhoneCall className="h-4 w-4" /> Bel
+                        </a>
+                      )}
+                    </div>
+                  </label>
+                  <label className="order-3 min-w-0">
+                    <span className="mb-0.5 block text-[11px] font-semibold text-ink-500">Opmerking</span>
+                    <input value={w.opmerking} placeholder="Bijv. hond aanwezig" onChange={(e) => setInvoer((v) => ({ ...v, [a.id]: { ...w, opmerking: e.target.value } }))} onBlur={() => void bewaarVelden(a)}
+                      className="w-full min-w-0 rounded-xl border border-ink-200 px-3 py-2.5 text-sm outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100" />
+                  </label>
+                </div>
+                {st && (
+                  <div className={`text-xs font-semibold ${st === "fout" ? "text-red-600" : st === "ok" ? "text-green-700" : "text-ink-400"}`}>
+                    {st === "bezig" ? "Bewaren…" : st === "ok" ? "✓ Bewaard" : "Bewaren is niet gelukt — probeer het opnieuw."}
+                  </div>
+                )}
+
                 {dag && (
-                  <div className="mt-2 inline-flex flex-wrap items-center gap-1.5 rounded-lg bg-ink-50 px-2.5 py-1.5 text-xs text-ink-600">
-                    <Users className="h-3.5 w-3.5 shrink-0 text-ink-400" />
+                  <div className="inline-flex flex-wrap items-center gap-1.5 rounded-lg bg-ink-50 px-2.5 py-1.5 text-xs text-ink-600">
+                    <CalendarCheck2 className="h-3.5 w-3.5 shrink-0 text-ink-400" />
                     <span>Hele portiek thuis op <span className="font-bold text-ink-900">{dagKort(dag)}</span>, {starttijd || "08:00"}–16:00</span>
                     {!k?.definitieve_datum && <span className="text-ink-400">(nog niet definitief)</span>}
                   </div>
                 )}
 
-                {/* De handelingen. Alleen die van dit adres — een gebeld adres heeft geen kaartje nodig. */}
-                <div className="mt-3 flex flex-wrap items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                <div className="flex flex-wrap items-center gap-2" onClick={(e) => e.stopPropagation()}>
                   {b !== "klaar" && (
                     <>
-                      {a.telefoon.trim() && telBewerk !== a.id ? (
-                        <a href={`tel:${a.telefoon}`} className="inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2.5 font-mono text-sm font-bold text-green-700 ring-1 ring-green-200 hover:bg-green-50">
-                          <Phone className="h-4 w-4" /> {a.telefoon}
-                        </a>
-                      ) : (
-                        <input
-                          value={waarde}
-                          onChange={(e) => tikNummer(a, e.target.value)}
-                          inputMode="tel"
-                          placeholder="06 12 34 56 78"
-                          aria-label={`Telefoonnummer ${adresTekst(a)}`}
-                          className="w-44 rounded-xl border border-ink-200 px-3 py-2.5 font-mono text-sm outline-none placeholder:text-ink-300 focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
-                        />
-                      )}
-
                       {/* De dag staat óp de knop. Je drukt hem in terwijl je met de bewoner praat, en
                           dan moet er geen twijfel zijn waar hij ja tegen zegt. */}
                       <button type="button" disabled={bezigNu} onClick={() => void zet(a, { belstatus: "akkoord" })}
@@ -364,12 +395,6 @@ export function SaneerWerklijst({ adressen, clusters, naamVan, onWijzig, beeld, 
                         </span>
                       )}
 
-                      {b === "bellen" && (
-                        <button type="button" disabled={bezigNu} onClick={() => setGeenGehoor(a)}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2.5 text-sm font-semibold text-ink-700 ring-1 ring-ink-200 hover:bg-ink-50 disabled:opacity-50">
-                          Geen gehoor{a.belpogingen ? ` (${a.belpogingen})` : ""}
-                        </button>
-                      )}
                     </>
                   )}
 
@@ -432,41 +457,12 @@ export function SaneerWerklijst({ adressen, clusters, naamVan, onWijzig, beeld, 
                     {dagFout && <p className="mt-2 text-xs font-semibold text-red-700">{dagFout}</p>}
                   </div>
                 )}
+                </div>
               </div>
             );
           })}
         </div>
       )}
-
-      {/* Waar het adres gebleven is. Eén regel, verdwijnt vanzelf, en je kunt er meteen heen. */}
-      {verhuisd && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <div className="pointer-events-auto flex items-center gap-3 rounded-full bg-ink-900/95 px-4 py-2.5 text-sm text-white shadow-xl">
-            <Phone className="h-4 w-4 shrink-0 text-green-400" />
-            <span>Nummer bewaard bij <span className="font-semibold">{verhuisd}</span></span>
-            <button type="button" onClick={() => setVerhuisd("")}
-              className="rounded-full bg-white/15 px-3 py-1 text-xs font-bold hover:bg-white/25">OK</button>
-          </div>
-        </div>
-      )}
-
-      {/* Geen gehoor is een aantekening over een echt telefoongesprek, geen teller om op te tikken. */}
-      <Bevestig
-        open={!!geenGehoor}
-        titel="Geen gehoor noteren?"
-        tekst={geenGehoor
-          ? `Er wordt een belpoging bijgeschreven bij ${adresTekst(geenGehoor)}${
-              geenGehoor.belpogingen ? ` — dat wordt poging ${geenGehoor.belpogingen + 1}` : ""}. Het adres blijft in de bellijst staan, dus je kunt het later opnieuw proberen.`
-          : ""}
-        bevestigLabel="Ja, geen gehoor"
-        bevestigTone="brand"
-        onBevestig={() => {
-          const a = geenGehoor;
-          setGeenGehoor(null);
-          if (a) void zet(a, { belstatus: "geen_gehoor", belpogingen: (a.belpogingen || 0) + 1 });
-        }}
-        onAnnuleer={() => setGeenGehoor(null)}
-      />
 
       {/* Wat je kwijtraakt staat erin: het adres, en of er al een telefoonnummer of een afspraak bij
           stond. Dat is precies het verschil tussen "een dubbele regel weghalen" en "het werk van een

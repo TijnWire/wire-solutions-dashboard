@@ -375,7 +375,7 @@ export function SaneerDossiers({ initieelPd }: { archiefExtra?: ReactNode; initi
                       {[d.opdrachtgever, d.regio, d.adressen ? `${d.adressen} adressen` : ""].filter(Boolean).join(" · ")}
                     </div>
                   </div>
-                  <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${STATUS_KLEUR[info.kleur]}`}>{info.label}</span>
+                  {d.status !== "verdeeld" && <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${STATUS_KLEUR[info.kleur]}`}>{info.label}</span>}
                   <ChevronRight className="h-5 w-5 shrink-0 text-ink-300" />
                 </div>
 

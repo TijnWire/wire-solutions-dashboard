@@ -4,16 +4,16 @@ import { kanUitvoeren } from "../lib/toewijzing";
 import {
   Check, ArrowLeft, ListPlus, Home, FileCheck2,
   Loader2, AlertTriangle, ChevronRight, MessageSquarePlus, History,
-  Settings, Trash2, Download, Phone, CalendarCheck2,
+  Settings, Trash2, Download,
 } from "lucide-react";
 import { checklistVanDossier, downloadDossierChecklist, logboekVanDossier, schrijfLog } from "../lib/dossierChecklist";
 import { useApp } from "../store/AppContext";
 import { SaneerWerklijst, WerklijstZeef, type Beeld } from "./SaneerWerklijst";
 import { SaneerImport } from "./SaneerImport";
 import { SaneerVerdelen, SaneerClusterWerk } from "./SaneerCluster";
-import { haalDossier, bewaarDossier, verwijderDossier, speelruimteTot, STATUS_INFO, type Dossier, type DossierDetail } from "../lib/saneerflow";
+import { haalDossier, bewaarDossier, verwijderDossier, speelruimteTot, type Dossier, type DossierDetail } from "../lib/saneerflow";
 import {
-  haalFlowAdressen, haalTaken, rondDossierAf, wijzigFlowAdres,
+  haalFlowAdressen, haalTaken, rondDossierAf,
   type FlowAdres, type Taak,
 } from "../lib/saneerflowWerk";
 
@@ -31,18 +31,13 @@ import {
 // Vier regels beeldscherm voordat je één adres zag, en op een telefoon was dat de halve pagina. En
 // erger: "Langs de deur" en "Bellen" waren aparte stappen, terwijl het hetzelfde adres is — vul je
 // aan de deur een nummer in, dan schoof het onder je handen naar een andere pagina.
-type StapKey = "verdelen" | "afronden" | "instellingen";
+type StapKey = "afronden" | "instellingen";
 
 const EXTRAS: { key: StapKey; titel: string; Icon: typeof ListPlus }[] = [
-  { key: "verdelen", titel: "Adressen", Icon: Home },
   { key: "afronden", titel: "Afronden", Icon: FileCheck2 },
   { key: "instellingen", titel: "Wijzigen", Icon: Settings },
 ];
 const knop = "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors";
-const KLEUR: Record<string, string> = {
-  green: "bg-green-100 text-green-800", amber: "bg-amber-100 text-amber-800",
-  red: "bg-red-100 text-red-800", slate: "bg-ink-100 text-ink-600", brand: "bg-brand-100 text-brand-800",
-};
 // Een lege stap: vertel wat er moet gebeuren en zet de knop ernaartoe klaar. Een grijze regel tekst
 // laat iemand raden of er iets stuk is.
 
@@ -82,11 +77,9 @@ export function SaneerFlow({ pd, onTerug }: { pd: string; onTerug: () => void })
   // nooit iets overschrijven. Huisnummers die niet in het dossier staan, melden we.
 
   const clusters = detail?.clusters ?? [];
-  const verdeeld = clusters.filter((k) => k.toegewezen_aan).length;
 
   // Wanneer is een stap af? Puur informatief — je mag altijd overal heen.
   const af: Record<StapKey, boolean> = {
-    verdelen: clusters.length > 0 && verdeeld === clusters.length,
     afronden: detail?.dossier.status === "afgerond" || detail?.dossier.status === "afgeboekt",
     instellingen: false,
   };
@@ -179,9 +172,6 @@ export function SaneerFlow({ pd, onTerug }: { pd: string; onTerug: () => void })
               {/* De plek staat groot, het PD-nummer klein eronder. Je herkent een klus aan het
                   gebouw, niet aan elf cijfers — die heb je pas nodig als je gaat afboeken. */}
               <h2 className="min-w-0 truncate text-xl font-bold leading-7 text-ink-900">{dossier.gebouw || dossier.omschrijving || "Sanering"}</h2>
-              <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${KLEUR[STATUS_INFO[dossier.status]?.kleur ?? "slate"]}`}>
-                {STATUS_INFO[dossier.status]?.label}
-              </span>
             </div>
             <p className="mt-0.5 truncate text-xs text-ink-500">
               {[dossier.opdrachtgever, dossier.regio, dossier.uitvoering_van ? `uitvoering ${kortNL(dossier.uitvoering_van)}` : ""].filter(Boolean).join(" · ")}
@@ -192,8 +182,8 @@ export function SaneerFlow({ pd, onTerug }: { pd: string; onTerug: () => void })
 
         {/* De onderdelen van een dossier als grote, duidelijke knoppen met tekst (21-12-2026): ook wie
             minder handig is met telefoon of computer ziet meteen waar hij moet tikken. */}
-        <div className={`grid gap-1.5 ${isLeiding ? "grid-cols-4" : "grid-cols-3"}`}>
-          {([{ key: null, titel: "Afspraken", Icon: CalendarCheck2 }, ...EXTRAS.filter((x) => x.key !== "instellingen" || isLeiding)] as { key: StapKey | null; titel: string; Icon: typeof ListPlus }[]).map((x) => {
+        <div className={`grid gap-1.5 ${isLeiding ? "grid-cols-3" : "grid-cols-2"}`}>
+          {([{ key: null, titel: "Adressen", Icon: Home }, ...EXTRAS.filter((x) => x.key !== "instellingen" || isLeiding)] as { key: StapKey | null; titel: string; Icon: typeof ListPlus }[]).map((x) => {
             const aan = actief === x.key;
             return (
               <button key={x.titel} type="button" onClick={() => { setStap(x.key); setCluster(null); }} aria-pressed={aan}
@@ -225,16 +215,14 @@ export function SaneerFlow({ pd, onTerug }: { pd: string; onTerug: () => void })
             <div className="text-base font-bold text-ink-900">Laatste stap: adressen inlezen en toewijzen</div>
             <p className="text-sm text-ink-600">Kies het bestand of de checklist van de opdrachtgever. Daarna kun je meteen aan de slag.</p>
           </div>
-          <SaneerImport dossier={dossier} aantalNu={0} bestaandeAdressen={adressen} onKlaar={() => { void laad(); setStap("verdelen"); }} />
+          <SaneerImport dossier={dossier} aantalNu={0} bestaandeAdressen={adressen} onKlaar={() => { void laad(); setStap(null); }} />
         </div>
       )}
       {!actief && adressen.length > 0 && (
-          <SaneerWerklijst adressen={adressen} clusters={clusters} naamVan={naamVan} onWijzig={() => void laad()} beeld={beeld} setBeeld={setBeeld} zoek={zoek} uitvoering={dossier.uitvoering_van} starttijd={dossier.starttijd} />
+          <SaneerWerklijst adressen={adressen} clusters={clusters} naamVan={naamVan} onWijzig={() => void laad()} beeld={beeld} setBeeld={setBeeld} zoek={zoek} uitvoering={dossier.uitvoering_van} starttijd={dossier.starttijd}
+            pd={dossier.pd_nummer} pdfKnop={<FormulierKnop dossier={dossier} adressen={adressen} clusters={clusters} naamVan={naamVan} />} />
       )}
 
-      {actief === "verdelen" && adressen.length > 0 && (
-          <AdressenInvullen dossier={dossier} adressen={adressen} clusters={clusters} naamVan={naamVan} onWijzig={() => void laad()} />
-      )}
 
 
       {actief === "afronden" && adressen.length > 0 && <Afronden dossier={dossier} clusters={clusters} adressen={adressen} taken={taken} naamVan={naamVan} onWijzig={() => void laad()} />}
@@ -260,98 +248,22 @@ export function SaneerFlow({ pd, onTerug }: { pd: string; onTerug: () => void })
 }
 
 
-// ── Adressen: per adres een naam (mag leeg) en een telefoonnummer (verplicht) ──
-// Na het inlezen van de checklist staan hier alle adressen onder elkaar, bv. 24A, 24B en 24C. Wat je
-// invult wordt bij het verlaten van het vak opgeslagen en komt op het checklistformulier.
-function AdressenInvullen({ dossier, adressen, clusters, naamVan, onWijzig }: {
-  dossier: Dossier; adressen: FlowAdres[]; clusters: DossierDetail["clusters"]; naamVan: (id?: string | null) => string; onWijzig: () => void;
+// Het checklistformulier (PDF) van dit dossier, ingevuld met wat er in de app staat.
+function FormulierKnop({ dossier, adressen, clusters, naamVan }: {
+  dossier: Dossier; adressen: FlowAdres[]; clusters: DossierDetail["clusters"]; naamVan: (id?: string | null) => string;
 }) {
-  const app = useApp();
-  const { saneerChecklists, currentUser } = app;
-  const [invoer, setInvoer] = useState<Record<string, { bewoner: string; telefoon: string; opmerking: string }>>({});
-  const [status, setStatus] = useState<Record<string, "bezig" | "ok" | "fout">>({});
-  const [pdfBezig, setPdfBezig] = useState(false);
+  const { saneerChecklists } = useApp();
+  const [bezig, setBezig] = useState(false);
   const [fout, setFout] = useState("");
-  const nr = (s: string) => parseInt(s.replace(/\D/g, ""), 10) || 0;
-  const lijst = useMemo(() => [...adressen].sort((a, b) => a.postcode.localeCompare(b.postcode) || a.straat.localeCompare(b.straat) || nr(a.huisnummer) - nr(b.huisnummer) || a.toevoeging.localeCompare(b.toevoeging)), [adressen]);
-  const schoneOpm = (o: string) => (/^wijk:/i.test(o) ? "" : o);
-  const waarde = (a: FlowAdres) => invoer[a.id] ?? { bewoner: a.bewoner, telefoon: a.telefoon, opmerking: schoneOpm(a.opmerking ?? "") };
-  const zonder = lijst.filter((a) => !waarde(a).telefoon.trim()).length;
-
-  const bewaar = async (a: FlowAdres) => {
-    const w = waarde(a);
-    const patch: Partial<FlowAdres> = {};
-    if (w.bewoner.trim() !== a.bewoner) patch.bewoner = w.bewoner.trim();
-    if (w.telefoon.trim() !== a.telefoon) patch.telefoon = w.telefoon.trim();
-    if (w.opmerking.trim() !== schoneOpm(a.opmerking ?? "")) patch.opmerking = w.opmerking.trim();
-    if (!Object.keys(patch).length) return;
-    setStatus((s) => ({ ...s, [a.id]: "bezig" }));
-    const r = await wijzigFlowAdres(a.id, patch);
-    setStatus((s) => ({ ...s, [a.id]: r.ok ? "ok" : "fout" }));
-    if (r.ok) {
-      // Een opmerking komt ook in het logboek van het dossier (te zien bij Wijzigen).
-      if (patch.opmerking) schrijfLog(app, dossier.pd_nummer, { soort: "opmerking", door: currentUser?.naam, tekst: `${a.straat} ${a.huisnummer}${a.toevoeging}: ${patch.opmerking}` });
-      onWijzig();
-    } else setFout(r.fout ?? "Opslaan is niet gelukt.");
-  };
-  const veld = "w-full min-w-0 rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2";
-
   return (
-    <div className="overflow-hidden rounded-2xl border border-ink-200 bg-white">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-100 px-4 py-3">
-        <div className="min-w-0">
-          <h4 className="flex items-center gap-2 text-sm font-bold text-ink-900"><Home className="h-4 w-4 text-brand-600" /> Adressenlijst</h4>
-          <p className="text-xs text-ink-500">
-            {lijst.length} adressen · naam en opmerking mogen leeg blijven, een telefoonnummer is verplicht
-            {zonder > 0 ? <> · <b className="text-red-600">nog {zonder} zonder nummer</b></> : <> · <b className="text-green-700">alles compleet</b></>}
-          </p>
-        </div>
-        <button type="button" disabled={pdfBezig}
-          onClick={async () => { setPdfBezig(true); setFout(""); try { await downloadDossierChecklist({ dossier, adressen, clusters, checklist: checklistVanDossier(saneerChecklists, dossier.pd_nummer), naamVan }); } catch (e) { setFout(e instanceof Error ? e.message : "Het formulier kon niet worden gemaakt."); } finally { setPdfBezig(false); } }}
-          className={`${knop} border border-red-200 px-3 py-1.5 text-xs text-red-700 hover:bg-red-50 disabled:opacity-60`}>
-          {pdfBezig ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Formulier (PDF)
-        </button>
-      </div>
-      <div className="divide-y divide-ink-100">
-        {lijst.map((a) => {
-          const w = waarde(a);
-          const mist = !w.telefoon.trim();
-          const st = status[a.id];
-          return (
-            <div key={a.id} className="grid grid-cols-1 items-center gap-2 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)_24px]">
-              <div className="min-w-0">
-                <div className="truncate text-sm font-bold text-ink-900">{`${a.straat} ${a.huisnummer}${a.toevoeging}`.replace(/\s+/g, " ").trim()}</div>
-                <div className="truncate text-xs text-ink-500">{[a.postcode, a.plaats].filter(Boolean).join(" ")}</div>
-              </div>
-              <label className="min-w-0">
-                <span className="mb-0.5 block text-[11px] font-semibold text-ink-500 sm:hidden">Naam (niet verplicht)</span>
-                <input value={w.bewoner} placeholder="Naam (niet verplicht)" onChange={(e) => setInvoer((v) => ({ ...v, [a.id]: { ...w, bewoner: e.target.value } }))} onBlur={() => void bewaar(a)}
-                  className={`${veld} border-ink-200 focus:border-brand-400 focus:ring-brand-100`} />
-              </label>
-              <label className="min-w-0">
-                <span className="mb-0.5 block text-[11px] font-semibold text-ink-500 sm:hidden">Telefoonnummer (verplicht)</span>
-                <div className="relative">
-                  <Phone className={`pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 ${mist ? "text-red-400" : "text-ink-400"}`} />
-                  <input value={w.telefoon} type="tel" inputMode="tel" placeholder="Telefoonnummer *" onChange={(e) => setInvoer((v) => ({ ...v, [a.id]: { ...w, telefoon: e.target.value } }))} onBlur={() => void bewaar(a)}
-                    aria-invalid={mist}
-                    className={`${veld} pl-8 ${mist ? "border-red-300 bg-red-50/40 focus:border-red-400 focus:ring-red-100" : "border-ink-200 focus:border-brand-400 focus:ring-brand-100"}`} />
-                </div>
-                {mist && <span className="mt-0.5 block text-[11px] font-semibold text-red-600">Verplicht</span>}
-              </label>
-              <label className="min-w-0">
-                <span className="mb-0.5 block text-[11px] font-semibold text-ink-500 sm:hidden">Opmerking</span>
-                <input value={w.opmerking} placeholder="Opmerking" onChange={(e) => setInvoer((v) => ({ ...v, [a.id]: { ...w, opmerking: e.target.value } }))} onBlur={() => void bewaar(a)}
-                  className={`${veld} border-ink-200 focus:border-brand-400 focus:ring-brand-100`} />
-              </label>
-              <span className="hidden justify-center sm:flex">
-                {st === "bezig" ? <Loader2 className="h-4 w-4 animate-spin text-ink-400" /> : st === "ok" ? <Check className="h-4 w-4 text-green-600" /> : st === "fout" ? <AlertTriangle className="h-4 w-4 text-red-500" /> : null}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-      {fout && <p className="border-t border-ink-100 bg-red-50 px-4 py-2.5 text-sm text-red-700">{fout}</p>}
-    </div>
+    <span className="inline-flex flex-col items-end">
+      <button type="button" disabled={bezig}
+        onClick={async () => { setBezig(true); setFout(""); try { await downloadDossierChecklist({ dossier, adressen, clusters, checklist: checklistVanDossier(saneerChecklists, dossier.pd_nummer), naamVan }); } catch (e) { setFout(e instanceof Error ? e.message : "Het formulier kon niet worden gemaakt."); } finally { setBezig(false); } }}
+        className={`${knop} border border-red-200 bg-white px-3 py-2 text-sm text-red-700 hover:bg-red-50 disabled:opacity-60`}>
+        {bezig ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Formulier (PDF)
+      </button>
+      {fout && <span className="mt-1 text-xs text-red-600">{fout}</span>}
+    </span>
   );
 }
 
