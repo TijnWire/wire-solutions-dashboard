@@ -9,7 +9,7 @@ import { DEN_HAAG_PATRICK_W52 } from "../lib/denHaagPatrickW52";
 import { DEN_HAAG_ANTHONY_W52 } from "../lib/denHaagAnthonyW52";
 import { SANEER_CHECKLIST_VOORBEELDEN } from "../lib/saneerChecklistVoorbeelden";
 import { NL_NIEUW, NL_ISOLATIE } from "../lib/nieuwLekkerlandIsolatie";
-import { NL_PLANNING } from "../lib/nieuwLekkerlandPlanning";
+import { NL_PLANNING, NL_GEDAAN_WK50 } from "../lib/nieuwLekkerlandPlanning";
 import { ROTTERDAM_DANNY_W51 } from "../lib/rotterdamDannyW51";
 import { DEN_HAAG_ANTHONY_W51 } from "../lib/denHaagAnthonyW51";
 import { DEN_HAAG_PATRICK_W51 } from "../lib/denHaagPatrickW51";
@@ -2261,6 +2261,39 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, sbSessie, syncKlaar, gasProjecten, gasAdressen]);
 
+  // Herstel Nieuw-Lekkerland (21-12-2026, op verzoek van Tijn): de isolatielijst is leidend voor het aantal
+  // isolatie — alle 209 adressen weer op Isolatie, ook als ze in de planning stonden (die afspraak blijft
+  // als opmerking staan). De adressen "gedaan t/m week 50" zijn afgesproken. En alles wat afgesproken is,
+  // staat ook op "brief bezorgd".
+  useEffect(() => {
+    if (!hydrated || (supabaseAan && sbSessie && !syncKlaar)) return;
+    const p = gasProjecten.find((x) => x.naam.toLowerCase().replace(/[^a-z]/g, "") === "nieuwlekkerland" && !x.gearchiveerd);
+    if (!p || !p.planningImport || p.planningHerstel) return;
+    const iso = new Set(NL_ISOLATIE);
+    const isoSleutel = (a: GasAdres) => `${a.straat.toLowerCase()}|${a.huisnummer}|${a.toevoeging.toUpperCase()}`;
+    const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const gedaan = new Set(Object.entries(NL_GEDAAN_WK50).flatMap(([straat, nrs]) => nrs.map((n) => `${norm(straat)}|${n}`)));
+    const nu = new Date().toISOString();
+    const dagNL = (d: string) => d.split("-").reverse().join("-");
+    setGasAdressen((prev) => prev.map((a) => {
+      if (a.projectId !== p.id) return a;
+      let b = a;
+      if (iso.has(isoSleutel(a))) {
+        if (b.status !== "weigert") {
+          const was = b.status === "afgesproken" && b.datum ? `Stond gepland: ${dagNL(b.datum)} ${b.blok === "middag" ? "middag" : "ochtend"}` : "";
+          const opm = [(b.opmerking ?? "").split(" · ").filter((x) => x && x !== "Isolatie volgens lijst opdrachtgever").join(" · "), was].filter(Boolean).join(" · ");
+          b = { ...b, status: "weigert", datum: undefined, blok: undefined, opmerking: opm || undefined, bijgewerktOp: nu };
+        }
+      } else if (gedaan.has(`${norm(a.straat)}|${norm(a.huisnummer)}${norm(a.toevoeging)}`) && b.status !== "afgesproken") {
+        b = { ...b, status: "afgesproken", afgesprokenOp: b.afgesprokenOp ?? nu, bijgewerktOp: nu };
+      }
+      if (b.status === "afgesproken" && !b.briefOp) b = { ...b, briefOp: nu, bijgewerktOp: nu };
+      return b;
+    }));
+    setGasProjecten((prev) => prev.map((x) => (x.id === p.id ? { ...x, planningHerstel: nu, bijgewerktOp: nu } : x)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, sbSessie, syncKlaar, gasProjecten, gasAdressen]);
+
   const addBuurtaanpak: AppState["addBuurtaanpak"] = (b) => {
     const id = nextId("ba");
     setBuurtaanpak((prev) => [{ ...b, id }, ...prev]);
@@ -2517,7 +2550,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const updateGasAdressen: AppState["updateGasAdressen"] = (ids, patch) => {
     const set = new Set(ids);
     const nu = new Date().toISOString();
-    setGasAdressen((prev) => prev.map((a) => (set.has(a.id) ? { ...a, ...(typeof patch === "function" ? patch(a) : patch), bijgewerktOp: nu } : a)));
+    // Afgesproken betekent ook: de brief is bezorgd (21-12-2026).
+    setGasAdressen((prev) => prev.map((a) => {
+      if (!set.has(a.id)) return a;
+      const b = { ...a, ...(typeof patch === "function" ? patch(a) : patch), bijgewerktOp: nu };
+      return b.status === "afgesproken" && !b.briefOp ? { ...b, briefOp: nu } : b;
+    }));
   };
   // Los adres toevoegen (bijv. een bodemadres dat niet op de lijst stond en meteen weigert of vrij inplant).
   const addGasAdres: AppState["addGasAdres"] = (a) => {
