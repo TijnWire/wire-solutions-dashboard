@@ -39,6 +39,14 @@ const STAND = {
   weigert: { label: "Weigert", blok: "bg-red-500", tekst: "text-red-700" },
 } as const;
 type StandKey = keyof typeof STAND;
+// Gasleidingen (21-12-2026): geen "vrij in te plannen", en "weigert" heet hier "Isolatie" — een woning
+// met (spouw)muurisolatie kunnen wij niet direct uitvoeren, dus daar maken we vooralsnog geen afspraak.
+// Bodemonderzoeken gebruiken dezelfde blokjes en houden hun eigen benamingen.
+const STAND_GAS: Record<StandKey, { label: string; blok: string; tekst: string }> = {
+  ...STAND,
+  weigert: { label: "Isolatie", blok: "bg-red-500", tekst: "text-red-700" },
+};
+const STANDEN_GAS: StandKey[] = ["geenBrief", "brief", "afgesproken", "weigert"];
 const standVan = (a: GasAdres): StandKey =>
   a.status === "afgesproken" ? "afgesproken" : a.status === "vrij" ? "vrij" : a.status === "weigert" ? "weigert" : a.briefOp ? "brief" : "geenBrief";
 
@@ -148,6 +156,7 @@ function ProjectLijst({ projecten: alleProjecten, kies, isLeiding }: { projecten
                     <div className="mt-2.5 space-y-1.5">
                       <MiniBalk label="Brieven" waarde={t.brief} totaal={t.totaal} kleur="bg-sky-400" />
                       <MiniBalk label="Afgesproken" waarde={t.afgesproken} totaal={t.totaal} kleur="bg-green-500" />
+                      {t.weigert > 0 && <MiniBalk label="Isolatie" waarde={t.weigert} totaal={t.totaal} kleur="bg-red-500" />}
                     </div>
                   </div>
                 </button>
@@ -192,6 +201,37 @@ function MiniBalk({ label, waarde, totaal, kleur }: { label: string; waarde: num
 // ───────────────────────── Eén project ─────────────────────────
 type Tab = "overzicht" | "planning";
 
+// Adreslijst downloaden (rechtsboven): met of zonder de adressen met isolatie. De lijst komt uit de
+// actuele stand — brief bezorgd, afspraken en isolatie lopen dus altijd gelijk met wat hier is ingevuld.
+function AdreslijstKnop({ project, adressen }: { project: GasProject; adressen: GasAdres[] }) {
+  const [open, setOpen] = useState(false);
+  const isolatie = adressen.filter((a) => a.status === "weigert").length;
+  const kies = (incl: boolean) => { setOpen(false); void exporteerGasAdreslijst(project, adressen, { inclIsolatie: incl }); };
+  return (
+    <div className="relative">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
+        className="inline-flex items-center gap-1.5 rounded-xl border border-ink-200 bg-white px-3 py-2 text-sm font-semibold text-ink-700 hover:bg-ink-50">
+        <Download className="h-4 w-4" /> Adreslijst <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
+          <div className="absolute right-0 z-40 mt-1.5 w-72 overflow-hidden rounded-xl border border-ink-200 bg-white shadow-xl">
+            <button type="button" onClick={() => kies(true)} className="block w-full px-4 py-3 text-left hover:bg-ink-50">
+              <span className="block text-sm font-semibold text-ink-900">Adressenlijst incl. isolatie</span>
+              <span className="block text-xs text-ink-500">Alle {adressen.length} adressen · isolatie rood gemarkeerd</span>
+            </button>
+            <button type="button" onClick={() => kies(false)} className="block w-full border-t border-ink-100 px-4 py-3 text-left hover:bg-ink-50">
+              <span className="block text-sm font-semibold text-ink-900">Adressenlijst excl. isolatie</span>
+              <span className="block text-xs text-ink-500">{adressen.length - isolatie} uitvoerbare adressen · zonder de {isolatie} met isolatie</span>
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 function ProjectDetail({ project: p, adressen, terug, isLeiding }: { project: GasProject; adressen: GasAdres[]; terug: () => void; isLeiding: boolean }) {
   const t = telling(adressen);
   const [tab, setTab] = useState<Tab>("overzicht");
@@ -221,9 +261,7 @@ function ProjectDetail({ project: p, adressen, terug, isLeiding }: { project: Ga
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => void exporteerGasAdreslijst(p, adressen)} className="inline-flex items-center gap-1.5 rounded-xl border border-ink-200 bg-white px-3 py-2 text-sm font-semibold text-ink-700 hover:bg-ink-50">
-            <Download className="h-4 w-4" /> Adreslijst
-          </button>
+          <AdreslijstKnop project={p} adressen={adressen} />
           <button type="button" onClick={() => void exporteerGasPlanning(p, adressen)} className="inline-flex items-center gap-1.5 rounded-xl bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700">
             <Download className="h-4 w-4" /> Planning voor Stedin (Excel)
           </button>
@@ -231,12 +269,14 @@ function ProjectDetail({ project: p, adressen, terug, isLeiding }: { project: Ga
       </div>
 
       {/* De drie stappen, met de voortgang van elk */}
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         <Stap nr={1} titel="Brieven bezorgen" icon={Mail} waarde={t.brief} totaal={t.totaal} kleur="bg-sky-400" sub={t.totaal - t.brief ? `nog ${t.totaal - t.brief} te bezorgen` : "alle brieven bezorgd"} onClick={() => naar("brieven")} actief={tab === "overzicht" && modus === "brieven"} />
         <Stap nr={2} titel="Afspraken maken" icon={Phone} waarde={t.afgesproken} totaal={t.totaal - t.weigert} kleur="bg-green-500"
-          sub={`${pct(t.afgesproken, t.totaal - t.weigert)}% van de adressen afgesproken`} onClick={() => naar("afspraak")} actief={tab === "overzicht" && modus === "afspraak"} />
+          sub={`${pct(t.afgesproken, t.totaal - t.weigert)}% van de uitvoerbare adressen afgesproken`} onClick={() => naar("afspraak")} actief={tab === "overzicht" && modus === "afspraak"} />
         <Stap nr={3} titel="Nog af te spreken" icon={DoorOpen} waarde={t.teDoen} totaal={t.totaal} kleur="bg-amber-400" omgekeerd
-          sub={t.weigert ? `${t.weigert} ${t.weigert === 1 ? "weigert" : "weigeren"}` : "nog in te plannen"} onClick={() => naar("afspraak")} actief={false} />
+          sub="nog in te plannen (zonder isolatie)" onClick={() => naar("afspraak")} actief={false} />
+        <Stap nr={4} titel="Isolatie" icon={Ban} waarde={t.weigert} totaal={t.totaal} kleur="bg-red-500" omgekeerd
+          sub={t.weigert ? `${pct(t.weigert, t.totaal)}% van het totaal kan door isolatie niet worden uitgevoerd` : "geen adressen met isolatie"} onClick={() => naar("afspraak")} actief={false} />
       </div>
 
       <div className="flex gap-0.5 rounded-lg border border-ink-200 bg-white p-0.5 shadow-card sm:gap-1 sm:rounded-xl sm:p-1">
@@ -248,7 +288,7 @@ function ProjectDetail({ project: p, adressen, terug, isLeiding }: { project: Ga
         ))}
       </div>
 
-      {tab === "overzicht" && <Overzicht straten={straten} modus={modus} setModus={setModus} kiesAdres={setAdresId} />}
+      {tab === "overzicht" && <Overzicht gas straten={straten} modus={modus} setModus={setModus} kiesAdres={setAdresId} />}
       {tab === "planning" && <Planning project={p} adressen={adressen} kiesAdres={setAdresId} />}
 
       {isLeiding && (
@@ -295,11 +335,12 @@ function Stap({ nr, titel, icon: Icon, waarde, totaal, kleur, sub, onClick, acti
   );
 }
 
-function Legenda() {
+function Legenda({ gas = false }: { gas?: boolean }) {
+  const tabel = gas ? STAND_GAS : STAND;
   return (
     <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-ink-600">
-      {(Object.keys(STAND) as StandKey[]).map((k) => (
-        <span key={k} className="inline-flex items-center gap-1.5">{k === "vrij" ? <span className="flex h-3.5 w-3.5 items-center justify-center rounded-[3px] bg-green-500 text-white"><CalendarClock className="h-2.5 w-2.5" /></span> : <span className={`h-3 w-3 rounded-[3px] ${STAND[k].blok}`} />} {STAND[k].label}</span>
+      {(gas ? STANDEN_GAS : (Object.keys(STAND) as StandKey[])).map((k) => (
+        <span key={k} className="inline-flex items-center gap-1.5">{k === "vrij" ? <span className="flex h-3.5 w-3.5 items-center justify-center rounded-[3px] bg-green-500 text-white"><CalendarClock className="h-2.5 w-2.5" /></span> : <span className={`h-3 w-3 rounded-[3px] ${tabel[k].blok}`} />} {tabel[k].label}</span>
       ))}
     </div>
   );
@@ -309,7 +350,7 @@ function Legenda() {
 // Bovenaan kies je wat je aan het doen bent: brieven bezorgen of afspraken maken. Daarna is het
 // alleen nog tikken op een huis — bij brieven zet één tik het vinkje, bij afspraken opent het venster.
 export type Modus = "brieven" | "afspraak";
-export function Overzicht({ straten, modus, setModus, kiesAdres }: { straten: StraatGroep[]; modus: Modus; setModus: (m: Modus) => void; kiesAdres: (id: string) => void }) {
+export function Overzicht({ straten, modus, setModus, kiesAdres, gas = false }: { straten: StraatGroep[]; modus: Modus; setModus: (m: Modus) => void; kiesAdres: (id: string) => void; gas?: boolean }) {
   const { updateGasAdressen, currentUser } = useApp();
   const [zoek, setZoek] = useState("");
   const [alleenWerk, setAlleenWerk] = useState(false);
@@ -366,7 +407,7 @@ export function Overzicht({ straten, modus, setModus, kiesAdres }: { straten: St
           </label>
         </div>
         <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-          <Legenda />
+          <Legenda gas={gas} />
           <span className="text-xs font-semibold text-ink-500 sm:hidden">{brieven ? "Tik = brief bezorgd" : "Tik = afspraak maken"}</span>
         </div>
 
@@ -392,7 +433,7 @@ export function Overzicht({ straten, modus, setModus, kiesAdres }: { straten: St
                 <div className="flex flex-wrap gap-1.5">
                   {s.adressen.map((a) => {
                     const stand = standVan(a);
-                    const st = STAND[stand];
+                    const st = (gas ? STAND_GAS : STAND)[stand];
                     const raak = !!qNr && `${a.huisnummer}${a.toevoeging}`.toLowerCase().replace(/\s+/g, "") === qNr;
                     return (
                       <button key={a.id} type="button" onClick={() => tik(a)}
@@ -400,6 +441,7 @@ export function Overzicht({ straten, modus, setModus, kiesAdres }: { straten: St
                         className={`relative flex h-9 min-w-[2.75rem] items-center justify-center gap-0.5 rounded-lg px-1.5 text-xs font-bold transition-transform active:scale-95 sm:hover:scale-105 ${st.blok} ${stand === "geenBrief" ? "text-ink-600" : "text-white"} ${raak ? "ring-4 ring-brand-400 ring-offset-1" : ""}`}>
                         {brieven && a.briefOp && stand === "brief" && <Check className="h-3 w-3" />}
                         {stand === "afgesproken" && <CalendarCheck className="h-3 w-3" />}
+                        {gas && stand === "weigert" && <Ban className="h-3 w-3" />}
                         {stand === "vrij" && <CalendarClock className="h-3 w-3" />}
                         {a.huisnummer}{a.toevoeging}
                       </button>
@@ -649,10 +691,10 @@ function AdresVenster({ project, adres: a, alle, sluit, startDatum, startBlok }:
 
         <div className="flex flex-wrap gap-2">
           {a.status !== "weigert" ? (
-            <button type="button" onClick={() => { if (confirm("Bewoner werkt niet mee?")) { updateGasAdressen([a.id], { status: "weigert", datum: undefined, blok: undefined }); sluit(); } }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-100"><Ban className="h-4 w-4" /> Weigert</button>
+            <button type="button" onClick={() => { if (confirm("Deze woning heeft isolatie en kan nu niet worden uitgevoerd. Als isolatie markeren?")) { updateGasAdressen([a.id], { status: "weigert", datum: undefined, blok: undefined }); sluit(); } }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-100"><Ban className="h-4 w-4" /> Isolatie</button>
           ) : (
-            <button type="button" onClick={() => updateGasAdressen([a.id], { status: "open" })} className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 px-3 py-2 text-sm font-semibold text-ink-700 hover:bg-ink-50"><Undo2 className="h-4 w-4" /> Weer open zetten</button>
+            <button type="button" onClick={() => updateGasAdressen([a.id], { status: "open" })} className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 px-3 py-2 text-sm font-semibold text-ink-700 hover:bg-ink-50"><Undo2 className="h-4 w-4" /> Isolatie weghalen (weer open)</button>
           )}
           {a.status === "afgesproken" && (
             <button type="button" onClick={() => { if (confirm("Afspraak weghalen?")) { updateGasAdressen([a.id], { status: "open", datum: undefined, blok: undefined }); sluit(); } }}

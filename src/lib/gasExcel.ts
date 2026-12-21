@@ -50,16 +50,34 @@ export async function exporteerGasPlanning(p: GasProject, adressen: GasAdres[]) 
   await bewaar(wb, `Planning_Gasleidingen_${bestandsdeel(p.naam)}.xlsx`);
 }
 
-export async function exporteerGasAdreslijst(p: GasProject, adressen: GasAdres[]) {
+// Adreslijst (21-12-2026): per straat, met brief bezorgd, status en afspraak uit de actuele stand.
+// Afgesproken = lichtgroen gemarkeerd, isolatie = lichtrood — licht genoeg dat alles goed leesbaar blijft.
+// inclIsolatie=false laat de adressen met isolatie weg (alleen wat wij nu kunnen uitvoeren).
+export async function exporteerGasAdreslijst(p: GasProject, adressen: GasAdres[], o: { inclIsolatie?: boolean } = {}) {
+  const incl = o.inclIsolatie !== false;
   const ExcelJS = (await import("exceljs")).default;
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet("Adreslijst");
-  kop(ws, `Adreslijst – Vervangen gas, ${p.naam}`, `${adressen.length} adressen · stand ${new Date().toLocaleDateString("nl-NL")}`,
-    [{ header: "Straat", width: 28 }, { header: "Huisnr.", width: 9 }, { header: "Toev.", width: 7 }, { header: "Postcode", width: 10 }, { header: "Plaats", width: 18 }, { header: "Brief afgeleverd", width: 16 }, { header: "Status", width: 16 }, { header: "Afspraak", width: 26 }]);
-  const STATUS: Record<string, string> = { open: "Nog afspreken", niet_thuis: "Niet thuis", afgesproken: "Afgesproken", weigert: "Weigert", vrij: "Vrij in te plannen" };
-  for (const a of [...adressen].sort((x, y) => x.volgorde - y.volgorde)) {
-    const r = ws.addRow([a.straat, a.huisnummer, a.toevoeging, a.postcode, a.plaats, a.briefOp ? "ja" : "nee", STATUS[a.status] ?? "", a.status === "afgesproken" && a.datum ? `${datumNL(a.datum)} ${GAS_BLOKKEN.find((x) => x.key === a.blok)?.kort ?? ""}` : ""]);
-    r.getCell(6).font = { bold: true, color: { argb: a.briefOp ? "FF16A34A" : "FFDC2626" } };
+  const lijst = [...adressen].filter((a) => incl || a.status !== "weigert").sort((x, y) => sorteerAdressen(x, y) || x.volgorde - y.volgorde);
+  const nIso = adressen.filter((a) => a.status === "weigert").length;
+  const nAf = adressen.filter((a) => a.status === "afgesproken").length;
+  kop(ws, `Adreslijst – Vervangen gas, ${p.naam}${incl ? "" : " (excl. isolatie)"}`,
+    `${lijst.length} adressen · ${nAf} afgesproken · ${nIso} met isolatie${incl ? "" : " (weggelaten)"} · stand ${new Date().toLocaleDateString("nl-NL")}`,
+    [{ header: "Straat", width: 28 }, { header: "Huisnr.", width: 9 }, { header: "Toev.", width: 7 }, { header: "Postcode", width: 10 }, { header: "Plaats", width: 18 }, { header: "Brief afgeleverd", width: 16 }, { header: "Status", width: 16 }, { header: "Afspraak", width: 26 }, { header: "Telefoon", width: 15 }, { header: "Opmerking", width: 32 }]);
+  const STATUS: Record<string, string> = { open: "Nog afspreken", niet_thuis: "Niet thuis", afgesproken: "Afgesproken", weigert: "Isolatie", vrij: "Afgesproken" };
+  const GROEN = "FFD9F2DF", ROOD = "FFFBDADA";
+  for (const a of lijst) {
+    const r = ws.addRow([a.straat, a.huisnummer, a.toevoeging, a.postcode, a.plaats, a.briefOp ? "ja" : "nee", STATUS[a.status] ?? "", a.status === "afgesproken" && a.datum ? `${datumNL(a.datum)} ${GAS_BLOKKEN.find((x) => x.key === a.blok)?.kort ?? ""}` : "", a.telefoon ?? "", a.opmerking ?? ""]);
+    const kleur = a.status === "afgesproken" || a.status === "vrij" ? GROEN : a.status === "weigert" ? ROOD : "";
+    if (kleur) r.eachCell({ includeEmpty: true }, (c) => { c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: kleur } }; });
+    r.getCell(6).font = { bold: true, color: { argb: a.briefOp ? "FF15803D" : "FFB91C1C" } };
+    if (a.status === "weigert") r.getCell(7).font = { bold: true, color: { argb: "FFB91C1C" } };
+    if (a.status === "afgesproken") r.getCell(7).font = { bold: true, color: { argb: "FF15803D" } };
   }
-  await bewaar(wb, `Adreslijst_Gasleidingen_${bestandsdeel(p.naam)}.xlsx`);
+  // Legenda onderaan
+  ws.addRow([]);
+  const l1 = ws.addRow(["Afgesproken"]); l1.getCell(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: GROEN } };
+  if (incl) { const l2 = ws.addRow(["Isolatie — vooralsnog geen afspraak"]); l2.getCell(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: ROOD } }; }
+  ws.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4, column: 10 } };
+  await bewaar(wb, `Adreslijst_Gasleidingen_${bestandsdeel(p.naam)}${incl ? "_incl_isolatie" : "_excl_isolatie"}.xlsx`);
 }
