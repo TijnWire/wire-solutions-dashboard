@@ -10,9 +10,10 @@ import { laadPdfjs } from "./pdfjsLaden";
 import type { Mapping, Raster } from "./bodemImport";
 import { leesChecklistTekstPdf, type ChecklistGegevens } from "./checklistScan";
 import { leesPdfTekst } from "./extract/pdfTekst";
+import { leesChecklistMAPdf } from "./checklistMA";
 
 export type PdfRasterUitkomst =
-  | { ok: true; raster: Raster; mapping?: Mapping; soort: "checklist" | "brieven" | "tabel"; checklist?: ChecklistGegevens }
+  | { ok: true; raster: Raster; mapping?: Mapping; soort: "checklist" | "brieven" | "tabel"; checklist?: ChecklistGegevens & { soort: "consument" | "ma" } }
   | { ok: false; fout: string };
 
 const KOP = ["Straat", "Huisnummer", "Toevoeging", "Postcode", "Plaats", "Bewoner", "Telefoon", "Opmerking"];
@@ -81,6 +82,17 @@ async function tabelUitPdf(file: File): Promise<string[][]> {
 }
 
 export async function leesPdfAlsRaster(file: File): Promise<PdfRasterUitkomst> {
+  // 0. Checklist M&A Saneren (het vel van de opdrachtgever, 21-12-2026)
+  const ma = await leesChecklistMAPdf(file);
+  if (ma.ok) {
+    const { straat, plaats } = splitsAdres(ma.velden.adres ?? "");
+    const postcode = netPc(ma.velden.postcode ?? "");
+    const rijen = ma.bewoners
+      .filter((b) => b.huisnr.trim())
+      .map((b) => { const [nr, toev] = splitsNummer(b.huisnr); return [straat, nr, toev, postcode, plaats, b.naam, b.telefoon, b.opmerking]; });
+    return { ok: true, soort: "checklist", raster: { rijen: [KOP, ...rijen], bladNamen: ["Checklist"], blad: "Checklist" }, mapping: VASTE_MAPPING, checklist: { soort: "ma", velden: ma.velden, bewoners: ma.bewoners, opmerkingen: ma.opmerkingen } };
+  }
+  if (!ma.geenMA) return { ok: false, fout: ma.fout };
   // 1. Checklist consument saneren
   const cl = await leesChecklistTekstPdf(file);
   if (cl.ok) {
@@ -90,7 +102,7 @@ export async function leesPdfAlsRaster(file: File): Promise<PdfRasterUitkomst> {
       .filter((b) => b.huisnr.trim())
       .map((b) => { const [nr, toev] = splitsNummer(b.huisnr); return [straat, nr, toev, postcode, plaats, b.naam, b.telefoon, b.opmerking]; });
     if (!rijen.length) return { ok: false, fout: "In deze checklist staan geen huisnummers." };
-    return { ok: true, soort: "checklist", raster: { rijen: [KOP, ...rijen], bladNamen: ["Checklist"], blad: "Checklist" }, mapping: VASTE_MAPPING, checklist: { velden: cl.velden, bewoners: cl.bewoners, opmerkingen: cl.opmerkingen } };
+    return { ok: true, soort: "checklist", raster: { rijen: [KOP, ...rijen], bladNamen: ["Checklist"], blad: "Checklist" }, mapping: VASTE_MAPPING, checklist: { soort: "consument", velden: cl.velden, bewoners: cl.bewoners, opmerkingen: cl.opmerkingen } };
   }
   // 2. Stedin-afschakelbrieven
   const br = await leesPdfTekst(file);

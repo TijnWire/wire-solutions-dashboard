@@ -331,3 +331,8 @@ input::placeholder, textarea::placeholder { color: rgb(148 163 184); opacity: 1;
 @keyframes sb-rand { to { transform: translate(-50%, -50%) rotate(360deg); } }
 .sb-rand { animation: sb-rand 6s linear infinite; opacity: .9; }
 @media (prefers-reduced-motion: reduce) { .sb-rand { animation: none !important; } }
+/* Datumvelden op iPhone/iPad: Safari geeft een datumveld een eigen (te brede) maat en grijze opmaak,
+   waardoor hij buiten zijn vak liep. Gewoon de breedte van het vak volgen en links uitlijnen. */
+:where(input[type="date"], input[type="time"], input[type="datetime-local"]) { min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; background-color: #fff; min-height: 2.375rem; }
+:where(input[type="date"], input[type="time"])::-webkit-date-and-time-value { text-align: left; margin: 0; }
+:where(.thema-donker) :where(input[type="date"], input[type="time"]) { background-color: transparent; }

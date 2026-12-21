@@ -735,6 +735,7 @@ export type SaneerChecklist = {
   aangemaakt: string; // ISO
   bijgewerktOp: string; // ISO
   bron: "pdf" | "ai" | "handmatig"; // hoe hij erin kwam: tekst-PDF uitgelezen, foto/scan via AI, of leeg begonnen
+  soort?: "consument" | "ma"; // welk formulier: Checklist Consument Saneren (standaard) of Checklist M&A Saneren
   pdNummer?: string;   // hoort bij dit saneerdossier (PD-nummer)…
   saneringId?: string; // …of bij deze (oudere) sanering
   bestandNaam?: string;

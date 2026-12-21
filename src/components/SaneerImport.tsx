@@ -103,7 +103,7 @@ export function SaneerImport({ dossier, aantalNu, bestaandeAdressen, onKlaar }: 
     const cl: ChecklistGegevens | undefined = pdf?.ok ? pdf.checklist : undefined;
     if (cl) {
       const nu = new Date().toISOString();
-      addSaneerChecklist({ id: `cl-${Math.random().toString(36).slice(2, 10)}`, aangemaakt: nu, bijgewerktOp: nu, bron: "pdf", bestandNaam: file.name, pdNummer: dossier.pd_nummer, velden: cl.velden, bewoners: cl.bewoners, opmerkingen: cl.opmerkingen });
+      addSaneerChecklist({ id: `cl-${Math.random().toString(36).slice(2, 10)}`, aangemaakt: nu, bijgewerktOp: nu, bron: "pdf", soort: pdf?.ok ? pdf.checklist?.soort : undefined, bestandNaam: file.name, pdNummer: dossier.pd_nummer, velden: cl.velden, bewoners: cl.bewoners, opmerkingen: cl.opmerkingen });
     }
 
     setScan("herkennen");
@@ -151,6 +151,13 @@ export function SaneerImport({ dossier, aantalNu, bestaandeAdressen, onKlaar }: 
       );
       opgezocht = uitslag.gevonden;
       setZoeken(null);
+    }
+
+    // Wel een postcode maar geen plaats (de checklist van de opdrachtgever noemt alleen straat en
+    // postcode): de plaats erbij zoeken, zodat het adres compleet op de lijsten en de checklist staat.
+    const zonderPlaats = rijen.filter((r) => postcodeGeldig(r.postcode) && !r.plaats.trim() && r.straat.trim() && r.huisnummer.trim());
+    if (zonderPlaats.length > 0) {
+      await zoekPostcodes(zonderPlaats, (rij, treffer) => { if (treffer.plaats) rij.plaats = treffer.plaats; });
     }
 
     // Wat daarna nog geen postcode heeft, gaat naar de te corrigeren regels.
