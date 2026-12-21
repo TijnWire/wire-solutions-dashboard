@@ -2105,6 +2105,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser]);
 
+  // 21-12-2026, op verzoek van Tijn: alle bestaande saneerdossiers eruit (schone start met de nieuwe
+  // werkwijze via de Checklist M&A). Alleen dossiers die vóór dit moment zijn aangemaakt; wat daarna
+  // wordt aangemaakt blijft staan. De server verwijdert zacht, dus een dossier is zo nodig terug te halen.
+  useEffect(() => {
+    if (!supabaseAan || !currentUser || !["eigenaar", "beheer", "hr"].includes(currentUser.rol)) return;
+    const SLEUTEL = "wire.opruim.saneren-alles-2026-12-21";
+    try { if (localStorage.getItem(SLEUTEL)) return; } catch { /* geen opslag: gewoon proberen */ }
+    const GRENS = Date.parse("2026-12-21T11:15:00Z");
+    void (async () => {
+      const { haalDossiers, verwijderDossier } = await import("../lib/saneerflow");
+      const lijst = await haalDossiers();
+      let mislukt = 0;
+      for (const d of lijst) {
+        const t = Date.parse(String(d.aangemaakt_op || "").replace(" ", "T") + (/[zZ]|[+-]\d\d:?\d\d$/.test(d.aangemaakt_op || "") ? "" : "Z"));
+        if (Number.isFinite(t) && t >= GRENS) continue;
+        const r = await verwijderDossier(d.pd_nummer);
+        if (!r.ok) mislukt++;
+      }
+      if (lijst.length && !mislukt) { try { localStorage.setItem(SLEUTEL, new Date().toISOString()); } catch { /* niets */ } }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser]);
+
   const addBuurtaanpak: AppState["addBuurtaanpak"] = (b) => {
     const id = nextId("ba");
     setBuurtaanpak((prev) => [{ ...b, id }, ...prev]);
