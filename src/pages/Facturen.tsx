@@ -1,6 +1,6 @@
 import { toegewezenIds } from "../lib/toewijzing";
 import { PaginaIcoon } from "../components/PaginaIcoon";
-import { pdTekst } from "../lib/pd";
+import { pdLabel, pdOpFactuur } from "../lib/pd";
 import { useEffect, useState } from "react";
 import { Plus, ArrowLeft, Download, Pencil, Trash2, Receipt, X, Users, Search, Mail, ArrowDownToLine, SlidersHorizontal, Save, Eye, Undo2, CheckCircle2, Hash, ClipboardCheck } from "lucide-react";
 import { useApp } from "../store/AppContext";
@@ -160,8 +160,8 @@ function FactuurForm({ bestaande, initieel, onKlaar, onOpgeslagen }: { bestaande
             <input value={f.relatienummer ?? ""} onChange={(e) => set({ relatienummer: e.target.value })} placeholder="20200015" className={veld} />
           </div>
           <div>
-            <label className={labelCls}>PD-nummer</label>
-            <input value={f.pdNummer ?? ""} onChange={(e) => set({ pdNummer: e.target.value })} placeholder="PD153335" className={veld} />
+            <label className={labelCls}>{f.pdNummer ? pdLabel(f.pdNummer) : "PD- of ordernummer"}</label>
+            <input value={f.pdNummer ?? ""} onChange={(e) => set({ pdNummer: e.target.value })} placeholder="PD153335 of 12345678" className={veld} />
           </div>
           <div>
             <label className={labelCls}>Betaaltermijn (dagen)</label>
@@ -930,7 +930,7 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
               <div key={p.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    {p.pdNummer && <span className="rounded-md bg-ink-900 px-2 py-0.5 text-xs font-bold tracking-wide text-white">{pdTekst(p.pdNummer)}</span>}
+                    {p.pdNummer && <span className="rounded-md bg-ink-900 px-2 py-0.5 text-xs font-bold tracking-wide text-white">{pdOpFactuur(p.pdNummer)}</span>}
                     <span className="truncate text-sm font-semibold text-ink-900">{p.naam}</span>
                   </div>
                   <div className="text-xs text-ink-500">{[p.wijk, p.doorgestuurdOp ? `doorgeschakeld ${datumKort(p.doorgestuurdOp)}` : ""].filter(Boolean).join(" · ")}</div>
@@ -946,7 +946,7 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
               <div key={b.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    {b.pdNummer && <span className="rounded-md bg-ink-900 px-2 py-0.5 text-xs font-bold tracking-wide text-white">{pdTekst(b.pdNummer)}</span>}
+                    {b.pdNummer && <span className="rounded-md bg-ink-900 px-2 py-0.5 text-xs font-bold tracking-wide text-white">{pdOpFactuur(b.pdNummer)}</span>}
                     <span className="truncate text-sm font-semibold text-ink-900">{b.naam}</span>
                     <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700">Buurtaanpak</span>
                   </div>
@@ -963,7 +963,7 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
               <div key={g.sleutel} className="flex flex-wrap items-center gap-3 px-5 py-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    {g.pd && <span className="rounded-md bg-ink-900 px-2 py-0.5 text-xs font-bold tracking-wide text-white">{pdTekst(g.pd)}</span>}
+                    {g.pd && <span className="rounded-md bg-ink-900 px-2 py-0.5 text-xs font-bold tracking-wide text-white">{pdOpFactuur(g.pd)}</span>}
                     <span className="text-sm font-semibold text-ink-900">{g.mappen.map((m) => m.naam).join(", ")}</span>
                     <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700">Bodemonderzoek{g.mappen.length > 1 ? ` · ${g.mappen.length} plaatsen` : ""}</span>
                   </div>
@@ -980,7 +980,7 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
               <div key={m.key} className="flex flex-wrap items-center gap-3 px-5 py-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    {m.pd && <span className="rounded-md bg-ink-900 px-2 py-0.5 text-xs font-bold tracking-wide text-white">{pdTekst(m.pd)}</span>}
+                    {m.pd && <span className="rounded-md bg-ink-900 px-2 py-0.5 text-xs font-bold tracking-wide text-white">{pdOpFactuur(m.pd)}</span>}
                     <span className="truncate text-sm font-semibold text-ink-900">{m.naam}</span>
                     <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700">Brieven &amp; route</span>
                   </div>

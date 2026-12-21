@@ -347,3 +347,16 @@ input::placeholder, textarea::placeholder { color: rgb(148 163 184); opacity: 1;
 :where(input[type="date"], input[type="time"], input[type="datetime-local"]) { min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; background-color: #fff; min-height: 2.375rem; }
 :where(input[type="date"], input[type="time"])::-webkit-date-and-time-value { text-align: left; margin: 0; }
 :where(.thema-donker) :where(input[type="date"], input[type="time"]) { background-color: transparent; }
+
+/* ── Demo-omgeving (22-12-2026): het hele systeem donker, de kaarten (de getoonde stukken) en de
+   zijbalk blijven wit. Tekst die direct op de donkere achtergrond staat (paginakoppen, uitleg)
+   wordt licht; tekst in kaarten, knoppen en velden blijft zoals hij is. */
+.demo-nacht { background-color: #0b0d12; }
+.demo-nacht > header { background-color: #0b0d12; border-color: rgba(255,255,255,.08); }
+.demo-nacht > header h1 { color: #f4f4f5; }
+.demo-nacht > header p { color: #9ca3af; }
+.demo-nacht > header > button:first-of-type { color: #e5e7eb; }
+.demo-nacht main { background-color: #0b0d12; }
+.demo-nacht main :is(.text-ink-950, .text-ink-900, .text-ink-800, .text-ink-700):not([class*="bg-"]):not(main :is([class*="bg-"], button, input, select, textarea, table, label) *) { color: #f4f4f5; }
+.demo-nacht main :is(.text-ink-600, .text-ink-500, .text-ink-400):not([class*="bg-"]):not(main :is([class*="bg-"], button, input, select, textarea, table, label) *) { color: #a1a1aa; }
+.demo-nacht main :is(.border-ink-100, .border-ink-200):not([class*="bg-"]):not(main [class*="bg-"] *) { border-color: rgba(255,255,255,.12); }

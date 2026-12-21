@@ -1,79 +1,52 @@
-import { useMemo, useState } from "react";
-import { Calculator, Printer } from "lucide-react";
+import { Mail, Minus, Plus } from "lucide-react";
 import type { Brievenronde } from "../lib/types";
+import { useApp } from "../store/AppContext";
 
-// Extra blanco brieven (16-12-2026): hoeveel blanco's moeten er extra mee voor adressen die niet op de lijst staan?
-// Per straat kijken we naar de nummerreeks op de lijst (even en oneven apart): elk nummer dat binnen de
-// reeks ontbreekt kan een woning zijn zonder brief. Daarbij de adressen die als "ontbreekt" zijn gemarkeerd,
-// en een marge voor toevoegingen (A, B, 1-hoog …) die niet op de lijst staan.
-const MARGES = [0, 5, 10, 15, 20];
-
-function gatenInReeks(nummers: number[]): number[] {
-  const uit: number[] = [];
-  for (const pariteit of [0, 1]) {
-    const reeks = [...new Set(nummers.filter((n) => n % 2 === pariteit))].sort((a, b) => a - b);
-    for (let i = 1; i < reeks.length; i++) for (let n = reeks[i - 1] + 2; n < reeks[i]; n += 2) uit.push(n);
-  }
-  return uit.sort((a, b) => a - b);
-}
+// Blanco brieven (22-12-2026): geen schatting meer. De medewerker vult per straat in hoeveel blanco's
+// hij echt heeft gegooid (voor woningen die niet op de lijst staan). Het totaal staat bovenaan en
+// telt mee in de bevestiging aan de opdrachtgever.
+export const blancoTotaal = (rondes: Brievenronde[]) => rondes.reduce((t, r) => t + (r.blancoGegooid ?? 0), 0);
 
 export function BlancoBerekening({ rondes }: { rondes: Brievenronde[] }) {
-  const [marge, setMarge] = useState(10);
-  const perStraat = useMemo(() => rondes.map((r) => {
-    const op = r.adressen.filter((a) => !a.ontbreekt);
-    const gaten = gatenInReeks(op.map((a) => a.huisnummer).filter((n) => Number.isFinite(n) && n > 0));
-    const ontbreekt = r.adressen.filter((a) => a.ontbreekt).length;
-    return { id: r.id, straat: r.straat, plaats: r.plaats, opLijst: op.length, gaten, ontbreekt };
-  }).sort((a, b) => a.straat.localeCompare(b.straat, "nl")), [rondes]);
-
-  const opLijst = perStraat.reduce((t, s) => t + s.opLijst, 0);
-  const basis = perStraat.reduce((t, s) => t + s.gaten.length + s.ontbreekt, 0);
-  const extraMarge = Math.ceil((opLijst * marge) / 100);
-  const totaal = basis + extraMarge;
+  const { updateRonde, currentUser } = useApp();
+  const straten = [...rondes].filter((r) => r.straat).sort((a, b) => a.straat.localeCompare(b.straat, "nl"));
+  const totaal = blancoTotaal(rondes);
+  const zet = (r: Brievenronde, n: number) => updateRonde(r.id, { blancoGegooid: Math.max(0, Math.round(n)) || undefined, blancoDoor: currentUser?.id });
 
   return (
     <div className="overflow-hidden rounded-2xl border border-amber-200 bg-amber-50/40">
-      <div className="flex flex-wrap items-center gap-3 border-b border-amber-100 px-4 py-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white"><Calculator className="h-5 w-5" /></span>
+      <div className="flex items-center gap-3 border-b border-amber-100 px-4 py-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white"><Mail className="h-5 w-5" /></span>
         <div className="min-w-0 flex-1">
-          <div className="text-sm font-bold text-ink-900">Extra blanco brieven</div>
-          <div className="text-xs text-ink-500">Voor adressen die niet op de lijst staan</div>
+          <div className="text-sm font-bold leading-tight text-ink-900">Blanco's gegooid</div>
+          <div className="text-xs leading-snug text-ink-500">Vul per straat in hoeveel blanco brieven je hebt gegooid.</div>
         </div>
-        <div className="text-right">
-          <div className="inline-flex items-center gap-1.5 text-3xl font-extrabold tabular-nums text-amber-600"><Printer className="h-5 w-5" />{totaal}</div>
-          <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-400">extra printen</div>
+        <div className="shrink-0 text-right leading-none">
+          <div className="text-3xl font-extrabold tabular-nums text-amber-600">{totaal}</div>
+          <div className="mt-1 text-[10px] font-bold uppercase tracking-wider text-ink-400">totaal</div>
         </div>
       </div>
-      <div className="space-y-3 p-4">
-        <div className="grid grid-cols-3 gap-2 text-center">
-          <div className="rounded-xl bg-white p-2.5 ring-1 ring-ink-100"><div className="text-lg font-bold tabular-nums text-ink-900">{opLijst}</div><div className="text-[11px] text-ink-500">op de lijst</div></div>
-          <div className="rounded-xl bg-white p-2.5 ring-1 ring-ink-100"><div className="text-lg font-bold tabular-nums text-ink-900">{basis}</div><div className="text-[11px] text-ink-500">gaten in de reeks</div></div>
-          <div className="rounded-xl bg-white p-2.5 ring-1 ring-ink-100"><div className="text-lg font-bold tabular-nums text-ink-900">{extraMarge}</div><div className="text-[11px] text-ink-500">marge {marge}%</div></div>
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs font-semibold text-ink-600">Marge voor toevoegingen (A, B, 1-hoog):</span>
-          {MARGES.map((m) => (
-            <button key={m} type="button" onClick={() => setMarge(m)} className={`rounded-full px-2.5 py-1 text-xs font-semibold ${marge === m ? "bg-amber-500 text-white" : "bg-white text-ink-600 ring-1 ring-ink-200 hover:bg-ink-50"}`}>{m}%</button>
-          ))}
-        </div>
-        <div className="divide-y divide-amber-100 overflow-hidden rounded-xl bg-white ring-1 ring-ink-100">
-          {perStraat.map((s) => {
-            const extra = s.gaten.length + s.ontbreekt;
-            return (
-              <div key={s.id} className="flex items-start gap-3 px-3 py-2">
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-semibold text-ink-800">{s.straat}</div>
-                  <div className="text-xs text-ink-500">
-                    {s.opLijst} op de lijst{s.ontbreekt ? ` · ${s.ontbreekt} ontbreekt` : ""}
-                    {s.gaten.length > 0 && <> · mist nr. {s.gaten.slice(0, 12).join(", ")}{s.gaten.length > 12 ? " …" : ""}</>}
-                  </div>
-                </div>
-                <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${extra ? "bg-amber-100 text-amber-700" : "bg-ink-100 text-ink-400"}`}>+{extra}</span>
+      <div className="divide-y divide-amber-100">
+        {straten.map((r) => {
+          const n = r.blancoGegooid ?? 0;
+          return (
+            <div key={r.id} className="flex items-center gap-3 px-4 py-2.5">
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-semibold text-ink-900">{r.straat}</div>
+                <div className="text-xs text-ink-500">{r.adressen.filter((a) => !a.ontbreekt).length} op de lijst</div>
               </div>
-            );
-          })}
-        </div>
-        <p className="text-[11px] text-ink-400">Ontbrekende nummers tellen per kant van de straat (even en oneven apart). De marge is een schatting voor woningen met een toevoeging die niet op de lijst staan.</p>
+              <div className="flex shrink-0 items-center gap-1">
+                <button type="button" onClick={() => zet(r, n - 1)} disabled={n === 0} aria-label={`Eén blanco minder bij ${r.straat}`}
+                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-ink-200 bg-white text-ink-600 hover:bg-ink-50 disabled:opacity-40"><Minus className="h-4 w-4" /></button>
+                <input type="number" inputMode="numeric" min={0} value={n || ""} placeholder="0"
+                  onChange={(e) => zet(r, Number(e.target.value) || 0)} aria-label={`Blanco's gegooid in ${r.straat}`}
+                  className="h-9 w-14 rounded-lg border border-ink-200 bg-white text-center text-sm font-bold tabular-nums outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-100" />
+                <button type="button" onClick={() => zet(r, n + 1)} aria-label={`Eén blanco meer bij ${r.straat}`}
+                  className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500 text-white hover:bg-amber-600"><Plus className="h-4 w-4" /></button>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

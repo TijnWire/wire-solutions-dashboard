@@ -25,7 +25,7 @@ const WERKPROCESSEN: Werkproces[] = [
         keuze: [{ titel: "Adressen", uitleg: "Elke brief hoort bij één adres." }, { titel: "Blanco's", uitleg: "Brieven zonder adres, per straat te verdelen." }],
       },
       { fase: "Uitvoeren", icon: Route, titel: "Route aanmaken", uitleg: "De beste plek om te parkeren en de kortste looproute." },
-      { fase: "Uitvoeren", icon: Mail, titel: "Extra blanco brieven printen", uitleg: "De tool in 'Brieven' berekent hoeveel blanco's extra nodig zijn." },
+      { fase: "Uitvoeren", icon: Mail, titel: "Blanco brieven registreren", uitleg: "De medewerker vult in 'Brieven' per straat in hoeveel blanco's hij heeft gegooid." },
       { fase: "Uitvoeren", icon: CheckCircle2, titel: "Afgegooid bevestigen per straat", uitleg: "Per straat in het systeem aangeven dat de brieven bezorgd zijn." },
       { fase: "Afronden", icon: BellRing, titel: "Bevestigen opdracht", uitleg: "De leidinggevende krijgt de gegooide brieven binnen en bevestigt de opdracht met één knop." },
       { fase: "Afronden", icon: Send, titel: "Bevestiging opdrachtgever", uitleg: "De opdrachtgever krijgt bevestigd dat alles bezorgd is." },

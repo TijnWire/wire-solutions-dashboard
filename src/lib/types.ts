@@ -213,6 +213,7 @@ export type Adres = {
   ontbreekt: boolean; // huisnummer mist / onbekend (te melden aan Stedin)
   notitie: string;
   gegooidOp?: string; // ISO — wanneer de brief op "Gegooid" is gezet (voor de maandcijfers op het dashboard)
+  gegooidDoor?: string; // user id — wie hem gooide (meerdere medewerkers in één opdracht, 22-12-2026)
 };
 
 // Fase in de Brieven-werkstroom (concept → gecontroleerd → bevestigd → gefactureerd).
@@ -229,6 +230,8 @@ export type Brievenronde = {
   projectId?: string;
   toegewezenAan?: string; // user id — de medewerker die deze ronde moet lopen
   extraToegewezen?: string[]; // overige medewerkers naast toegewezenAan (zie lib/toewijzing.ts)
+  blancoGegooid?: number; // blanco brieven die de medewerker in deze straat heeft gegooid (22-12-2026)
+  blancoDoor?: string;     // user id — wie dat het laatst invulde
   aangemaakt: string;
   adressen: Adres[];
   // ── Rol-gebaseerde levenscyclus (zelfde stappen als TAUW — zie TauwStatus) ──

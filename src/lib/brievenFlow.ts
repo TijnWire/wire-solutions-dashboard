@@ -41,6 +41,7 @@ export function bevestigingsMail(r: Brievenronde): string {
     "",
     `Gegooid: ${t.gegooid}`,
     `Blanco: ${t.blanco}`,
+    ...(r.blancoGegooid ? [`Extra blanco's gegooid (niet op de lijst): ${r.blancoGegooid}`] : []),
     `Niet thuis: ${t.nietThuis}`,
     `Gemelde ontbrekende huisnummers: ${t.gemeld}`,
     `Totaal adressen: ${t.totaal}`,

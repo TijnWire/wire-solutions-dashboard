@@ -151,14 +151,16 @@ export const Topbar = memo(function Topbar({
 
   return (
     <>
-    <header className="sticky top-0 z-30 flex items-center gap-4 border-b border-ink-200 bg-white px-4 pb-3.5 pt-[calc(0.875rem+env(safe-area-inset-top))] md:px-6 md:py-3.5">
+    <header className="sticky top-0 z-30 flex items-center gap-3 border-b md:gap-4 border-ink-200 bg-white px-4 pb-3.5 pt-[calc(0.875rem+env(safe-area-inset-top))] md:px-6 md:py-3.5">
       <button type="button" onClick={onMenu} className="-ml-1 rounded-lg p-2 text-ink-600 hover:bg-ink-100 md:hidden" title="Menu">
         <Menu className="h-5 w-5" />
       </button>
       <div className="min-w-0 flex-1">
-        <h1 className="truncate text-lg font-bold text-ink-900">{title}</h1>
-        <p className="truncate text-xs text-ink-500">
-          {new Date().toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+        {/* Titel en datum op één lijn links uitgelijnd, nooit afgekapt: op de telefoon een korte datum. */}
+        <h1 className="truncate text-lg font-bold leading-tight text-ink-900">{title}</h1>
+        <p className="truncate text-xs leading-tight text-ink-500">
+          <span className="sm:hidden">{new Date().toLocaleDateString("nl-NL", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</span>
+          <span className="hidden sm:inline">{new Date().toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span>
         </p>
       </div>
 

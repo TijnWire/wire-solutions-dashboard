@@ -18,7 +18,7 @@ import { useDemoLive, zetLive } from "../components/DemoLive";
 
 const MODULE_KLEUR: Record<DemoModule, string> = {
   Bodem: "bg-amber-100 text-amber-800", Gas: "bg-orange-100 text-orange-800", Saneren: "bg-emerald-100 text-emerald-800",
-  Schouw: "bg-sky-100 text-sky-800", Uren: "bg-violet-100 text-violet-800", Verlof: "bg-pink-100 text-pink-800",
+  Schouw: "bg-sky-100 text-sky-800", Brieven: "bg-blue-100 text-blue-800", Uren: "bg-violet-100 text-violet-800", Verlof: "bg-pink-100 text-pink-800",
 };
 
 function useDemoLog(): DemoGebeurtenis[] {
@@ -35,7 +35,7 @@ function useServer() {
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace(".", ","));
 
 export function DemoInzichten() {
-  const { gasAdressen, schouwafspraken, urenstaat, verlof } = useApp();
+  const { gasAdressen, schouwafspraken, urenstaat, verlof, rondes } = useApp();
   const { navigeer } = useNav();
   const log = useDemoLog();
   const server = useServer();
@@ -71,10 +71,12 @@ export function DemoInzichten() {
       saneerKaartjes: sAdr.reduce((n, a) => n + kaartjes(a).length, 0),
       saneerTotaal: sAdr.length,
       uren: urenstaat.filter((u) => DEMO_IEDEREEN.some((p) => p.id === u.medewerkerId)).reduce((n, u) => n + u.uren, 0),
+      briefGegooid: rondes.filter((r) => r.mapNaam === "Lindewijk centrum (demo)").reduce((n, r) => n + r.adressen.filter((a) => a.status === "Gegooid").length, 0),
+      briefBlanco: rondes.filter((r) => r.mapNaam === "Lindewijk centrum (demo)").reduce((n, r) => n + (r.blancoGegooid ?? 0), 0),
       verlofOpen: verlof.filter((v) => v.status === "Aangevraagd").length,
       verlofGoed: verlof.filter((v) => v.status === "Goedgekeurd").length,
     };
-  }, [gasAdressen, schouwafspraken, urenstaat, verlof, server, vandaag]);
+  }, [gasAdressen, schouwafspraken, urenstaat, verlof, rondes, server, vandaag]);
 
   const controles: { groep: DemoModule; wat: string; ingediend: number; systeem: number; waar: string; nav: string }[] = [
     { groep: "Bodem", wat: "Brieven bezorgd", ingediend: ingediend("bodem.brief"), systeem: systeem.bodemBrief, waar: "Bodemonderzoeken › plaats", nav: "tauw" },
@@ -90,6 +92,8 @@ export function DemoInzichten() {
     { groep: "Schouw", wat: "Nog in te plannen", ingediend: ingediend("schouw.inTePlannen"), systeem: systeem.schouwInTePlannen, waar: "Schouwafspraken › Rotterdam Demo", nav: "schouwafspraken" },
     { groep: "Saneren", wat: "Afgesproken (akkoord)", ingediend: ingediend("saneer.akkoord"), systeem: systeem.saneerAkkoord, waar: "Saneren › dossier › Adressen", nav: "saneren" },
     { groep: "Saneren", wat: "Kaartjes in de bus", ingediend: ingediend("saneer.kaartje"), systeem: systeem.saneerKaartjes, waar: "Saneren › dossier › Adressen", nav: "saneren" },
+    { groep: "Brieven", wat: "Brieven gegooid (2 medewerkers)", ingediend: ingediend("brief.gegooid"), systeem: systeem.briefGegooid, waar: "Brieven › Lindewijk centrum (demo)", nav: "brieven" },
+    { groep: "Brieven", wat: "Blanco's gegooid", ingediend: ingediend("brief.blanco"), systeem: systeem.briefBlanco, waar: "Brieven › Blanco's gegooid", nav: "brieven" },
     { groep: "Uren", wat: "Gewerkte uren (totaal)", ingediend: ingediend("uren.uren"), systeem: systeem.uren, waar: "Urenstaat", nav: "urenstaat" },
     { groep: "Verlof", wat: "Openstaande aanvragen", ingediend: ingediend("verlof.open"), systeem: systeem.verlofOpen, waar: "Verlof", nav: "verlof" },
     { groep: "Verlof", wat: "Goedgekeurd (incl. ziek)", ingediend: ingediend("verlof.goed"), systeem: systeem.verlofGoed, waar: "Verlof", nav: "verlof" },
@@ -100,7 +104,7 @@ export function DemoInzichten() {
   const perPersoon = useMemo(() => DEMO_MEDEWERKERS.map((m) => {
     const eigen = log.filter((g) => g.wie === m.id);
     const tel = (k: string) => eigen.filter((g) => g.sleutel === k).reduce((n, g) => n + (g.waarde ?? 1), 0);
-    return { ...m, brieven: tel("bodem.brief") + tel("gas.brief"), afspraken: tel("bodem.afspraak") + tel("gas.afspraak") + tel("saneer.akkoord"), kaartjes: tel("saneer.kaartje"), uren: tel("uren.uren"), totaal: eigen.length };
+    return { ...m, brieven: tel("bodem.brief") + tel("gas.brief") + tel("brief.gegooid"), afspraken: tel("bodem.afspraak") + tel("gas.afspraak") + tel("saneer.akkoord"), kaartjes: tel("saneer.kaartje"), uren: tel("uren.uren"), totaal: eigen.length };
   }), [log]);
   const maxAfspraken = Math.max(1, ...perPersoon.map((p) => p.afspraken));
 

@@ -204,7 +204,7 @@ function demoSeed<T>(key: string, seed: T): T {
   const m: Record<string, unknown> = {
     users: demoStart.users, schouwafspraken: demoStart.schouwafspraken, schouwMappen: demoStart.schouwMappen,
     gasProjecten: demoStart.gasProjecten, gasAdressen: demoStart.gasAdressen, urenstaat: demoStart.urenstaat,
-    verlof: demoStart.verlof, session: "d-tijn",
+    verlof: demoStart.verlof, rondes: demoStart.rondes, session: "d-tijn",
   };
   if (key in m) return m[key] as T;
   if (DEMO_HOUDT_SEED.has(key)) return seed;
@@ -1438,6 +1438,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [sbSessie, syncKlaar]);
 
   const currentUser = users.find((u) => u.id === currentUserId) ?? null;
+  const currentUserIdRef = useRef<string | undefined>(undefined);
+  currentUserIdRef.current = currentUserId ?? undefined;
 
   // Is dit account uit de teamlijst verdwenen (beheerder heeft het verwijderd), dan koppelt dit apparaat
   // zichzelf los: bewaarde inloggegevens weg, sessie weg, terug naar het inlogscherm. Zonder dit bleef de
@@ -2423,9 +2425,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!patch.adressen) return { ...r, ...patch, bijgewerktOp: nu };
       const oud = new Map(r.adressen.map((a) => [a.id, a]));
       const adressen = patch.adressen.map((a) => {
-        if (a.status !== "Gegooid") return a.gegooidOp ? { ...a, gegooidOp: undefined } : a;
+        if (a.status !== "Gegooid") return a.gegooidOp ? { ...a, gegooidOp: undefined, gegooidDoor: undefined } : a;
         if (a.gegooidOp) return a;
-        return { ...a, gegooidOp: oud.get(a.id)?.status === "Gegooid" ? oud.get(a.id)?.gegooidOp : nu };
+        // Wie hem gooit, staat erbij: zo zie je bij meerdere medewerkers in één opdracht wie wat deed.
+        const was = oud.get(a.id);
+        return was?.status === "Gegooid" ? { ...a, gegooidOp: was.gegooidOp, gegooidDoor: was.gegooidDoor } : { ...a, gegooidOp: nu, gegooidDoor: currentUserIdRef.current };
       });
       return { ...r, ...patch, adressen, bijgewerktOp: nu };
     }));

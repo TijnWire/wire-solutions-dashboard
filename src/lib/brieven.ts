@@ -186,3 +186,47 @@ export function nieuwAdres(huisnummer: number, toevoeging = ""): Adres {
     notitie: "",
   };
 }
+
+// ── Route altijd vanuit de richting Rotterdam (22-12-2026) ──
+// De medewerkers vertrekken uit Rotterdam. Google Maps begint de route bij "Mijn locatie" (we geven
+// bewust geen vertrekpunt mee) en de straten staan zo dat de eerste straat het dichtst bij Rotterdam
+// ligt; daarna steeds de dichtstbijzijnde volgende straat. Coördinaten per straat komen van PDOK
+// (de overheid) en worden op dit toestel onthouden.
+const ROTTERDAM = { lat: 51.9225, lon: 4.47917 };
+const COORD_CACHE = "wire.straatCoord";
+type Punt = { lat: number; lon: number };
+const afstand = (a: Punt, b: Punt) => {
+  const k = Math.cos(((a.lat + b.lat) / 2) * (Math.PI / 180));
+  return Math.hypot(a.lat - b.lat, (a.lon - b.lon) * k);
+};
+async function straatPunt(straat: string, plaats: string): Promise<Punt | null> {
+  const sleutel = `${straat}|${plaats}`.toLowerCase();
+  let cache: Record<string, Punt | null> = {};
+  try { cache = JSON.parse(localStorage.getItem(COORD_CACHE) ?? "{}"); } catch { /* */ }
+  if (sleutel in cache) return cache[sleutel];
+  let punt: Punt | null = null;
+  try {
+    const q = encodeURIComponent(`${straat} ${plaats}`.trim());
+    const r = await fetch(`https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?q=${q}&fq=type:(weg OR adres)&rows=1&fl=centroide_ll`);
+    const d = (await r.json()) as { response?: { docs?: { centroide_ll?: string }[] } };
+    const m = /POINT\(([\d.]+) ([\d.]+)\)/.exec(d.response?.docs?.[0]?.centroide_ll ?? "");
+    if (m) punt = { lon: Number(m[1]), lat: Number(m[2]) };
+  } catch { return null; } // geen verbinding: niet onthouden, later opnieuw proberen
+  try { cache[sleutel] = punt; localStorage.setItem(COORD_CACHE, JSON.stringify(cache)); } catch { /* */ }
+  return punt;
+}
+/** Zet de straten op volgorde vanuit Rotterdam: dichtstbijzijnde eerst, daarna steeds de volgende dichtstbijzijnde. */
+export async function stratenVanafRotterdam<T extends { straat: string; plaats: string }>(straten: T[]): Promise<T[]> {
+  const punten = await Promise.all(straten.map((s) => straatPunt(s.straat, s.plaats)));
+  const met = straten.map((s, i) => ({ s, p: punten[i] })).filter((x): x is { s: T; p: Punt } => !!x.p);
+  const zonder = straten.filter((_, i) => !punten[i]);
+  const uit: T[] = [];
+  let hier: Punt = ROTTERDAM;
+  while (met.length) {
+    let best = 0;
+    for (let i = 1; i < met.length; i++) if (afstand(hier, met[i].p) < afstand(hier, met[best].p)) best = i;
+    const [x] = met.splice(best, 1);
+    uit.push(x.s); hier = x.p;
+  }
+  return [...uit, ...zonder];
+}

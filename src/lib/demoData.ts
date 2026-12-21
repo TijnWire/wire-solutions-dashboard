@@ -6,12 +6,12 @@
 // precies overeenkomen met wat de collega's hebben ingediend (zie DemoInzichten).
 // Vaste toevalsgenerator: iedere demo begint met dezelfde beginstand.
 
-import type { GasAdres, GasProject, Schouwafspraak, SchouwMap, Urenregel, User, Verlof } from "./types";
+import type { Brievenronde, GasAdres, GasProject, Schouwafspraak, SchouwMap, Urenregel, User, Verlof } from "./types";
 import type { Dossier } from "./saneerflow";
 import type { FlowAdres, Cluster } from "./saneerflowWerk";
 const normPlaats = (s: string): string => (s ?? "").trim().replace(/\s+/g, " ").toLowerCase(); // zelfde als lib/schouw (hier los, om een kringverwijzing te vermijden)
 
-export type DemoModule = "Bodem" | "Gas" | "Saneren" | "Schouw" | "Uren" | "Verlof";
+export type DemoModule = "Bodem" | "Gas" | "Saneren" | "Schouw" | "Uren" | "Verlof" | "Brieven";
 export type DemoGebeurtenis = { id: string; op: string; wie: string; module: DemoModule; actie: string; wat: string; sleutel: string; waarde?: number };
 
 export const DEMO_LEIDING = { id: "d-tijn", naam: "Tijn den Haan" };
@@ -53,6 +53,7 @@ export type DemoStart = {
   gasAdressen: GasAdres[];
   urenstaat: Urenregel[];
   verlof: Verlof[];
+  rondes: Brievenronde[];
   saneer: { dossiers: Dossier[]; adressen: FlowAdres[]; clusters: Cluster[] };
   log: DemoGebeurtenis[];
 };
@@ -203,6 +204,22 @@ export function maakDemoStart(nu = new Date()): DemoStart {
     meld({ op: tijdstip(werkdag(nu, -1), 15), wie: "d-sanne", module: "Saneren", actie: "Afgesproken (teruggebeld na kaartje)", wat: `${a.straat} ${a.huisnummer}`, sleutel: "saneer.akkoord" });
   }
 
+  // ── Brieven: één opdracht (ordernummer van 8 cijfers), de straten verdeeld over twee medewerkers ──
+  const rondes: Brievenronde[] = [];
+  const bStraten: [string, number, string][] = [["Kalverstraat", 18, "d-lotte"], ["Spuistraat", 12, "d-lotte"], ["Herengracht", 22, "d-youssef"], ["Prinsenhof", 10, "d-youssef"]];
+  for (const [straat, aantal, wie] of bStraten) {
+    const adressen = Array.from({ length: aantal }, (_, i) => {
+      const nr = i + 1;
+      const gegooid = r() < 0.7;
+      const op = gegooid ? tijdstip(werkdag(nu, -2 + Math.floor(r() * 2)), 10 + Math.floor(r() * 6)) : undefined;
+      if (gegooid) meld({ op: op!, wie, module: "Brieven", actie: "Brief gegooid", wat: `${straat} ${nr}`, sleutel: "brief.gegooid" });
+      return { id: `adr-demo-${straat.toLowerCase()}-${nr}`, huisnummer: nr, toevoeging: "", type: "woning" as const, status: (gegooid ? "Gegooid" : "Te doen") as Brievenronde["adressen"][number]["status"], ontbreekt: false, notitie: "", gegooidOp: op, gegooidDoor: gegooid ? wie : undefined };
+    });
+    const blanco = Math.floor(r() * 3);
+    if (blanco) meld({ op: tijdstip(werkdag(nu, -1), 16), wie, module: "Brieven", actie: "Blanco's gegooid", wat: `${straat}: ${blanco}`, sleutel: "brief.blanco", waarde: blanco });
+    rondes.push({ id: `rd-demo-${straat.toLowerCase()}`, straat, postcode: "4141BR", plaats: "Lindewijk", toegewezenAan: wie, toegewezenOp: tijdstip(werkdag(nu, -3), 8), aangemaakt: tijdstip(werkdag(nu, 0) <= isoDag(nu) ? isoDag(nu) : werkdag(nu, -1), 7), adressen, status: "toegewezen", mapNaam: "Lindewijk centrum (demo)", pdNummer: "36131532", deadline: werkdag(nu, 2), blancoGegooid: blanco || undefined, blancoDoor: blanco ? wie : undefined, bijgewerktOp: aangemaakt });
+  }
+
   // ── Verlof ──
   const verlof: Verlof[] = [
     { id: "vl-demo-1", medewerkerId: "d-lotte", type: "Vakantie", van: werkdag(nu, 3), tot: werkdag(nu, 7), status: "Goedgekeurd", notitie: "Kerstvakantie" },
@@ -226,7 +243,7 @@ export function maakDemoStart(nu = new Date()): DemoStart {
   }
 
   log.sort((a, b) => a.op.localeCompare(b.op));
-  return { users, schouwMappen, schouwafspraken, gasProjecten: [gp], gasAdressen, urenstaat, verlof, saneer: { dossiers: sDossiers, adressen: sAdressen, clusters: sClusters }, log };
+  return { users, schouwMappen, schouwafspraken, gasProjecten: [gp], gasAdressen, urenstaat, verlof, rondes, saneer: { dossiers: sDossiers, adressen: sAdressen, clusters: sClusters }, log };
 }
 
 // Het logboek van de demo, op dit toestel (in de demo-opslag). Live-handelingen komen erbij.

@@ -1,4 +1,5 @@
 import type { Factuur, Bedrijf } from "./types";
+import { pdOpFactuur } from "./pd";
 
 export const euro = (n: number) =>
   n.toLocaleString("nl-NL", { style: "currency", currency: "EUR" });
@@ -87,7 +88,7 @@ async function maakFactuurPdfBytes(f: Factuur): Promise<Uint8Array> {
   // ── PD-nummer als kopregel ──
   let yTop = 357.9;
   if (f.pdNummer) {
-    tekst(f.pdNummer, xL, yTop, { bold: true });
+    tekst(pdOpFactuur(f.pdNummer), xL, yTop, { bold: true }); // ordernummer (8 cijfers) krijgt dat woord ervoor
     yTop = 384.5;
   }
   // Goedkeuringscode van de PV-staat (Stedin) — nodig voor de financiële administratie.

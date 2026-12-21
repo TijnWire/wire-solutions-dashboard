@@ -1,4 +1,5 @@
-import { BlancoBerekening } from "../components/BlancoBerekening";
+import { BlancoBerekening, blancoTotaal } from "../components/BlancoBerekening";
+import { pdLabel } from "../lib/pd";
 import { DocumentKnop } from "../components/DocumentKnop";
 import { exporteerDocumentenExcel } from "../lib/excel";
 import { PaginaIcoon } from "../components/PaginaIcoon";
@@ -51,6 +52,7 @@ import {
   googleMapsAdresUrl,
   adresVolledig,
   googleMapsRouteVanTeksten,
+  stratenVanafRotterdam,
 } from "../lib/brieven";
 import {
   BRIEF_STATUSSEN,
@@ -1022,9 +1024,21 @@ function MapDetail({ naam, rondes, isLeiding, onOpenRonde, onTerug }: { naam: st
   const houder = rondes.find(isLegeHouder);
   const { teBezorgen, openA, pct, pd, regel } = mapStats(rondes);
   const deadline = rondes.find((r) => r.deadline)?.deadline ?? "";
-  const toegewezen = toegewezenIds(rondes.find((r) => r.toegewezenAan));
+  // Alle medewerkers van deze opdracht (ook als de straten over meerdere mensen zijn verdeeld).
+  const toegewezen = [...new Set(rondes.flatMap((r) => toegewezenIds(r)))];
 
-  const routeStops = straten.flatMap((r) => sorteerAdr(r.adressen.filter((a) => !a.ontbreekt)).map((a) => adresVolledig(r.straat, r.postcode, r.plaats, a)));
+  // Route vanuit Rotterdam: zodra de route opengaat, zetten we de straten op volgorde (zie lib/brieven).
+  const [routeVolgorde, setRouteVolgorde] = useState<string[] | null>(null);
+  const stratenSleutel = straten.map((r) => r.id).join(",");
+  useEffect(() => {
+    if (!routeOpen) return;
+    let weg = false;
+    void stratenVanafRotterdam(straten).then((v) => { if (!weg) setRouteVolgorde(v.map((r) => r.id)); });
+    return () => { weg = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeOpen, stratenSleutel]);
+  const routeStraten = routeVolgorde ? [...straten].sort((a, b) => routeVolgorde.indexOf(a.id) - routeVolgorde.indexOf(b.id)) : straten;
+  const routeStops = routeStraten.flatMap((r) => sorteerAdr(r.adressen.filter((a) => !a.ontbreekt)).map((a) => adresVolledig(r.straat, r.postcode, r.plaats, a)));
   const routeDelen = googleMapsRouteVanTeksten(routeStops);
 
   const hernoem = (v: string) => { const n = v.trim(); if (n) rondes.forEach((r) => updateRonde(r.id, { mapNaam: n })); setNaamBewerk(null); };
@@ -1123,7 +1137,7 @@ function MapDetail({ naam, rondes, isLeiding, onOpenRonde, onTerug }: { naam: st
           {isLeiding && (
             <div className="flex flex-wrap items-end gap-3">
               <div>
-                <span className="mb-1 block text-xs font-semibold text-ink-600">PD-nummer</span>
+                <span className="mb-1 block text-xs font-semibold text-ink-600">{pd ? pdLabel(pd) : "PD-nummer of ordernummer"}</span>
                 {pd && !pdBewerk ? (
                   // Eenmaal ingevuld staat het PD-nummer op slot — bewust wijzigen via het potlood.
                   <div className="flex items-center gap-1.5">
@@ -1136,8 +1150,8 @@ function MapDetail({ naam, rondes, isLeiding, onOpenRonde, onTerug }: { naam: st
                     defaultValue={pd}
                     onBlur={(e) => { zetPd(e.target.value); setPdBewerk(false); }}
                     onKeyDown={(e) => { if (e.key === "Enter") { zetPd((e.target as HTMLInputElement).value); setPdBewerk(false); } if (e.key === "Escape") setPdBewerk(false); }}
-                    placeholder="bijv. PD137103"
-                    className="w-40 rounded-lg border border-ink-200 px-3 py-2 text-sm outline-none focus:border-brand-400"
+                    placeholder="PD137103 of 12345678"
+                    className="w-44 rounded-lg border border-ink-200 px-3 py-2 text-sm outline-none focus:border-brand-400"
                   />
                 )}
               </div>
@@ -1146,7 +1160,7 @@ function MapDetail({ naam, rondes, isLeiding, onOpenRonde, onTerug }: { naam: st
                 <div className="w-44"><DatumKiezer value={deadline} onChange={zetDeadline} placeholder="Geen deadline" /></div>
               </div>
               <div>
-                <span className="mb-1 block text-xs font-semibold text-ink-600">Toewijzen</span>
+                <span className="mb-1 block text-xs font-semibold text-ink-600">Toewijzen (één of meer medewerkers)</span>
                 <WerknemerKiezer values={toegewezen} onChange={zetToegewezen} users={users} leegLabel="Niemand" />
               </div>
             </div>
@@ -1154,7 +1168,7 @@ function MapDetail({ naam, rondes, isLeiding, onOpenRonde, onTerug }: { naam: st
 
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => setRouteOpen((o) => !o)} className="inline-flex items-center gap-2 rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm font-semibold text-ink-700 hover:bg-ink-50"><Route className="h-4 w-4" /> Google Maps route{routeDelen.length > 1 ? ` (${routeDelen.length} delen)` : ""}</button>
-            <button type="button" onClick={() => setBlancoOpen((o) => !o)} className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold ${blancoOpen ? "border-amber-400 bg-amber-50 text-amber-700" : "border-ink-200 bg-white text-ink-700 hover:bg-ink-50"}`}><Calculator className="h-4 w-4" /> Extra blanco's</button>
+            <button type="button" onClick={() => setBlancoOpen((o) => !o)} className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold ${blancoOpen ? "border-amber-400 bg-amber-50 text-amber-700" : "border-ink-200 bg-white text-ink-700 hover:bg-ink-50"}`}><Calculator className="h-4 w-4" /> Blanco's gegooid{blancoTotaal(rondes) ? ` (${blancoTotaal(rondes)})` : ""}</button>
             {fase === 1 && <button type="button" onClick={() => setVraagBoek(true)} className="inline-flex items-center gap-2 rounded-lg bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700"><CheckCircle2 className="h-4 w-4" /> Opdracht afronden</button>}
             {fase === 3 && isLeiding && <button type="button" onClick={bevestigOpdrachtgever} className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-700"><Send className="h-4 w-4" /> Bevestigd aan opdrachtgever</button>}
           </div>
@@ -1185,6 +1199,7 @@ function MapDetail({ naam, rondes, isLeiding, onOpenRonde, onTerug }: { naam: st
           {blancoOpen && <BlancoBerekening rondes={rondes} />}
           {routeOpen && (
             <div className="flex flex-wrap gap-2">
+              <span className="w-full text-xs text-ink-500">Start bij jouw locatie, eerste straat het dichtst bij Rotterdam{routeVolgorde ? "" : " (volgorde wordt bepaald…)"}.</span>
               {routeDelen.length === 0 ? <span className="text-xs text-ink-400">Geen adressen.</span> : routeDelen.map((d, i) => (
                 <a key={i} href={d.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 bg-ink-50 px-3 py-1.5 text-xs font-medium text-ink-700 hover:bg-ink-100"><Navigation className="h-3.5 w-3.5" /> {routeDelen.length > 1 ? `Deel ${i + 1}: ` : "Route: "}adres {d.van}–{d.tot} <ExternalLink className="h-3 w-3" /></a>
               ))}
@@ -1265,6 +1280,20 @@ function MapDetail({ naam, rondes, isLeiding, onOpenRonde, onTerug }: { naam: st
                     })()}
                     <button type="button" onClick={() => onOpenRonde(r.id)} title="Open ronde" className="shrink-0 rounded p-1 text-ink-300 hover:bg-ink-100 hover:text-ink-600"><ChevronRight className="h-4 w-4" /></button>
                   </div>
+                  {/* Meerdere medewerkers in één opdracht (22-12-2026): per straat kies je wie hem loopt.
+                      Een medewerker ziet alleen de straten die aan hem zijn gegeven. */}
+                  {isLeiding && (
+                    <div className="mb-1.5 flex items-center gap-2 text-xs text-ink-500">
+                      <span className="shrink-0 font-semibold">Loopt:</span>
+                      <WerknemerKiezer size="sm" values={toegewezenIds(r)} users={users}
+                        onChange={(ids) => updateRonde(r.id, ids.length ? (r.status === "nieuw" ? { ...toewijzingPatch(ids), status: "toegewezen", toegewezenOp: nu() } : toewijzingPatch(ids)) : { toegewezenAan: undefined, extraToegewezen: undefined, status: r.status === "toegewezen" ? "nieuw" : r.status, toegewezenOp: undefined })}
+                        leegLabel="Niemand" />
+                      {(() => {
+                        const door = [...new Set(r.adressen.map((x) => x.gegooidDoor).filter((x): x is string => !!x))];
+                        return door.length ? <span className="truncate">· gegooid door {door.map((id) => users.find((u) => u.id === id)?.naam.split(" ")[0] ?? "?").join(", ")}</span> : null;
+                      })()}
+                    </div>
+                  )}
                   <div className="flex flex-wrap gap-1.5">
                     {sorteerAdr(r.adressen).map((a) => {
                       const geseld = sel.has(a.id);

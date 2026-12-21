@@ -120,6 +120,7 @@ export function BestandScanModal({ open, projectId, projectNaam, onSluit }: { op
   const [fase, setFase] = useState<Fase>("idle");
   const [rijen, setRijen] = useState<ScanRij[]>([]);
   const [pdNummer, setPdNummer] = useState<string | undefined>(undefined);
+  const [pdSoort, setPdSoort] = useState<"pd" | "order">("pd");
   const [doel, setDoel] = useState<ImportDoel>("brievenronde");
   const [fout, setFout] = useState<string | null>(null);
   const [bestandsnaam, setBestandsnaam] = useState("");
@@ -172,6 +173,7 @@ export function BestandScanModal({ open, projectId, projectNaam, onSluit }: { op
     }
     setRijen(r.rijen);
     setPdNummer(r.pdNummer);
+    setPdSoort(/^\d{8}$/.test(r.pdNummer ?? "") ? "order" : "pd");
     setFase("review");
   };
 
@@ -274,11 +276,22 @@ export function BestandScanModal({ open, projectId, projectNaam, onSluit }: { op
 
         {fase === "review" && (
           <div className="flex flex-wrap items-center gap-2 border-b border-ink-100 bg-ink-50/60 px-5 py-3">
-            <span className="text-xs font-semibold text-ink-600">PD-nummer</span>
-            <div className="flex items-stretch overflow-hidden rounded-lg border border-ink-200 bg-white focus-within:border-brand-400">
-              <span className="flex items-center bg-ink-50 px-2.5 font-mono text-sm font-bold text-ink-500">PD</span>
-              <input value={(pdNummer ?? "").replace(/^PD/i, "")} onChange={(e) => { const c = e.target.value.replace(/\D/g, "").slice(0, 12); setPdNummer(c ? "PD" + c : undefined); }} inputMode="numeric" placeholder="123456" className="w-28 px-2.5 py-1.5 font-mono text-sm outline-none" />
+            {/* PD-nummer óf ordernummer (22-12-2026): een ordernummer is altijd 8 cijfers, zonder "PD". */}
+            <span className="text-xs font-semibold text-ink-600">PD- of ordernummer</span>
+            <div className="flex overflow-hidden rounded-lg border border-ink-200 bg-white text-xs font-bold">
+              {(["pd", "order"] as const).map((k) => {
+                const aan = pdSoort === k;
+                return (
+                  <button key={k} type="button" onClick={() => { setPdSoort(k); const c = (pdNummer ?? "").replace(/\D/g, ""); setPdNummer(c ? (k === "order" ? c.slice(0, 8) : "PD" + c) : undefined); }}
+                    className={`px-2.5 py-1.5 ${aan ? "bg-brand-600 text-white" : "text-ink-500 hover:bg-ink-50"}`}>{k === "pd" ? "PD" : "Ordernr."}</button>
+                );
+              })}
             </div>
+            <div className="flex items-stretch overflow-hidden rounded-lg border border-ink-200 bg-white focus-within:border-brand-400">
+              {pdSoort === "pd" && <span className="flex items-center bg-ink-50 px-2.5 font-mono text-sm font-bold text-ink-500">PD</span>}
+              <input value={(pdNummer ?? "").replace(/^PD/i, "")} onChange={(e) => { const c = e.target.value.replace(/\D/g, "").slice(0, pdSoort === "order" ? 8 : 12); setPdNummer(c ? (pdSoort === "order" ? c : "PD" + c) : undefined); }} inputMode="numeric" placeholder={pdSoort === "order" ? "12345678" : "123456"} className="w-28 px-2.5 py-1.5 font-mono text-sm outline-none" />
+            </div>
+            {pdSoort === "order" && pdNummer && !/^\d{8}$/.test(pdNummer) && <span className="text-xs font-semibold text-amber-700">Een ordernummer heeft 8 cijfers</span>}
             <span className={`text-xs ${pdNummer ? "font-semibold text-green-700" : "text-ink-400"}`}>{pdNummer ? "✓ Uit de brieven gehaald — wordt meteen bij de map ingevuld" : "Niet gevonden in de brieven — vul het hier in"}</span>
           </div>
         )}
