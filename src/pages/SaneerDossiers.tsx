@@ -210,6 +210,28 @@ export function SaneerDossiers({ archiefExtra, initieelPd }: { archiefExtra?: Re
 
   const isLeiding = currentUser?.rol === "eigenaar" || currentUser?.rol === "beheer" || currentUser?.rol === "hr";
 
+  // 21-12-2026, op verzoek van Tijn: alle saneerdossiers die vóór 21-12 12:15 zijn aangemaakt eruit.
+  // Dit gebeurt hier, zodra de lijst geladen is (dan is de sessie er zeker), met de uitkomst in beeld.
+  const [opruim, setOpruim] = useState<{ bezig: boolean; weg: number; fouten: string[] } | null>(null);
+  useEffect(() => {
+    if (!isLeiding || !dossiers || opruim) return;
+    const GRENS = Date.parse("2026-12-21T11:15:00Z");
+    const tijd = (v: string) => { const t = Date.parse(String(v || "").replace(" ", "T") + (/[zZ]|[+-]\d\d:?\d\d$/.test(v || "") ? "" : "Z")); return Number.isFinite(t) ? t : 0; };
+    const oud = dossiers.filter((d) => tijd(d.aangemaakt_op) < GRENS);
+    if (!oud.length) return;
+    setOpruim({ bezig: true, weg: 0, fouten: [] });
+    void (async () => {
+      let weg = 0; const fouten: string[] = [];
+      for (const d of oud) {
+        const r = await verwijderDossier(d.pd_nummer);
+        if (r.ok) weg++; else fouten.push(`${d.gebouw || d.pd_nummer}: ${r.fout ?? "mislukt"}`);
+      }
+      setOpruim({ bezig: false, weg, fouten });
+      laad();
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dossiers, isLeiding]);
+
   // De telling moet over álle dossiers gaan, niet over wat er na de periodefilter overblijft —
   // anders zegt het tabblad "Archief (0)" terwijl er van vorig jaar tientallen in staan.
   const alle = useMemo(() => (dossiers ?? []).filter((d) => !regioKeuze || (d.regio ?? "").trim().toLowerCase() === regioKeuze.toLowerCase()), [dossiers, regioKeuze]);
@@ -264,6 +286,17 @@ export function SaneerDossiers({ archiefExtra, initieelPd }: { archiefExtra?: Re
           )}
         </div>
       </div>
+
+      {opruim && (opruim.bezig || opruim.fouten.length > 0) && (
+        <div className={`rounded-xl px-4 py-3 text-sm ${opruim.fouten.length ? "bg-red-50 text-red-700" : "bg-ink-100 text-ink-700"}`}>
+          {opruim.bezig ? "Bestaande dossiers worden verwijderd…" : (
+            <>
+              <b>{opruim.weg} verwijderd, {opruim.fouten.length} niet gelukt:</b>
+              <ul className="mt-1 list-disc pl-5">{opruim.fouten.slice(0, 8).map((f) => <li key={f}>{f}</li>)}</ul>
+            </>
+          )}
+        </div>
+      )}
 
       {/* Een dag van tevoren: vandaag nabellen en vandaag de herinnerings-sms versturen voor de afspraken van morgen. */}
       {tab === "overzicht" && dossiers && <SaneerBellijstMorgen dossiers={alle} />}
