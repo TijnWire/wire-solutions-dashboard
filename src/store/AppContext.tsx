@@ -2294,6 +2294,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, sbSessie, syncKlaar, gasProjecten, gasAdressen]);
 
+  // Straatnaam goed schrijven (21-12-2026): "Dirk Iii Straat" → "Dirk III Straat". Zet alleen iets om als
+  // het nog fout staat, dus dit kan gewoon blijven draaien.
+  useEffect(() => {
+    if (!hydrated || (supabaseAan && sbSessie && !syncKlaar)) return;
+    const fout = (t: string) => /^dirk\s*iii[\s-]*straat$/i.test(t.trim()) && t !== "Dirk III Straat";
+    if (!gasAdressen.some((a) => fout(a.straat))) return;
+    const nu = new Date().toISOString();
+    setGasAdressen((prev) => prev.map((a) => (fout(a.straat) ? { ...a, straat: "Dirk III Straat", bijgewerktOp: nu } : a)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, sbSessie, syncKlaar, gasAdressen]);
+
   const addBuurtaanpak: AppState["addBuurtaanpak"] = (b) => {
     const id = nextId("ba");
     setBuurtaanpak((prev) => [{ ...b, id }, ...prev]);
