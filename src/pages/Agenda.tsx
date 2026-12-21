@@ -243,7 +243,12 @@ export function Agenda() {
   // Kop: vandaag groot, wat er vandaag is, en een strook met de komende 7 dagen.
   const zichtbaarKomend = komend.filter((g) => zichtbareSoorten.has(g.soort));
   const vandaagLijst = zichtbaarKomend.filter((g) => valtOp(g, vandaagStr)).sort((a, b) => (a.tijd ?? "").localeCompare(b.tijd ?? ""));
-  const week7 = Array.from({ length: 7 }, (_, i) => toISO(new Date(vandaag.getFullYear(), vandaag.getMonth(), vandaag.getDate() + i)));
+  // Alleen werkdagen (21-12-2026): maandag t/m vrijdag van deze week; in het weekend de week erna.
+  const week7 = (() => {
+    const wd = (vandaag.getDay() + 6) % 7; // ma = 0
+    const maandag = new Date(vandaag.getFullYear(), vandaag.getMonth(), vandaag.getDate() - wd + (wd >= 5 ? 7 : 0));
+    return Array.from({ length: 5 }, (_, i) => toISO(new Date(maandag.getFullYear(), maandag.getMonth(), maandag.getDate() + i)));
+  })();
   const eerstvolgende = zichtbaarKomend.filter((g) => g.datum > vandaagStr && (g.soort === "verjaardag" || g.soort === "feestdag" || g.soort === "meeting")).sort((a, b) => a.datum.localeCompare(b.datum))[0];
   const dagenTot = (iso: string) => Math.round((new Date(iso + "T12:00:00").getTime() - new Date(vandaagStr + "T12:00:00").getTime()) / 86400000);
 
@@ -293,16 +298,16 @@ export function Agenda() {
             )}
           </div>
         </div>
-        {/* Strook met de komende 7 dagen: per soort een stipje */}
-        <div className="mt-5 grid grid-cols-7 gap-1.5">
+        {/* Strook met de werkdagen (ma t/m vr): per soort een stipje */}
+        <div className="mt-5 grid grid-cols-5 gap-1.5">
           {week7.map((iso, i) => {
             const d = new Date(iso + "T12:00:00");
             const items = zichtbaarKomend.filter((g) => valtOp(g, iso));
             const soorten = [...new Set(items.map((g) => g.soort))];
             return (
               <button key={iso} type="button" onClick={() => setPopupDag(iso)} style={{ ["--i" as string]: i }}
-                className={`op-in flex flex-col items-center gap-1 rounded-2xl px-1 py-2 transition ${i === 0 ? "bg-gradient-to-b from-orange-500 to-orange-600 text-white" : "bg-white/[.06] hover:bg-white/[.12]"}`}>
-                <span className={`text-[10px] font-bold uppercase ${i === 0 ? "text-white/85" : "text-white/50"}`}>{DAGEN[(d.getDay() + 6) % 7]}</span>
+                className={`op-in flex flex-col items-center gap-1 rounded-2xl px-1 py-2 transition ${iso === vandaagStr ? "bg-gradient-to-b from-orange-500 to-orange-600 text-white" : iso < vandaagStr ? "bg-white/[.03] text-white/45 hover:bg-white/[.08]" : "bg-white/[.06] hover:bg-white/[.12]"}`}>
+                <span className={`text-[10px] font-bold uppercase ${iso === vandaagStr ? "text-white/85" : "text-white/50"}`}>{DAGEN[(d.getDay() + 6) % 7]}</span>
                 <span className="text-lg font-extrabold leading-none">{d.getDate()}</span>
                 <span className="flex h-1.5 gap-0.5">{soorten.slice(0, 4).map((s) => <span key={s} className={`h-1.5 w-1.5 rounded-full ${SOORT_STIP[s]}`} />)}</span>
               </button>

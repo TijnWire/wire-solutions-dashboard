@@ -6,7 +6,11 @@ import { DatumKiezer } from "../components/DatumKiezer";
 import { Keuze } from "../components/Keuze";
 import { Card, Badge, Bevestig } from "../components/ui";
 import { BOETE_STATUSSEN, boeteRest, type Boete, type BoeteStatus } from "../lib/types";
-import { leesBijlage, downloadBijlage } from "../lib/bijlage";
+import { leesBijlage, downloadBijlage, openBijlage } from "../lib/bijlage";
+
+// Wie de boetes van iedereen mag zien en openen (21-12-2026): Tijn, Remon, Willem en Roxanne.
+// Alle anderen zien en openen alleen hun eigen boetes.
+const ZIET_ALLE_BOETES = ["u-tijn", "u-remon", "u-willem", "u-roxanne"];
 
 const euro = (n: number) => n.toLocaleString("nl-NL", { style: "currency", currency: "EUR" });
 const veld = "w-full rounded-lg border border-ink-200 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
@@ -179,12 +183,13 @@ export function Boetes() {
 
   if (!currentUser) return null;
   const isLeiding = currentUser.rol === "eigenaar" || currentUser.rol === "beheer" || currentUser.rol === "hr";
+  const zietAlles = ZIET_ALLE_BOETES.includes(currentUser.id);
   const naamVan = (id: string) => users.find((u) => u.id === id)?.naam ?? "Onbekend";
 
   if (modus === "formulier") return <BoeteForm bestaande={bewerk} onKlaar={() => setModus("lijst")} />;
 
-  let zichtbaar = isLeiding ? boetes : boetes.filter((b) => b.medewerkerId === currentUser.id);
-  if (isLeiding && medewerker) zichtbaar = zichtbaar.filter((b) => b.medewerkerId === medewerker);
+  let zichtbaar = zietAlles ? boetes : boetes.filter((b) => b.medewerkerId === currentUser.id);
+  if (zietAlles && medewerker) zichtbaar = zichtbaar.filter((b) => b.medewerkerId === medewerker);
   zichtbaar = [...zichtbaar].sort((a, b) => b.datum.localeCompare(a.datum));
   // Openstaand = wat er nog moet komen: bij "Via loon" telt alleen het deel dat nog niet is ingehouden.
   const openBedrag = zichtbaar.filter((b) => b.status === "Open" || b.status === "Via loon").reduce((s, b) => s + boeteRest(b), 0);
@@ -196,7 +201,7 @@ export function Boetes() {
           <PaginaIcoon />
         <div className="min-w-0">
           <h2 className="text-xl font-bold text-ink-900">Boetes</h2>
-          <p className="text-sm text-ink-500">{isLeiding ? "Registreer en beheer boetes van het team." : "Jouw boetes."}</p>
+          <p className="text-sm text-ink-500">{zietAlles ? (isLeiding ? "Registreer en beheer boetes van het team." : "De boetes van het team.") : "Jouw boetes. Tik op Boete openen om de bijgevoegde PDF te bekijken."}</p>
         </div>
         </div>
         {isLeiding && (
@@ -206,7 +211,7 @@ export function Boetes() {
         )}
       </div>
 
-      {isLeiding && (
+      {zietAlles && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-medium text-ink-600">Medewerker:</span>
           <div className="w-52"><Keuze value={medewerker} onChange={setMedewerker} altijdZoeken opties={[{ waarde: "", label: "Alle medewerkers" }, ...users.map((u) => ({ waarde: u.id, label: u.naam }))]} title="Filter op medewerker" /></div>
@@ -240,17 +245,27 @@ export function Boetes() {
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold text-ink-900">{b.omschrijving}</span>
                   <Badge tone={statusTone[b.status]}>{b.status}</Badge>
-                  {b.bestand && (
-                    <button type="button" onClick={() => downloadBijlage(b.bestand as string, b.bestandsnaam ?? "boete")} title={b.bestandsnaam} className="inline-flex items-center gap-1 rounded-full bg-ink-100 px-2 py-0.5 text-xs font-semibold text-ink-600 hover:bg-ink-200">
-                      <Paperclip className="h-3 w-3" /> PDF
-                    </button>
-                  )}
+
                 </div>
                 <div className="truncate text-xs text-ink-500">
-                  {isLeiding && `${naamVan(b.medewerkerId)} · `}
+                  {zietAlles && `${naamVan(b.medewerkerId)} · `}
                   {new Date(b.datum + "T00:00:00").toLocaleDateString("nl-NL")}
                   {b.notitie ? ` · ${b.notitie}` : ""}
                 </div>
+                {/* De binnengekomen boete zelf: iedereen opent die van zichzelf, Tijn/Remon/Willem/Roxanne van iedereen. */}
+                {b.bestand ? (
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <button type="button" onClick={() => openBijlage(b.bestand as string, b.bestandsnaam ?? "boete.pdf")} title={b.bestandsnaam}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-700">
+                      <Paperclip className="h-3.5 w-3.5" /> Boete openen
+                    </button>
+                    <button type="button" onClick={() => downloadBijlage(b.bestand as string, b.bestandsnaam ?? "boete.pdf")}
+                      className="rounded-lg border border-ink-200 px-2.5 py-1.5 text-xs font-semibold text-ink-600 hover:bg-ink-50">Downloaden</button>
+                    {b.bestandsnaam && <span className="truncate text-[11px] text-ink-400">{b.bestandsnaam}</span>}
+                  </div>
+                ) : (
+                  <div className="mt-1 text-[11px] text-ink-400">Geen PDF bijgevoegd.</div>
+                )}
                 {/* Loopt de boete via het loon, dan zie je hier hoever de aflossing is. */}
                 {b.status === "Via loon" && (
                   <div className="mt-1.5 max-w-xs space-y-1">

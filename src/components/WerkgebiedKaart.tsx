@@ -101,7 +101,7 @@ export function WerkgebiedKaart() {
 
       {/* De kaart */}
       <div className="relative mx-3 overflow-hidden rounded-2xl border border-white/[0.07] bg-black/25 sm:mx-4">
-        <svg viewBox={`0 0 1000 ${KAART_HOOGTE}`} className="block h-auto w-full select-none" role="img" aria-label="Kaart van Zuid-Holland en Utrecht met de werkgebieden Rotterdam, Den Haag en Utrecht">
+        <svg viewBox={`0 0 1000 ${KAART_HOOGTE}`} className="mx-auto block h-auto w-full select-none xl:max-h-[320px] 2xl:max-h-[360px]" role="img" aria-label="Kaart van Zuid-Holland en Utrecht met de werkgebieden Rotterdam, Den Haag en Utrecht">
           <defs>
             <linearGradient id="wk-vlak" x1="0" y1="0" x2="1" y2="1">
               <stop offset="0" stopColor="#6b3a10" stopOpacity="0.95" />

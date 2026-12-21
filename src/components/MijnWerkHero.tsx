@@ -55,50 +55,50 @@ export function MijnWerkHero({ voornaam, stats, tekst, kop }: { voornaam: string
         </svg>
       </div>
 
-      <div className="grid items-center gap-6 px-5 pt-9 sm:px-8 sm:pt-8 lg:grid-cols-[1.15fr_1fr] lg:gap-8 lg:px-10 lg:pt-10">
+      <div className="grid items-center gap-6 px-5 pt-9 sm:px-8 sm:pt-8 lg:grid-cols-[1.15fr_1fr] lg:gap-8 lg:px-10 lg:pt-10 xl:px-14 xl:pt-14 2xl:px-16 2xl:pt-16">
         {/* Logo: op de telefoon bovenaan, op een breed scherm rechts */}
-        <div className="mx-auto w-full max-w-[15rem] sm:max-w-[18rem] lg:order-2 lg:max-w-[22rem]">
+        <div className="mx-auto w-full max-w-[15rem] sm:max-w-[18rem] lg:order-2 lg:max-w-[22rem] xl:max-w-[26rem] 2xl:max-w-[30rem]">
           <LogoHero donker compact />
         </div>
 
         <div className="mw-op lg:order-1">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-orange-200/80">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-orange-200/80 xl:text-sm">
             {datum} <span className="mx-1.5 text-orange-200/40">/</span> week {weekNr(nu)}
           </p>
-          <h2 className="mt-2 text-[1.9rem] font-bold leading-[1.1] tracking-tight sm:text-4xl lg:text-[2.75rem]">
+          <h2 className="mt-2 text-[1.9rem] font-bold leading-[1.1] tracking-tight sm:text-4xl lg:text-[2.75rem] xl:text-6xl 2xl:text-7xl">
             {groet(nu.getHours())},<br className="hidden lg:block" /> <span className="text-orange-300">{voornaam}</span>
           </h2>
-          <p className="mt-3 max-w-md text-sm leading-relaxed text-orange-50/75">
+          <p className="mt-3 max-w-md text-sm leading-relaxed text-orange-50/75 xl:mt-5 xl:max-w-xl xl:text-lg">
             {tekst ?? "Dit staat er voor jou klaar vandaag. Werk je taken bij zodra je verder bent."}
           </p>
         </div>
       </div>
 
       {/* De drie tellers als knooppunten aan één draad */}
-      <div className="mw-op mw-op-2 mt-6 border-t border-white/10 bg-white/[0.04] px-5 py-5 backdrop-blur-[2px] sm:px-8 lg:mt-8 lg:px-10">
-        {kop && <div className="mb-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-orange-200/80">{kop}</div>}
+      <div className="mw-op mw-op-2 mt-6 border-t border-white/10 bg-white/[0.04] px-5 py-5 backdrop-blur-[2px] sm:px-8 lg:mt-8 lg:px-10 xl:px-14 xl:py-8 2xl:px-16">
+        {kop && <div className="mb-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-orange-200/80 xl:mb-5 xl:text-sm">{kop}</div>}
         <div className="grid grid-cols-[1fr_1fr_auto]">
           {stats.map((s, i) => {
             const Icon = s.icon;
             return (
               <div key={s.label} className={`min-w-0 ${i === stats.length - 1 ? "pr-1 sm:pr-6" : ""}`}>
                 <div className="flex items-center">
-                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border ${KNOOP[s.kleur]}`}>
-                    <Icon className="h-[18px] w-[18px]" />
+                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border xl:h-12 xl:w-12 ${KNOOP[s.kleur]}`}>
+                    <Icon className="h-[18px] w-[18px] xl:h-6 xl:w-6" />
                   </span>
                   {i < stats.length - 1 && <span aria-hidden="true" className="mw-draad mx-2 h-px flex-1 sm:mx-3" />}
                 </div>
-                <div className="mt-2.5 text-3xl font-bold tabular-nums leading-none sm:text-4xl">{s.value}</div>
-                <div className="mt-1 text-xs font-medium text-orange-50/70 sm:text-sm">{s.label}</div>
+                <div className="mt-2.5 text-3xl font-bold tabular-nums leading-none sm:text-4xl xl:mt-4 xl:text-6xl 2xl:text-7xl">{s.value}</div>
+                <div className="mt-1 text-xs font-medium text-orange-50/70 sm:text-sm xl:mt-2 xl:text-base">{s.label}</div>
               </div>
             );
           })}
         </div>
-        <div className="mt-4 flex items-center gap-3">
-          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Aandeel klaar">
+        <div className="mt-4 flex items-center gap-3 xl:mt-6">
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10 xl:h-2.5" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Aandeel klaar">
             <div className="h-full rounded-full bg-gradient-to-r from-orange-400 to-emerald-400 transition-[width] duration-700" style={{ width: `${pct}%` }} />
           </div>
-          <span className="shrink-0 text-xs font-semibold text-orange-50/70">{totaal ? `${pct}% klaar` : "Niets open"}</span>
+          <span className="shrink-0 text-xs font-semibold text-orange-50/70 xl:text-sm">{totaal ? `${pct}% klaar` : "Niets open"}</span>
         </div>
       </div>
     </section>

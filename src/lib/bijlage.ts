@@ -30,3 +30,19 @@ export function downloadBijlage(dataUrl: string, naam: string) {
   a.download = naam || "bijlage";
   a.click();
 }
+
+// Een bijlage (data-URL) openen in een nieuw tabblad. Browsers openen een data-URL niet meer direct,
+// daarom eerst omzetten naar een Blob. Lukt openen niet (pop-up geblokkeerd), dan downloaden we hem.
+export function openBijlage(dataUrl: string, naam: string) {
+  try {
+    const [kop, data] = dataUrl.split(",", 2);
+    const type = /data:([^;,]+)/.exec(kop)?.[1] ?? "application/octet-stream";
+    const bytes = /;base64/i.test(kop) ? Uint8Array.from(atob(data), (c) => c.charCodeAt(0)) : new TextEncoder().encode(decodeURIComponent(data));
+    const url = URL.createObjectURL(new Blob([bytes], { type }));
+    const venster = window.open(url, "_blank", "noopener");
+    if (!venster) downloadBijlage(dataUrl, naam);
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  } catch {
+    downloadBijlage(dataUrl, naam);
+  }
+}
