@@ -145,7 +145,7 @@ function ProjectLijst({ projecten: alleProjecten, kies, isLeiding }: { projecten
             const lijst = gasAdressen.filter((a) => a.projectId === p.id);
             const t = telling(lijst);
             return (
-              <Card key={p.id} className="wire-donker p-0">
+              <Card key={p.id} className="p-0">
                 <button type="button" onClick={() => kies(p.id)} className="flex w-full items-start gap-3 rounded-2xl p-4 text-left hover:bg-ink-50">
                   <div className="rounded-xl bg-brand-50 p-2.5 text-brand-600"><Flame className="h-5 w-5" /></div>
                   <div className="min-w-0 flex-1">
@@ -209,15 +209,21 @@ function AdreslijstKnop({ project, adressen }: { project: GasProject; adressen: 
   const isolatie = adressen.filter((a) => a.status === "weigert").length;
   const kies = (incl: boolean) => { setOpen(false); void exporteerGasAdreslijst(project, adressen, { inclIsolatie: incl }); };
   return (
-    <div className="relative">
+    <div className="relative min-w-0">
+      {/* Zelfde vorm en hoogte als de Excel-knop ernaast, zodat ze netjes naast elkaar staan. */}
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
-        className="inline-flex items-center gap-1.5 rounded-xl border border-ink-200 bg-white px-3 py-2 text-sm font-semibold text-ink-700 hover:bg-ink-50">
-        <Download className="h-4 w-4" /> Adreslijst <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`} />
+        className="flex h-full w-full min-w-0 items-center gap-2.5 rounded-2xl border border-ink-200 bg-white p-2.5 text-left transition hover:bg-ink-50 sm:p-3">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-ink-700 text-white"><Download className="h-5 w-5" /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-bold text-ink-900">Adreslijst</span>
+          <span className="block truncate text-[11px] text-ink-500">incl./excl. isolatie</span>
+        </span>
+        <ChevronDown className={`h-4 w-4 shrink-0 text-ink-400 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
         <>
           <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 z-40 mt-1.5 w-72 overflow-hidden rounded-xl border border-ink-200 bg-white shadow-xl">
+          <div className="absolute right-0 z-40 mt-1.5 w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-ink-200 bg-white shadow-xl">
             <button type="button" onClick={() => kies(true)} className="block w-full px-4 py-3 text-left hover:bg-ink-50">
               <span className="block text-sm font-semibold text-ink-900">Adressenlijst incl. isolatie</span>
               <span className="block text-xs text-ink-500">Alle {adressen.length} adressen · isolatie rood gemarkeerd</span>
@@ -261,16 +267,17 @@ function ProjectDetail({ project: p, adressen, terug, isLeiding }: { project: Ga
             {p.belnummer && <> · bewoners bellen <a href={`tel:${p.belnummer.replace(/[^0-9+]/g, "")}`} className="font-semibold text-brand-700">{p.belnummer}</a></>}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        {/* Excel links, adreslijst rechts — even breed en even hoog. */}
+        <div className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:min-w-[440px]">
+          <ExcelKnop titel="Excel planning" sub="planning voor Stedin" onClick={() => void exporteerGasPlanning(p, adressen)} />
           <AdreslijstKnop project={p} adressen={adressen} />
-          <ExcelKnop titel="Excel planning" sub="planning voor Stedin" onClick={() => void exporteerGasPlanning(p, adressen)} className="min-w-[200px]" />
         </div>
       </div>
 
       {/* De drie stappen, met de voortgang van elk */}
       <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
-        <Stap nr={1} titel="Brieven bezorgen" icon={Mail} waarde={t.brief} totaal={t.totaal} kleur="bg-sky-400" sub={t.totaal - t.brief ? `nog ${t.totaal - t.brief} te bezorgen` : "alle brieven bezorgd"} onClick={() => naar("brieven")} actief={tab === "overzicht" && modus === "brieven"} />
-        <Stap nr={2} titel="Afspraken maken" icon={Phone} waarde={t.afgesproken} totaal={t.totaal - t.weigert} kleur="bg-green-500"
+        <Stap nr={1} titel="Brieven bezorgd" icon={Mail} waarde={t.brief} totaal={t.totaal} kleur="bg-sky-400" sub={t.totaal - t.brief ? `nog ${t.totaal - t.brief} te bezorgen` : "alle brieven bezorgd"} onClick={() => naar("brieven")} actief={tab === "overzicht" && modus === "brieven"} />
+        <Stap nr={2} titel="Afspraken gemaakt" icon={Phone} waarde={t.afgesproken} totaal={t.totaal - t.weigert} kleur="bg-green-500"
           sub={`${pct(t.afgesproken, t.totaal - t.weigert)}% van de uitvoerbare adressen afgesproken`} onClick={() => naar("afspraak")} actief={tab === "overzicht" && modus === "afspraak"} />
         <Stap nr={3} titel="Nog af te spreken" icon={DoorOpen} waarde={t.teDoen} totaal={t.totaal} kleur="bg-amber-400" omgekeerd
           sub="nog in te plannen (zonder isolatie)" onClick={() => naar("afspraak")} actief={false} />
@@ -316,7 +323,7 @@ function Stap({ nr, titel, icon: Icon, waarde, totaal, kleur, sub, onClick, acti
 }) {
   return (
     <button type="button" onClick={onClick}
-      className={`wire-donker rounded-2xl border bg-white p-2.5 text-left shadow-card transition-all hover:shadow-cardhover sm:p-4 ${actief ? "border-brand-300 ring-2 ring-brand-300/60" : "border-ink-200"}`}>
+      className={`rounded-2xl border bg-white p-2.5 text-left shadow-card transition-all hover:shadow-cardhover sm:p-4 ${actief ? "border-brand-300 ring-2 ring-brand-100" : "border-ink-200"}`}>
       <div className="flex items-center gap-3">
         <div className="relative hidden rounded-xl bg-brand-50 p-2.5 text-brand-600 sm:block">
           <Icon className="h-5 w-5" />
@@ -392,7 +399,7 @@ export function Overzicht({ straten, modus, setModus, kiesAdres, gas = false }: 
         ))}
       </div>
 
-      <Card className="wire-donker p-4 sm:p-5">
+      <Card className="p-4 sm:p-5">
         <div className="mb-3 flex flex-wrap items-center gap-3">
           <div className="relative min-w-[12rem] flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />

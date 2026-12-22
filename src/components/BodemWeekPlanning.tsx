@@ -94,7 +94,7 @@ export function BodemWeekPlanning({ opdracht, users, onAdres }: {
   return (
     <div className="space-y-4">
       {/* Weekkiezer */}
-      <Card className="wire-donker p-4">
+      <Card className="p-4">
         <WeekBalk waarde={maandag} label={`Week ${weekNummer(maandag)}`} sub={weekBereik(maandag)}
           onVorige={() => setMaandag(verschuifWeek(maandag, -1))} onVolgende={() => setMaandag(verschuifWeek(maandag, 1))} onKies={(iso) => setMaandag(weekStartISO(iso))} />
         {weken.length > 0 && (
@@ -176,7 +176,7 @@ export function BodemWeekPlanning({ opdracht, users, onAdres }: {
       ) : week.length === 0 ? (
         <Card className="p-6 text-center text-sm text-ink-500">In deze week staan geen planningsdagen.</Card>
       ) : week.map((dag) => (
-        <Card key={dag.datum} className="wire-donker overflow-hidden p-0">
+        <Card key={dag.datum} className="overflow-hidden p-0">
           <div className="flex flex-wrap items-center gap-2 bg-amber-100/70 px-4 py-2.5">
             <span className="text-sm font-bold text-ink-900">{dag.naam}</span>
             <span className="text-sm text-ink-600">{dagKort(dag.datum)}</span>

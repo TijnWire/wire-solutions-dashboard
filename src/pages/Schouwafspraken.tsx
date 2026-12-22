@@ -245,7 +245,7 @@ export function Schouwafspraken({ soort = "schouw", extra, initieelMap }: { soor
             })() : null;
             const segS = (n: number) => `${sch?.totaal ? (n / sch.totaal) * 100 : 0}%`;
             return (
-              <Card key={m.sleutel} className={`wire-donker p-0 ${groen ? "!border-green-500 ring-1 ring-green-500/40" : ""}`}>
+              <Card key={m.sleutel} className={`p-0 ${groen ? "!border-green-300 !bg-green-50" : ""}`}>
                 <button type="button" onClick={() => setGekozen(m.sleutel)} className={`flex w-full items-start gap-3 rounded-2xl p-4 text-left ${groen ? "hover:bg-green-100/60" : "hover:bg-ink-50"}`}>
                   <div className={`rounded-xl p-2.5 ${groen ? "bg-green-600 text-white" : "bg-brand-50 text-brand-600"}`}>{groen ? <CheckCircle2 className="h-5 w-5" /> : <FolderOpen className="h-5 w-5" />}</div>
                   <div className="min-w-0 flex-1">
@@ -821,7 +821,7 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
       )}
 
       {/* Weekkiezer + download */}
-      <Card className="wire-donker p-4">
+      <Card className="p-4">
         <WeekBalk waarde={maandag} label={`Week ${nr}`} sub={weekBereik(maandag, true)}
           onVorige={() => setMaandag(verschuifWeek(maandag, -1))} onVolgende={() => setMaandag(verschuifWeek(maandag, 1))} onKies={(iso) => setMaandag(weekStartISO(iso))} />
         {wekenMetWerk.length > 0 && (
@@ -992,7 +992,7 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
         const open = tijdenDag === dag.datum;
         const vakken = [...new Set(dag.regels.filter((r) => r.eigenVak).map((r) => r.tijd))];
         return (
-          <Card key={dag.datum} className="wire-donker overflow-hidden p-0">
+          <Card key={dag.datum} className="overflow-hidden p-0">
             <div className="flex flex-wrap items-center gap-2 bg-amber-100/70 px-4 py-2.5">
               <span className="text-sm font-bold text-ink-900">{dag.naam}</span>
               <span className="text-sm text-ink-600">{dagKort(dag.datum)}</span>

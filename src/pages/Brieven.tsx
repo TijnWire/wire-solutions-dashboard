@@ -956,7 +956,7 @@ function MapRij({ naam, rondes, isLeiding, onOpen }: { naam: string; rondes: Bri
   };
 
   return (
-    <div className="wire-donker overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-card transition-shadow hover:shadow-cardhover">
+    <div className="overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-card transition-shadow hover:shadow-cardhover">
       <div className="flex items-center gap-2 px-4 py-3">
         <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-2 text-left" title="Map openen">
           <span className="shrink-0 rounded-lg bg-brand-50 p-2.5 text-brand-600"><Folder className="h-5 w-5" /></span>

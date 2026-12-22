@@ -364,7 +364,7 @@ export function SaneerDossiers({ initieelPd }: { archiefExtra?: ReactNode; initi
           <Loader2 className="h-4 w-4 animate-spin" /> Bezig met ophalen…
         </div>
       ) : zichtbaar.length === 0 ? (
-        <div className="wire-donker rounded-2xl border border-dashed border-ink-300 bg-white p-12 text-center">
+        <div className="rounded-2xl border border-dashed border-ink-300 bg-white p-12 text-center">
           <FolderOpen className="mx-auto h-10 w-10 text-ink-300" />
           <p className="mt-3 text-sm text-ink-500">
             {zoek ? `Geen dossier gevonden voor "${zoek}".`
@@ -378,7 +378,7 @@ export function SaneerDossiers({ initieelPd }: { archiefExtra?: ReactNode; initi
           {zichtbaar.map((d) => {
             const info = STATUS_INFO[d.status] ?? STATUS_INFO.nieuw;
             return (
-              <div key={d.pd_nummer} className="wire-donker overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-card transition-shadow hover:shadow-cardhover">
+              <div key={d.pd_nummer} className="overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-card transition-shadow hover:shadow-cardhover">
               <button
                 type="button"
                 onClick={() => setOpen(d.pd_nummer)}

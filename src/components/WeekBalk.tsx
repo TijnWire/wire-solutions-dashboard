@@ -13,8 +13,7 @@ export function WeekBalk({ waarde, label, sub, onVorige, onVolgende, onKies }: {
 }) {
   const pijl = "flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-ink-200 bg-white text-ink-600 shadow-sm transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700";
   return (
-    // In het WIRE-thema (22-12-2026): donker vak met oranje accent, overal waar door de weken wordt gebladerd.
-    <div className="wire-donker flex w-full items-center gap-2 rounded-2xl border p-1.5">
+    <div className="flex w-full items-center gap-2">
       <button type="button" onClick={onVorige} className={pijl} aria-label="Vorige"><ChevronLeft className="h-5 w-5" /></button>
       <div className="min-w-0 flex-1">
         <DatumKiezer
