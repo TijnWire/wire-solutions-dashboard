@@ -1,4 +1,5 @@
 import { PaginaIcoon } from "../components/PaginaIcoon";
+import { NieuwKnop } from "../components/GroteKnop";
 import { Fragment, useRef, useState } from "react";
 import {
   ArrowLeft, Plus, Building2, Trash2, MessageCircle, Phone, ChevronRight, ChevronDown,
@@ -567,7 +568,7 @@ function OudeSaneringen({ initieelSanering, inArchief, onOpen }: { initieelSaner
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" onClick={() => importInput.current?.click()} className="inline-flex items-center gap-2 rounded-lg border border-ink-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700" title="Excel-bestand inlezen als nieuw project"><FileUp className="h-4 w-4" /> Importeer Excel</button>
             <input ref={importInput} type="file" accept=".xlsx,.xls,.csv" aria-label="Excel inlezen" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) importeerNieuw(f); }} />
-            <button type="button" onClick={nieuwLeeg} className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700"><Plus className="h-4 w-4" /> Nieuw project</button>
+            <NieuwKnop titel="Nieuw project" sub="toevoegen" onClick={nieuwLeeg} className="min-w-[200px]" />
           </div>
         )}
       </div>

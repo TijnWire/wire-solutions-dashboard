@@ -2546,7 +2546,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const addSchouw: AppState["addSchouw"] = (s) => {
     const id = nextId("sa");
-    setSchouwafspraken((prev) => [{ ...s, id, aangemaakt: new Date().toISOString() }, ...prev]);
+    setSchouwafspraken((prev) => [{ ...s, id, aangemaakt: new Date().toISOString(), aangemaaktDoor: s.aangemaaktDoor ?? currentUserIdRef.current }, ...prev]);
     return id;
   };
   const updateSchouw: AppState["updateSchouw"] = (id, patch) =>

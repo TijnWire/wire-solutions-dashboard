@@ -984,9 +984,7 @@ export function Voorschouwen({ initieelMap }: { initieelMap?: string }) {
             {/* Een map aanmaken is hier de handeling waarmee je begint, dus die knop hoort er ook
                 uit te zien als een knop en niet als een randje. Zelfde maat en kleur als "Nieuwe
                 voorschouw" bovenaan. */}
-            <button type="button" onClick={nieuweMap} className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">
-              <FolderPlus className="h-4 w-4" /> Nieuwe map
-            </button>
+            <NieuwKnop titel="Nieuwe map" sub="adressen bundelen" icoon={FolderPlus} onClick={nieuweMap} className="min-w-[200px]" />
           </div>
 
           {/* Filter: alles vs alleen open (zonder foto). Mappen staan altijd op gebied gegroepeerd. */}

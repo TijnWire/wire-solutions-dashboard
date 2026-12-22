@@ -1,4 +1,5 @@
 import { pdTekst } from "../lib/pd";
+import { NieuwKnop } from "../components/GroteKnop";
 import { useEffect, useRef, useState } from "react";
 import { Plus, FolderKanban, X, FileScan, CalendarRange, Send, ArrowUpRight, Check, ChevronRight, Database, Trash2 } from "lucide-react";
 import { WerknemerKiezer } from "../components/WerknemerKiezer";
@@ -363,13 +364,7 @@ export function Projecten({ initieelProject }: { initieelProject?: string }) {
             </div>
             <p className="text-xs text-ink-400">De klantgegevens (adres, e-mailadres) beheer je bij <span className="font-semibold text-ink-500">Facturen → Opdrachtgevers</span>. Uurtarief en klant worden gebruikt om dit project op uren te factureren.</p>
           </div>
-          <button
-            type="button"
-            onClick={voegProjectToe}
-            className="mt-3 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700"
-          >
-            Project aanmaken
-          </button>
+          <NieuwKnop titel="Project aanmaken" sub="nieuw project" onClick={voegProjectToe} className="mt-3 min-w-[200px]" />
         </Card>
       )}
 

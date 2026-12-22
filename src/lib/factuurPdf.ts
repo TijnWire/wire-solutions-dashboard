@@ -82,7 +82,9 @@ async function maakFactuurPdfBytes(f: Factuur): Promise<Uint8Array> {
   lijn(36, 559, 302);
   tekst("Omschrijving", 195.5, 316.2, { bold: true });
   tekst("Aantal", 360.4, 316.2, { bold: true });
-  tekst("Tarief", 439.2, 316.2, { bold: true });
+  // Koppen recht boven de bedragen (22-12-2026): "Tarief" en "Bedrag" rechts uitgelijnd op hun kolom.
+  rechts("Tarief", xTariefR, 316.2, { bold: true });
+  rechts("Bedrag", xBedragR, 316.2, { bold: true });
   lijn(36, 559, 323);
 
   // ── PD-nummer als kopregel ──

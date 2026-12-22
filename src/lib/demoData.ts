@@ -106,7 +106,7 @@ export function maakDemoStart(nu = new Date()): DemoStart {
             const datum = werkdag(nu, -3 + Math.floor(r() * 12));
             const tel = telefoon(r);
             a.telefoon = tel;
-            schouwafspraken.push({ id: `sa-demo-${id}`, straat, huisnummer: String(nr), postcode: a.postcode, plaats: pl.naam, contactNaam: `Fam. ${kies(ACHTERNAMEN)}`, telefoon: tel, datum, tijd: kies(TIJDEN), soort: "bodem", toegewezenAan: pl.wie, status: "Ingepland", notitie: "", aangemaakt: gebeld, pdNummer: pl.pd });
+            schouwafspraken.push({ id: `sa-demo-${id}`, straat, huisnummer: String(nr), postcode: a.postcode, plaats: pl.naam, contactNaam: `Fam. ${kies(ACHTERNAMEN)}`, telefoon: tel, datum, tijd: kies(TIJDEN), soort: "bodem", toegewezenAan: pl.wie, status: "Ingepland", notitie: "", aangemaakt: gebeld, aangemaaktDoor: pl.wie, pdNummer: pl.pd });
             meld({ op: gebeld, wie: pl.wie, module: "Bodem", actie: "Afspraak gemaakt", wat: `${adres} · ${datum}`, sleutel: "bodem.afspraak" });
           } else if (k < 0.66) {
             a.status = "weigert";
@@ -160,7 +160,7 @@ export function maakDemoStart(nu = new Date()): DemoStart {
     const verleden = planDag && planDag < isoDag(nu);
     const status: Schouwafspraak["status"] = !planDag ? "In te plannen" : verleden ? (i % 7 === 3 ? "Geannuleerd" : "Uitgevoerd") : "Ingepland";
     const ingepland = tijdstip(werkdag(nu, -9 + (i % 3)), 11);
-    schouwafspraken.push({ id: `sa-demo-rot-${i + 1}`, straat, huisnummer: nr, postcode: "3011AA", plaats: "Rotterdam Demo", contactNaam: `Dhr./mevr. ${kies(ACHTERNAMEN)}`, telefoon: telefoon(r), datum: planDag, tijd: planDag ? kies(["08:00", "09:30", "11:00", "13:30", "15:00"]) : "", toegewezenAan: "d-lotte", status, notitie: "", aangemaakt: ingepland });
+    schouwafspraken.push({ id: `sa-demo-rot-${i + 1}`, straat, huisnummer: nr, postcode: "3011AA", plaats: "Rotterdam Demo", contactNaam: `Dhr./mevr. ${kies(ACHTERNAMEN)}`, telefoon: telefoon(r), datum: planDag, tijd: planDag ? kies(["08:00", "09:30", "11:00", "13:30", "15:00"]) : "", toegewezenAan: "d-lotte", status, notitie: "", aangemaakt: ingepland, aangemaaktDoor: DEMO_PLANNER.id });
     if (planDag) meld({ op: ingepland, wie: DEMO_PLANNER.id, module: "Schouw", actie: "Schouw ingepland", wat: `${straat} ${nr} · ${planDag}`, sleutel: "schouw.gepland" });
     else meld({ op: ingepland, wie: DEMO_PLANNER.id, module: "Schouw", actie: "Schouw aangemeld (nog in te plannen)", wat: `${straat} ${nr}`, sleutel: "schouw.inTePlannen" });
     if (status === "Uitgevoerd") meld({ op: tijdstip(planDag, 16), wie: "d-lotte", module: "Schouw", actie: "Schouw uitgevoerd", wat: `${straat} ${nr}`, sleutel: "schouw.uitgevoerd" });

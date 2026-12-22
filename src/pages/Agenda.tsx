@@ -1,4 +1,5 @@
 import { PaginaIcoon } from "../components/PaginaIcoon";
+import { NieuwKnop } from "../components/GroteKnop";
 import { useState, useEffect, useMemo } from "react";
 import { ChevronLeft, ChevronRight, Plus, X, Trash2, CalendarDays, Plane, CheckSquare, Square, Cake, Megaphone, PartyPopper, Video, type LucideIcon } from "lucide-react";
 import { useApp } from "../store/AppContext";
@@ -336,7 +337,7 @@ export function Agenda() {
             <div><label className={labelCls}>Tot en met</label><DatumKiezer value={vTot} onChange={setVTot} /></div>
           </div>
           <div><label className={labelCls}>Notitie (optioneel)</label><input value={vNotitie} onChange={(e) => setVNotitie(e.target.value)} placeholder="Bijv. reden of bijzonderheid" className={veld} /></div>
-          <button type="button" onClick={opslaanVerlof} className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700"><Plus className="h-4 w-4" /> {vType === "Ziek" ? "Invullen" : "Aanvragen"}</button>
+          <NieuwKnop titel={vType === "Ziek" ? "Ziekmelding invullen" : "Aanvragen"} sub={vType === "Ziek" ? "komt binnen bij Roxanne" : "verlof aanvragen"} onClick={opslaanVerlof} className="w-full sm:w-auto sm:min-w-[220px]" />
           <p className="text-xs text-ink-400">{vType === "Ziek" ? "Je ziekmelding komt binnen bij Roxanne." : "Je aanvraag komt binnen bij Roxanne om goed te keuren."}</p>
         </Card>
       )}

@@ -1,4 +1,5 @@
 import { pdTekst } from "../lib/pd";
+import { ProjectInzichten } from "../components/ProjectInzichten";
 import { useMemo, useState } from "react";
 import { Briefcase, Users, Receipt, AlertTriangle, Search, X, CalendarClock, CalendarCheck, ChevronLeft, ChevronRight } from "lucide-react";
 import { lopendWerk, type WerkItem, type WerkSoort, type WeekKeuze } from "../lib/werkOverzicht";
@@ -124,6 +125,7 @@ export function Projectbeheer() {
         </div>
       </section>
 
+
       {tab === "vandaag" ? (
         <Dagafspraken ingebed />
       ) : (
@@ -190,6 +192,9 @@ export function Projectbeheer() {
           )}
         </>
       )}
+
+      {/* Inzichten en het logboek van ingediende afspraken — alleen voor Tijn, Remon, Roxanne en Willem. */}
+      <ProjectInzichten />
     </div>
   );
 }

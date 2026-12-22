@@ -532,6 +532,7 @@ export type Schouwafspraak = {
   status: SchouwStatus;
   notitie: string;
   aangemaakt: string; // ISO
+  aangemaaktDoor?: string; // user id — wie de afspraak in het systeem zette (logboek projectbeheer, 22-12-2026)
   pdNummer?: string; // optioneel Stedin PD-nummer — koppelt de schouw aan de boekhouding
   gearchiveerd?: boolean;   // uit de actieve lijst, bewaard onder "Archief" — nooit weggegooid
   gearchiveerdOp?: string;  // ISO

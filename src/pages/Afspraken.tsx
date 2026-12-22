@@ -1,4 +1,5 @@
 import { PaginaIcoon } from "../components/PaginaIcoon";
+import { NieuwKnop } from "../components/GroteKnop";
 import { useState } from "react";
 import {
   Plus,
@@ -654,9 +655,7 @@ export function Afspraken({ initieelLocatie }: { initieelLocatie?: string }) {
           <p className="text-sm text-ink-500">{isLeiding ? "Overzicht per woonwijk, straat of appartement." : "Jouw toegewezen afspraken."}</p>
         </div>
         </div>
-        <button type="button" onClick={() => setModus("nieuw")} className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-700">
-          <Plus className="h-4 w-4" /> Nieuwe afspraakgroep
-        </button>
+        <NieuwKnop titel="Nieuwe afspraakgroep" sub="afspraken plannen" onClick={() => setModus("nieuw")} className="min-w-[200px]" />
       </div>
 
       {/* Vervallen afspraken — waarschuwing + contactgegevens om de betrokkenen te informeren */}

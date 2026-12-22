@@ -1,4 +1,5 @@
 import { PaginaIcoon } from "../components/PaginaIcoon";
+import { NieuwKnop } from "../components/GroteKnop";
 import { useEffect, useState } from "react";
 import { Plus, ArrowLeft, Download, Pencil, Trash2, Upload, Wallet, Car, AlertTriangle, Wand2, Check, CheckSquare, Square, ClipboardList } from "lucide-react";
 import { useApp } from "../store/AppContext";
@@ -468,9 +469,7 @@ export function Loonstroken({ loonWeek }: { loonWeek?: string }) {
         </div>
         {isLeiding && (
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={() => { setBewerk(undefined); setModus("formulier"); }} className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-700">
-              <Plus className="h-4 w-4" /> Nieuwe loonstrook
-            </button>
+            <NieuwKnop titel="Nieuwe loonstrook" sub="loonstrook toevoegen" onClick={() => { setBewerk(undefined); setModus("formulier"); }} className="min-w-[200px]" />
           </div>
         )}
       </div>

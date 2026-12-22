@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { NieuwKnop } from "../components/GroteKnop";
 import { Search, Plus, Pencil, Trash2, ChevronDown, BookOpen, ArrowLeft } from "lucide-react";
 import { useApp } from "../store/AppContext";
 import { Card, Bevestig } from "../components/ui";
@@ -85,9 +86,7 @@ export function Kennisbank() {
           </div>
         </div>
         {isLeiding && (
-          <button type="button" onClick={() => { setBewerk(undefined); setModus("formulier"); }} className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-700">
-            <Plus className="h-4 w-4" /> Nieuw artikel
-          </button>
+          <NieuwKnop titel="Nieuw artikel" sub="kennisbank" onClick={() => { setBewerk(undefined); setModus("formulier"); }} className="min-w-[200px]" />
         )}
       </div>
 

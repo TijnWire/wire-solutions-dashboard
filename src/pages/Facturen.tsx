@@ -341,7 +341,7 @@ function OpdrachtgeverBeheer({ onKlaar }: { onKlaar: () => void }) {
                 <ArrowDownToLine className="h-4 w-4" /> Standaardlijst importeren ({nogTeImporteren})
               </button>
             )}
-            <button type="button" onClick={() => start()} className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-700"><Plus className="h-4 w-4" /> Nieuwe opdrachtgever</button>
+            <NieuwKnop titel="Nieuwe opdrachtgever" sub="toevoegen" onClick={() => start()} className="min-w-[200px]" />
           </div>
         )}
       </div>

@@ -1,4 +1,5 @@
 import { PaginaIcoon } from "../components/PaginaIcoon";
+import { NieuwKnop } from "../components/GroteKnop";
 import { useState } from "react";
 import {
   Search, Plus, ArrowLeft, MapPin, Phone, Mail, Trash2, X,
@@ -329,7 +330,7 @@ export function Klanten({ initieelKey }: { initieelKey?: string }) {
           <p className="text-sm text-ink-500">Eén centraal archief — zoek elk adres terug met alle historie en foto's.</p>
         </div>
         </div>
-        {isLeiding && <button type="button" onClick={() => setNieuw(true)} className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-700"><Plus className="h-4 w-4" /> Nieuwe klant</button>}
+        {isLeiding && <NieuwKnop titel="Nieuwe klant" sub="klant toevoegen" onClick={() => setNieuw(true)} className="min-w-[200px]" />}
       </div>
 
       {/* Twee even grote tabbladen: Projecten (afgeronde projecten) eerst, dan Adressen (centraal adresarchief) */}
