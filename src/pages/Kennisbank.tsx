@@ -62,13 +62,13 @@ export function Kennisbank() {
   if (!currentUser) return null;
   // Alleen Tijn en Roxanne voegen artikelen toe, bewerken of verwijderen ze (14-12-2026).
   const isLeiding = currentUser.id === "u-tijn" || currentUser.id === "u-roxanne";
-  const categorieën = [...new Set(kennis.map((k) => k.categorie))];
+  const categorieën = [...new Set(kennis.flatMap((k) => [k.categorie, ...(k.ookIn ?? [])]))];
 
   if (modus === "formulier") return <ArtikelForm bestaande={bewerk} categorieën={categorieën} onKlaar={() => setModus("lijst")} />;
 
   const q = zoek.trim().toLowerCase();
   const gefilterd = kennis.filter((k) => {
-    if (categorie !== "Alle" && k.categorie !== categorie) return false;
+    if (categorie !== "Alle" && k.categorie !== categorie && !(k.ookIn ?? []).includes(categorie)) return false;
     if (!q) return true;
     return (k.titel + " " + k.inhoud + " " + k.categorie).toLowerCase().includes(q);
   });
@@ -130,7 +130,7 @@ export function Kennisbank() {
                       <ChevronDown className={`h-5 w-5 shrink-0 text-orange-200/70 transition-transform ${uit ? "rotate-180" : ""}`} />
                       <div className="min-w-0">
                         <div className="truncate text-sm font-semibold text-white">{k.titel}</div>
-                        <span className="text-xs text-orange-200/60">{k.categorie}</span>
+                        <span className="text-xs text-orange-200/60">{[k.categorie, ...(k.ookIn ?? [])].join(" · ")}</span>
                       </div>
                     </button>
                     {isLeiding && (

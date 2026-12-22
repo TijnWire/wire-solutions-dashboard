@@ -15,7 +15,22 @@ export const SEED_INSTELLINGEN: Instellingen = {
   claudeKey: "",
 };
 
+// Veelgestelde vragen over het werk (22-12-2026) — antwoorden van Tijn. Staan ook onder hun onderwerp.
+export const KENNIS_FAQ_2212: KennisArtikel[] = [
+  { id: "kb-faq-1", categorie: "Veelgestelde vragen", ookIn: ["Stedin-procedures"], titel: "Wat doe ik als een bewoner niet thuis is?", inhoud: "Laat altijd een kaartje met ons telefoonnummer in de bus achter, zodat de bewoner zelf contact kan opnemen. Zet het adres in de app op 'Niet thuis'." },
+  { id: "kb-faq-3", categorie: "Veelgestelde vragen", ookIn: ["Stedin-procedures"], titel: "Hoe verzet ik een afspraak die al gepland staat?", inhoud: "Een afspraak verzetten gaat altijd in overleg met onze planning en de planning van Stedin. Spreek dus niet zelf een nieuwe datum af, maar geef het verzoek door." },
+  { id: "kb-faq-4", categorie: "Veelgestelde vragen", ookIn: ["Stedin-procedures"], titel: "Wat als een adres niet bestaat of niet op de lijst staat?", inhoud: "Noteer op papier om welke adressen het gaat en geef dit door aan de planning. Zo kan het worden nagekeken en eventueel aan de lijst worden toegevoegd." },
+  { id: "kb-faq-5", categorie: "Veelgestelde vragen", ookIn: ["Personeelszaken"], titel: "Hoe meld ik me ziek?", inhoud: "Ziekmelden doe je bij Willem en Roxanne. Doe dit zo vroeg mogelijk, vóór de start van je werkdag. Vul daarna ook de ziekmelding in de app in." },
+  { id: "kb-faq-6", categorie: "Veelgestelde vragen", ookIn: ["Werkinstructies"], titel: "Wat neem ik mee op een werkdag?", inhoud: "Je pas/legitimatie, je map, kaartjes met ons telefoonnummer en een opgeladen telefoon." },
+  { id: "kb-faq-7", categorie: "Veelgestelde vragen", ookIn: ["Stedin-procedures", "Personeelszaken"], titel: "Hoe laat begint een werkdag?", inhoud: "Stedin begint hun werkzaamheden tussen 08:00 en 08:30. Vanaf dat tijdstip moeten wij bereikbaar zijn." },
+  { id: "kb-faq-10", categorie: "Veelgestelde vragen", ookIn: ["Stedin-procedures"], titel: "Wat als de bewoner een andere taal spreekt?", inhoud: "Probeer het eerst online met Google Translate. Lukt dat niet, probeer het dan via een kennis van de bewoner die eventueel Nederlands spreekt." },
+  { id: "kb-faq-12", categorie: "Veelgestelde vragen", ookIn: ["Personeelszaken"], titel: "Hoe ver van tevoren vraag ik verlof aan?", inhoud: "Verlof moet minimaal 2 weken van tevoren worden aangevraagd. Voor verlof in de zomervakantie moet je het eerder aangeven." },
+  { id: "kb-faq-13", categorie: "Veelgestelde vragen", ookIn: ["Personeelszaken"], titel: "Wat gebeurt er met een boete?", inhoud: "Boetes worden ingehouden van het salaris of moeten persoonlijk betaald worden via het CJIB." },
+  { id: "kb-faq-15", categorie: "Veelgestelde vragen", ookIn: ["Werkinstructies"], titel: "Wat doe ik als de app niet synchroniseert?", inhoud: "Bel Tijn. Let op: zonder verbinding kunnen antwoorden niet worden opgeslagen, waardoor anderen de gegevens niet kunnen zien. Zorg dus altijd voor een stabiele verbinding." },
+];
+
 export const SEED_KENNIS: KennisArtikel[] = [
+  ...KENNIS_FAQ_2212,
   // Veelgestelde vragen
   { id: "kb-1", categorie: "Veelgestelde vragen", titel: "Valt de stroom of het gas uit tijdens de werkzaamheden?", inhoud: "Nee. Bij een voorschouw of het bezorgen van brieven raken wij niets aan de installatie. Alleen bij een daadwerkelijke meteraanpassing kan de levering heel kort onderbroken worden — dat melden we altijd vooraf aan de klant." },
   { id: "kb-2", categorie: "Veelgestelde vragen", titel: "Moet de klant thuis zijn?", inhoud: "Voor een voorschouw of afspraak is het fijn als er iemand thuis is, zodat de werknemer toegang heeft tot de meterkast. Voor het bezorgen van brieven hoeft niemand thuis te zijn." },

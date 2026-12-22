@@ -599,6 +599,8 @@ export type Instellingen = {
 export type KennisArtikel = {
   id: string;
   categorie: string;
+  /** Extra onderwerpen waaronder het artikel ook staat (bijv. "Stedin-procedures"). */
+  ookIn?: string[];
   titel: string;
   inhoud: string;
 };

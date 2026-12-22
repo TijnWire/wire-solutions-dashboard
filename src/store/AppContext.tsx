@@ -84,7 +84,7 @@ import {
   SEED_UREN,
   SEED_AGENDA_ITEMS,
   SEED_TODOS,
-  SEED_KENNIS,
+  SEED_KENNIS, KENNIS_FAQ_2212,
   SEED_INSTELLINGEN,
   SEED_KLANTEN,
   SEED_OPDRACHTGEVERS,
@@ -2326,6 +2326,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setGasAdressen((prev) => prev.map((a) => (fout(a.straat) ? { ...a, straat: "Dirk III Straat", bijgewerktOp: nu } : a)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, sbSessie, syncKlaar, gasAdressen]);
+
+  // Nieuwe veelgestelde vragen (22-12-2026) één keer toevoegen aan de kennisbank. Wat al bestaat of
+  // bewust verwijderd is, komt niet terug; bestaande artikelen krijgen hun extra onderwerpen.
+  useEffect(() => {
+    if (!hydrated || DEMO || (supabaseAan && sbSessie && !syncKlaar)) return;
+    const weg = deletesRef.current["kennis"] ?? {};
+    const ontbreekt = KENNIS_FAQ_2212.filter((a) => !weg[a.id] && !kennis.some((k) => k.id === a.id));
+    const zonderOnderwerp = KENNIS_FAQ_2212.filter((a) => kennis.some((k) => k.id === a.id && !k.ookIn));
+    if (!ontbreekt.length && !zonderOnderwerp.length) return;
+    setKennis((prev) => [
+      ...ontbreekt.filter((a) => !prev.some((k) => k.id === a.id)),
+      ...prev.map((k) => { const n = KENNIS_FAQ_2212.find((a) => a.id === k.id); return n && !k.ookIn ? { ...k, ookIn: n.ookIn } : k; }),
+    ]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, sbSessie, syncKlaar, kennis]);
 
   const addBuurtaanpak: AppState["addBuurtaanpak"] = (b) => {
     const id = nextId("ba");
