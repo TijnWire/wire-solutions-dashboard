@@ -365,7 +365,7 @@ export function SaneerDossiers({ initieelPd }: { archiefExtra?: ReactNode; initi
           <Loader2 className="h-4 w-4 animate-spin" /> Bezig met ophalen…
         </div>
       ) : zichtbaar.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-ink-300 bg-white p-12 text-center">
+        <div className="wire-donker rounded-2xl border border-dashed border-ink-300 bg-white p-12 text-center">
           <FolderOpen className="mx-auto h-10 w-10 text-ink-300" />
           <p className="mt-3 text-sm text-ink-500">
             {zoek ? `Geen dossier gevonden voor "${zoek}".`

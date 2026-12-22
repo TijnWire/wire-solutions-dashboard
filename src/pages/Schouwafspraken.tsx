@@ -821,7 +821,7 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
       )}
 
       {/* Weekkiezer + download */}
-      <Card className="p-4">
+      <Card className="wire-donker p-4">
         <WeekBalk waarde={maandag} label={`Week ${nr}`} sub={weekBereik(maandag, true)}
           onVorige={() => setMaandag(verschuifWeek(maandag, -1))} onVolgende={() => setMaandag(verschuifWeek(maandag, 1))} onKies={(iso) => setMaandag(weekStartISO(iso))} />
         {wekenMetWerk.length > 0 && (
@@ -992,7 +992,7 @@ function MapDetail({ overzicht, terug }: { overzicht: MapOverzicht; terug: () =>
         const open = tijdenDag === dag.datum;
         const vakken = [...new Set(dag.regels.filter((r) => r.eigenVak).map((r) => r.tijd))];
         return (
-          <Card key={dag.datum} className="overflow-hidden p-0">
+          <Card key={dag.datum} className="wire-donker overflow-hidden p-0">
             <div className="flex flex-wrap items-center gap-2 bg-amber-100/70 px-4 py-2.5">
               <span className="text-sm font-bold text-ink-900">{dag.naam}</span>
               <span className="text-sm text-ink-600">{dagKort(dag.datum)}</span>

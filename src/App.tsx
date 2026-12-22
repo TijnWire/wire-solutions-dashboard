@@ -46,7 +46,6 @@ import { Dagafspraken } from "./pages/Dagafspraken";
 import { Instellingen } from "./pages/Instellingen";
 import { DemoInzichten } from "./pages/DemoInzichten";
 import { DemoBalk, DemoLive } from "./components/DemoLive";
-import { DEMO } from "./lib/demo";
 import { meldingenVoor, type Melding } from "./lib/meldingen";
 import { zoekResultaten, type ZoekItem, type AdresRegel } from "./lib/zoeken";
 import { GebruikersToegang } from "./pages/GebruikersToegang";
@@ -265,7 +264,7 @@ export default function App() {
         </div>
       )}
 
-      <div className={`flex min-w-0 flex-1 flex-col ${DEMO ? "demo-nacht" : DONKER.has(active) ? "thema-donker" : ""}`}>
+      <div className={`flex min-w-0 flex-1 flex-col ${DONKER.has(active) ? "thema-donker" : ""}`}>
         <Topbar
           title={titel}
           onMenu={onMenu}

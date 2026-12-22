@@ -840,7 +840,8 @@ export function Voorschouwen({ initieelMap }: { initieelMap?: string }) {
     <div key="overzicht" className="space-y-3 sm:space-y-6 animate-slide-in-left">
       {/* Boven de titel, net als bij TAUW en de rest. Hij stond hier eronder, en dan lees je eerst
           een kop en pas daarna dat je op een ander beeld kunt staan. */}
-      {isLeiding && <WerkTabs tab={tab} setTab={setTab} klaar={gereedeMappen.length} archief={gearchiveerdeMappen.length} />}
+      {/* "Klaar voor Stedin" staat sinds 22-12-2026 als knop naast "Nieuwe voorschouw" (op verzoek). */}
+      {isLeiding && <WerkTabs tab={tab} setTab={setTab} klaar={gereedeMappen.length} archief={gearchiveerdeMappen.length} zonderStedin />}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-start gap-3">
@@ -863,12 +864,18 @@ export function Voorschouwen({ initieelMap }: { initieelMap?: string }) {
             <Plus className="h-4 w-4" />
             Nieuwe voorschouw
           </button>
+          {isLeiding && (
+            <button type="button" onClick={() => setTab("stedin")}
+              className="inline-flex items-center gap-2 rounded-lg border border-ink-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 hover:bg-ink-50">
+              <Send className="h-4 w-4" /> Klaar voor Stedin{gereedeMappen.length ? ` (${gereedeMappen.length})` : ""}
+            </button>
+          )}
         </div>
       </div>
 
       {/* Mini-overzicht */}
       <div className="grid grid-cols-3 gap-4">
-        <Card className="flex flex-col items-start gap-1.5 p-3 sm:flex-row sm:items-center sm:gap-3 sm:p-4">
+        <Card className="wire-donker flex flex-col items-start gap-1.5 p-3 sm:flex-row sm:items-center sm:gap-3 sm:p-4">
           <div className="rounded-xl bg-brand-50 p-2.5 text-brand-600">
             <ClipboardCheck className="h-5 w-5" />
           </div>
@@ -877,7 +884,7 @@ export function Voorschouwen({ initieelMap }: { initieelMap?: string }) {
             <div className="text-xs text-ink-500">Totaal</div>
           </div>
         </Card>
-        <Card className="flex flex-col items-start gap-1.5 p-3 sm:flex-row sm:items-center sm:gap-3 sm:p-4">
+        <Card className="wire-donker flex flex-col items-start gap-1.5 p-3 sm:flex-row sm:items-center sm:gap-3 sm:p-4">
           <div className="rounded-xl bg-green-50 p-2.5 text-green-600">
             <FileText className="h-5 w-5" />
           </div>
@@ -886,7 +893,7 @@ export function Voorschouwen({ initieelMap }: { initieelMap?: string }) {
             <div className="text-xs text-ink-500">Ingediend</div>
           </div>
         </Card>
-        <Card className="flex flex-col items-start gap-1.5 p-3 sm:flex-row sm:items-center sm:gap-3 sm:p-4">
+        <Card className="wire-donker flex flex-col items-start gap-1.5 p-3 sm:flex-row sm:items-center sm:gap-3 sm:p-4">
           <div className="rounded-xl bg-orange-50 p-2.5 text-orange-600">
             <Pencil className="h-5 w-5" />
           </div>

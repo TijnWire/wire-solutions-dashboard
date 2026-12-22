@@ -144,7 +144,7 @@ function ProjectLijst({ projecten: alleProjecten, kies, isLeiding }: { projecten
             const lijst = gasAdressen.filter((a) => a.projectId === p.id);
             const t = telling(lijst);
             return (
-              <Card key={p.id} className="p-0">
+              <Card key={p.id} className="wire-donker p-0">
                 <button type="button" onClick={() => kies(p.id)} className="flex w-full items-start gap-3 rounded-2xl p-4 text-left hover:bg-ink-50">
                   <div className="rounded-xl bg-brand-50 p-2.5 text-brand-600"><Flame className="h-5 w-5" /></div>
                   <div className="min-w-0 flex-1">
@@ -317,7 +317,7 @@ function Stap({ nr, titel, icon: Icon, waarde, totaal, kleur, sub, onClick, acti
 }) {
   return (
     <button type="button" onClick={onClick}
-      className={`rounded-2xl border bg-white p-2.5 text-left shadow-card transition-all hover:shadow-cardhover sm:p-4 ${actief ? "border-brand-300 ring-2 ring-brand-100" : "border-ink-200"}`}>
+      className={`wire-donker rounded-2xl border bg-white p-2.5 text-left shadow-card transition-all hover:shadow-cardhover sm:p-4 ${actief ? "border-brand-300 ring-2 ring-brand-300/60" : "border-ink-200"}`}>
       <div className="flex items-center gap-3">
         <div className="relative hidden rounded-xl bg-brand-50 p-2.5 text-brand-600 sm:block">
           <Icon className="h-5 w-5" />
@@ -393,7 +393,7 @@ export function Overzicht({ straten, modus, setModus, kiesAdres, gas = false }: 
         ))}
       </div>
 
-      <Card className="p-4 sm:p-5">
+      <Card className="wire-donker p-4 sm:p-5">
         <div className="mb-3 flex flex-wrap items-center gap-3">
           <div className="relative min-w-[12rem] flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
