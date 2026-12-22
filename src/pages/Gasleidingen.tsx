@@ -1,4 +1,5 @@
 import { WerkTabs, type WerkTab } from "../components/WerkTabs";
+import { NieuwKnop } from "../components/GroteKnop";
 import { ExcelKnop } from "../components/GroteKnop";
 import { DocumentKnop } from "../components/DocumentKnop";
 import { PaginaIcoon } from "../components/PaginaIcoon";
@@ -98,7 +99,7 @@ function ProjectLijst({ projecten: alleProjecten, kies, isLeiding }: { projecten
         <PaginaIcoon />
       <div className="min-w-0">
         <h2 className="text-xl font-bold text-ink-900">Gasleidingen</h2>
-        <p className="text-sm text-ink-500">Vervangen van de bestaande gasleidingen. Per plaats een project: brieven bezorgen, afspraken maken (telefonisch of aan de deur) en inplannen in twee tijdsblokken per dag.</p>
+        <p className="text-sm text-ink-500">Vervangen van de bestaande gasleidingen. Per plaats een project: brieven bezorgen, afspraken maken en inplannen in twee of meer tijdsblokken per dag, afhankelijk van de grootte van de ploeg.</p>
       </div>
       </div>
 
@@ -114,10 +115,7 @@ function ProjectLijst({ projecten: alleProjecten, kies, isLeiding }: { projecten
               className="inline-flex items-center justify-center gap-2 rounded-xl border border-ink-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 hover:bg-ink-50 disabled:opacity-60">
               {bezig ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} Adreslijst (PDF/Excel)
             </button>
-            <button type="button" onClick={maak} disabled={!naam.trim()}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-40">
-              <Plus className="h-4 w-4" /> Project aanmaken
-            </button>
+            <NieuwKnop titel="Project aanmaken" sub="nieuwe plaats" onClick={maak} disabled={!naam.trim()} />
             <input ref={invoer} type="file" accept=".pdf,.xlsx,.xls,.csv" className="hidden" aria-label="Adreslijst kiezen"
               onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void lees(f); }} />
           </div>

@@ -21,6 +21,8 @@ const ziekDitJaar = (verlof: Verlof[], userId: string, jaar: number) =>
 export const vrijeDagen = (u: User, verlof: Verlof[], jaar: number) => basisDagen(u) + (ziekDitJaar(verlof, u.id, jaar) ? 0 : BONUS_GEEN_ZIEKTE);
 
 // Opgenomen vakantie/verlof (werkdagen) binnen een periode; ziekte telt niet mee tegen de vrije dagen.
+const ZIET_ALLE_VRIJE_DAGEN = ["u-tijn", "u-remon", "u-roxanne", "u-willem", "d-tijn"];
+
 export function opgenomenDagen(verlof: Verlof[], userId: string, van: string, tot: string): number {
   return verlof
     .filter((v) => v.medewerkerId === userId && v.status === "Goedgekeurd" && (v.type === "Vakantie" || v.type === "Verlof"))
@@ -39,9 +41,10 @@ export function VrijeDagen() {
   const [detailId, setDetailId] = useState<string | null>(null);
 
   if (!currentUser) return null;
-  const isLeiding = currentUser.rol === "eigenaar" || currentUser.rol === "beheer" || currentUser.rol === "hr";
-  // Werknemers zien uitsluitend hun eigen vrije dagen (alleen-lezen), nooit die van collega's.
-  const eigen = !isLeiding;
+  // Iedereen ziet uitsluitend zijn eigen vrije dagen, nooit die van collega's — behalve Tijn, Remon,
+  // Roxanne en Willem: zij zien (en beheren) iedereen (22-12-2026). In de demo is dat de demo-leiding.
+  const zietIedereen = ZIET_ALLE_VRIJE_DAGEN.includes(currentUser.id);
+  const eigen = !zietIedereen;
 
   const jaar = new Date().getFullYear();
   const jaarStart = `${jaar}-01-01`, jaarEind = `${jaar}-12-31`;

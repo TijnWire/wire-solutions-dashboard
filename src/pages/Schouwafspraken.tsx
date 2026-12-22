@@ -1,4 +1,5 @@
 import { DocumentKnop } from "../components/DocumentKnop";
+import { NieuwKnop } from "../components/GroteKnop";
 import { PaginaIcoon } from "../components/PaginaIcoon";
 import { pdTekst } from "../lib/pd";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -134,9 +135,7 @@ export function Schouwafspraken({ soort = "schouw", extra, initieelMap }: { soor
             <span className="mt-1 block text-xs text-ink-400">De medewerker staat bij deze map in Projectbeheer.</span>
           </label>
         </Card>
-        <button type="button" onClick={bevestig} disabled={!opzet.plaats.trim()} className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-3 text-sm font-bold text-white hover:bg-brand-700 disabled:opacity-40">
-          <FolderPlus className="h-4 w-4" /> Map aanmaken
-        </button>
+        <NieuwKnop titel="Map aanmaken" sub="bodemonderzoek" icoon={FolderPlus} onClick={bevestig} disabled={!opzet.plaats.trim()} className="min-w-[220px]" />
       </div>
     );
   }
@@ -163,9 +162,7 @@ export function Schouwafspraken({ soort = "schouw", extra, initieelMap }: { soor
             placeholder="Bijvoorbeeld Rotterdam"
             className={veld + " min-w-0 flex-1"}
           />
-          <button type="button" onClick={maakMap} disabled={!nieuw.trim()} className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-700 disabled:opacity-40">
-            <FolderPlus className="h-4 w-4" /> Map aanmaken
-          </button>
+          <NieuwKnop titel="Map aanmaken" sub={bodem ? "bodemonderzoek" : "stad / plaats"} icoon={FolderPlus} onClick={maakMap} disabled={!nieuw.trim()} className="shrink-0" />
         </div>
       </Card>
 

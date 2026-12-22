@@ -1,5 +1,5 @@
 import { BlancoBerekening, blancoTotaal } from "../components/BlancoBerekening";
-import { NieuwKnop } from "../components/GroteKnop";
+import { NieuwKnop, ExcelKnop } from "../components/GroteKnop";
 import { pdLabel } from "../lib/pd";
 import { DocumentKnop } from "../components/DocumentKnop";
 import { exporteerDocumentenExcel } from "../lib/excel";
@@ -1679,7 +1679,7 @@ export function Brieven({ initieelRonde, initieelMap }: { initieelRonde?: string
         </div>
         <div className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:min-w-[440px]">
           <NieuwKnop titel="Nieuwe ronde" sub="brieven bezorgen" onClick={() => setNieuw(true)} />
-          <NieuwKnop titel="Brieven-PDF" sub="importeren" icoon={FileUp} onClick={() => setScanOpen(true)} />
+          <ExcelKnop titel="Brieven-PDF" sub="importeren" icoon={FileUp} onClick={() => setScanOpen(true)} />
         </div>
       </div>
       <BestandScanModal open={scanOpen} projectId="" projectNaam="Brieven" onSluit={() => setScanOpen(false)} />

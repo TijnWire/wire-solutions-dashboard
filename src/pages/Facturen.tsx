@@ -1,4 +1,5 @@
 import { toegewezenIds } from "../lib/toewijzing";
+import { NieuwKnop } from "../components/GroteKnop";
 import { PaginaIcoon } from "../components/PaginaIcoon";
 import { pdLabel, pdOpFactuur } from "../lib/pd";
 import { useEffect, useState } from "react";
@@ -99,7 +100,13 @@ function FactuurForm({ bestaande, initieel, onKlaar, onOpgeslagen }: { bestaande
   const addRegel = (regel: FactuurRegel) => set({ regels: [...f.regels, regel] });
   // Bij Brieven/Uren: nog lege omschrijving-regels vervallen, zodat alleen de toegevoegde regel blijft.
   // Een regel met al een omschrijving (bijv. "Auto") blijft gewoon staan.
-  const addPreset = (regel: FactuurRegel) => set({ regels: [...f.regels.filter((r) => r.omschrijving.trim() !== ""), regel] });
+  // 22-12-2026: staan er regels met prijs € 0 (bijv. "Bodemonderzoek Vreeland"), dan krijgen díe het tarief
+  // van de gekozen knop (Uurloon € 47,50 of Brieven € 2,20) — er komt dan geen extra regel bij.
+  const addPreset = (regel: FactuurRegel) => {
+    const echt = f.regels.filter((r) => r.omschrijving.trim() !== "");
+    if (echt.some((r) => !r.prijs)) return set({ regels: echt.map((r) => (r.prijs ? r : { ...r, prijs: regel.prijs })) });
+    set({ regels: [...echt, regel] });
+  };
   const delRegel = (i: number) => set({ regels: f.regels.filter((_, idx) => idx !== i) });
   // Uurloon bij bodemonderzoek (16-12-2026): het aantal = het aantal afspraken in de bodemmap(pen) met dit PD-nummer.
   const pdSchoon = (v?: string) => (v ?? "").replace(/\s+/g, "").toUpperCase();
@@ -238,7 +245,7 @@ function FactuurForm({ bestaande, initieel, onKlaar, onOpgeslagen }: { bestaande
         <div className="flex flex-wrap items-center gap-2">
           {presetsVan(bedrijf).map((p) => (
             <button key={p.id} type="button" onClick={() => addPreset({ omschrijving: p.label, aantal: isUurloon(p.label) && bodemAfspraken ? bodemAfspraken : 1, prijs: p.prijs })} className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 px-2.5 py-1.5 text-sm font-semibold text-ink-700 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700">
-            <Plus className="h-4 w-4" /> {p.label} ({euro(p.prijs)})
+            <Plus className="h-4 w-4" /> {f.regels.some((r) => r.omschrijving.trim() && !r.prijs) ? `${p.label} (${euro(p.prijs)}) → bij € 0` : `${p.label} (${euro(p.prijs)})`}
           </button>
           ))}
           <button type="button" onClick={() => addRegel({ omschrijving: "", aantal: 1, prijs: 0 })} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-brand-600 hover:bg-brand-50">
@@ -889,9 +896,7 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
           <button type="button" onClick={() => setModus("nummering")} className="inline-flex items-center gap-2 rounded-xl border border-ink-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 hover:bg-ink-50">
             <Hash className="h-4 w-4 text-ink-500" /> Nummering
           </button>
-          <button type="button" onClick={nieuweLege} className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-700">
-            <Plus className="h-4 w-4" /> Nieuwe factuur
-          </button>
+          <NieuwKnop titel="Nieuwe factuur" sub="factuur opstellen" onClick={nieuweLege} className="min-w-[200px]" />
         </div>
       </div>
 

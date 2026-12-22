@@ -100,10 +100,9 @@ const FASES: { fase: Fase; kleur: string; tekst: string; icon: LucideIcon }[] = 
 ];
 
 export function Werkprocessen() {
-  const [keuze, setKeuze] = useState<string>(() => {
-    try { return localStorage.getItem("wire.werkproces") || "brieven"; } catch { return "brieven"; }
-  });
-  const kies = (k: string) => { setKeuze(k); try { localStorage.setItem("wire.werkproces", k); } catch { /* */ } };
+  // 22-12-2026: je begint altijd bij Brieven (helemaal links), ook als je eerder een ander proces open had.
+  const [keuze, setKeuze] = useState<string>("brieven");
+  const kies = (k: string) => setKeuze(k);
   const wp = WERKPROCESSEN.find((w) => w.key === keuze) ?? WERKPROCESSEN[0];
   const Icon = wp.icon;
   let nr = 0;
