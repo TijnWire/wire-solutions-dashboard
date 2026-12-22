@@ -1,4 +1,5 @@
 import { PaginaIcoon } from "../components/PaginaIcoon";
+import { NieuwKnop } from "../components/GroteKnop";
 import { Fragment, useEffect, useState } from "react";
 import { ArrowLeft, Plus, Shovel, FolderOpen, Trash2, MessageCircle, Phone, Navigation, FileDown, FileUp, Mail, Check, ChevronRight, ChevronDown, X, UserPlus, RotateCcw, Footprints, Search, Pencil, Archive } from "lucide-react";
 import { useApp } from "../store/AppContext";
@@ -959,9 +960,7 @@ export function Tauw({ initieelTauw }: { initieelTauw?: string }) {
         </div>
         </div>
         {isLeiding && (
-          <button type="button" onClick={() => setNieuw(true)} className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">
-            <Plus className="h-4 w-4" /> Nieuwe opdracht
-          </button>
+          <NieuwKnop titel="Nieuwe opdracht" sub="bodemonderzoek" onClick={() => setNieuw(true)} className="min-w-[210px]" />
         )}
       </div>
 

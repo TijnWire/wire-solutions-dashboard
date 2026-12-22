@@ -156,7 +156,7 @@ export function VrijeDagen() {
             const over = totaal - op;
             return (
               <button key={u.id} type="button" onClick={() => setDetailId(u.id)} className="block w-full text-left">
-                <Card className="space-y-3 p-4 transition-colors hover:border-brand-300 hover:bg-brand-50/30">
+                <Card className="wire-donker space-y-3 p-4 transition-colors hover:border-brand-300">
                   <div className="flex items-center gap-2.5">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink-800 text-sm font-semibold text-white">{u.initialen}</span>
                     <div className="min-w-0 flex-1">

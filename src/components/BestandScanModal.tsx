@@ -114,7 +114,7 @@ function ScanReview({
   );
 }
 
-export function BestandScanModal({ open, projectId, projectNaam, onSluit }: { open: boolean; projectId: string; projectNaam: string; onSluit: () => void }) {
+export function BestandScanModal({ open, projectId, projectNaam, onSluit, doelMap, doelPd }: { open: boolean; projectId: string; projectNaam: string; onSluit: () => void; doelMap?: string; doelPd?: string }) {
   const { instellingen, rondes, klanten, addRonde, updateRonde, addKlant, addAfspraak } = useApp();
   const { navigeer } = useNav();
   const [fase, setFase] = useState<Fase>("idle");
@@ -193,8 +193,9 @@ export function BestandScanModal({ open, projectId, projectNaam, onSluit }: { op
 
   const bevestig = () => {
     // Alle rondes uit dit ene bestand in één map groeperen (de bestandsnaam zonder extensie).
-    const mapNaam = bestandsnaam.replace(/\.[^.]+$/, "").trim() || undefined;
-    const { aantal } = bevestigOpslaan(rijen, doel, { projectId, projectNaam, mapNaam, pdNummer, rondes, addRonde, updateRonde, addKlant, addAfspraak });
+    // Vanuit een bestaande opdracht (22-12-2026): de straten komen in die map, met zijn PD-/ordernummer.
+    const mapNaam = doelMap || bestandsnaam.replace(/\.[^.]+$/, "").trim() || undefined;
+    const { aantal } = bevestigOpslaan(rijen, doel, { projectId, projectNaam, mapNaam, pdNummer: pdNummer || doelPd, rondes, addRonde, updateRonde, addKlant, addAfspraak });
     setResultaat(aantal);
     setFase("klaar");
   };

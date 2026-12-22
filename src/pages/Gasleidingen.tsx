@@ -1,4 +1,5 @@
 import { WerkTabs, type WerkTab } from "../components/WerkTabs";
+import { ExcelKnop } from "../components/GroteKnop";
 import { DocumentKnop } from "../components/DocumentKnop";
 import { PaginaIcoon } from "../components/PaginaIcoon";
 import { pdTekst } from "../lib/pd";
@@ -262,9 +263,7 @@ function ProjectDetail({ project: p, adressen, terug, isLeiding }: { project: Ga
         </div>
         <div className="flex flex-wrap gap-2">
           <AdreslijstKnop project={p} adressen={adressen} />
-          <button type="button" onClick={() => void exporteerGasPlanning(p, adressen)} className="inline-flex items-center gap-1.5 rounded-xl bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700">
-            <Download className="h-4 w-4" /> Planning voor Stedin (Excel)
-          </button>
+          <ExcelKnop titel="Excel planning" sub="planning voor Stedin" onClick={() => void exporteerGasPlanning(p, adressen)} className="min-w-[200px]" />
         </div>
       </div>
 

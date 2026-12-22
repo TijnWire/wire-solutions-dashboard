@@ -1,4 +1,5 @@
 import { DocumentKnop } from "../components/DocumentKnop";
+import { NieuwKnop } from "../components/GroteKnop";
 import { DEMO } from "../lib/demo";
 import { PaginaIcoon } from "../components/PaginaIcoon";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -290,9 +291,7 @@ export function SaneerDossiers({ initieelPd }: { archiefExtra?: ReactNode; initi
         </div>
         <div className="flex flex-wrap gap-2">
           {isLeiding && (
-            <button type="button" onClick={() => setNieuw(true)} className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">
-              <Plus className="h-4 w-4" /> Nieuwe sanering
-            </button>
+            <NieuwKnop titel="Nieuwe sanering" sub="dossier aanmaken" onClick={() => setNieuw(true)} className="min-w-[210px]" />
           )}
         </div>
       </div>
@@ -379,7 +378,7 @@ export function SaneerDossiers({ initieelPd }: { archiefExtra?: ReactNode; initi
           {zichtbaar.map((d) => {
             const info = STATUS_INFO[d.status] ?? STATUS_INFO.nieuw;
             return (
-              <div key={d.pd_nummer} className="overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-card transition-shadow hover:shadow-cardhover">
+              <div key={d.pd_nummer} className="wire-donker overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-card transition-shadow hover:shadow-cardhover">
               <button
                 type="button"
                 onClick={() => setOpen(d.pd_nummer)}

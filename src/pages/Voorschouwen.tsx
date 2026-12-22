@@ -1,4 +1,5 @@
 import { DocumentKnop } from "../components/DocumentKnop";
+import { NieuwKnop, ExcelKnop } from "../components/GroteKnop";
 import { PaginaIcoon } from "../components/PaginaIcoon";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -632,7 +633,7 @@ export function Voorschouwen({ initieelMap }: { initieelMap?: string }) {
             {gearchiveerdeMappen.map((m) => {
               const n = voorschouwen.filter((v) => v.mapId === m.id).length;
               return (
-                <Card key={m.id} className="flex flex-wrap items-center gap-3 p-4">
+                <Card key={m.id} className="wire-donker flex flex-wrap items-center gap-3 p-4">
                   <div className="rounded-lg bg-ink-100 p-2.5 text-ink-500"><FolderArchive className="h-5 w-5" /></div>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-semibold text-ink-900">{m.naam}</div>
@@ -856,20 +857,8 @@ export function Voorschouwen({ initieelMap }: { initieelMap?: string }) {
         </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={nieuw}
-            className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700"
-          >
-            <Plus className="h-4 w-4" />
-            Nieuwe voorschouw
-          </button>
-          {isLeiding && (
-            <button type="button" onClick={() => setTab("stedin")}
-              className="inline-flex items-center gap-2 rounded-lg border border-ink-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 hover:bg-ink-50">
-              <Send className="h-4 w-4" /> Klaar voor Stedin{gereedeMappen.length ? ` (${gereedeMappen.length})` : ""}
-            </button>
-          )}
+          <NieuwKnop titel="Nieuwe voorschouw" sub="adres vastleggen" onClick={nieuw} className="min-w-[200px]" />
+          {isLeiding && <ExcelKnop titel={`Klaar voor Stedin${gereedeMappen.length ? ` (${gereedeMappen.length})` : ""}`} sub="controleren en versturen" icoon={Send} onClick={() => setTab("stedin")} className="min-w-[200px]" />}
         </div>
       </div>
 

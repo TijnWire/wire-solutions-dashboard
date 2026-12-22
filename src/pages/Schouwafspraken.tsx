@@ -245,7 +245,7 @@ export function Schouwafspraken({ soort = "schouw", extra, initieelMap }: { soor
             })() : null;
             const segS = (n: number) => `${sch?.totaal ? (n / sch.totaal) * 100 : 0}%`;
             return (
-              <Card key={m.sleutel} className={`p-0 ${groen ? "!border-green-300 !bg-green-50" : ""}`}>
+              <Card key={m.sleutel} className={`wire-donker p-0 ${groen ? "!border-green-500 ring-1 ring-green-500/40" : ""}`}>
                 <button type="button" onClick={() => setGekozen(m.sleutel)} className={`flex w-full items-start gap-3 rounded-2xl p-4 text-left ${groen ? "hover:bg-green-100/60" : "hover:bg-ink-50"}`}>
                   <div className={`rounded-xl p-2.5 ${groen ? "bg-green-600 text-white" : "bg-brand-50 text-brand-600"}`}>{groen ? <CheckCircle2 className="h-5 w-5" /> : <FolderOpen className="h-5 w-5" />}</div>
                   <div className="min-w-0 flex-1">

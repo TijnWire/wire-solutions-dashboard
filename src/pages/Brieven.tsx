@@ -1,4 +1,5 @@
 import { BlancoBerekening, blancoTotaal } from "../components/BlancoBerekening";
+import { NieuwKnop } from "../components/GroteKnop";
 import { pdLabel } from "../lib/pd";
 import { DocumentKnop } from "../components/DocumentKnop";
 import { exporteerDocumentenExcel } from "../lib/excel";
@@ -812,6 +813,7 @@ function NieuweRonde({ onKlaar }: { onKlaar: (mapNaam?: string) => void }) {
   const { addRonde, users, currentUser, rondes } = useApp();
   const [plaats, setPlaats] = useState("");
   const [pdCijfers, setPdCijfers] = useState("");
+  const [pdSoort, setPdSoort] = useState<"pd" | "order">("pd");
   const [toegewezen, setToegewezen] = useState<string[]>(
     currentUser?.rol === "monteur" ? [currentUser.id] : []
   );
@@ -836,7 +838,7 @@ function NieuweRonde({ onKlaar }: { onKlaar: (mapNaam?: string) => void }) {
       toegewezenOp: toegewezenAan ? new Date().toISOString() : undefined,
       adressen: [],
       regio: afleidRegio("", basis),
-      pdNummer: pdWaarde(pdCijfers),
+      pdNummer: pdWaarde(pdCijfers, pdSoort),
     });
     onKlaar(mapNaam);
   };
@@ -853,7 +855,7 @@ function NieuweRonde({ onKlaar }: { onKlaar: (mapNaam?: string) => void }) {
       <h2 className="text-lg font-bold text-ink-900 sm:text-xl">Nieuwe brievenronde</h2>
 
       <Card className="space-y-4 p-5">
-        <PdVeld cijfers={pdCijfers} onChange={setPdCijfers} />
+        <PdVeld cijfers={pdCijfers} onChange={setPdCijfers} soort={pdSoort} onSoort={setPdSoort} />
         <label className="block">
           <span className="mb-1.5 block text-sm font-medium text-ink-700">Plaats / wijk</span>
           <input value={plaats} onChange={(e) => setPlaats(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") maak(); }} placeholder="Rotterdam-Noord" className={inputCls} />
@@ -954,7 +956,7 @@ function MapRij({ naam, rondes, isLeiding, onOpen }: { naam: string; rondes: Bri
   };
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-card transition-shadow hover:shadow-cardhover">
+    <div className="wire-donker overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-card transition-shadow hover:shadow-cardhover">
       <div className="flex items-center gap-2 px-4 py-3">
         <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-2 text-left" title="Map openen">
           <span className="shrink-0 rounded-lg bg-brand-50 p-2.5 text-brand-600"><Folder className="h-5 w-5" /></span>
@@ -996,6 +998,7 @@ function MapDetail({ naam, rondes, isLeiding, onOpenRonde, onTerug }: { naam: st
   const [naamBewerk, setNaamBewerk] = useState<string | null>(null);
   const [pdBewerk, setPdBewerk] = useState(false);
   const [routeOpen, setRouteOpen] = useState(false);
+  const [pdfOpen, setPdfOpen] = useState(false);
   const [blancoOpen, setBlancoOpen] = useState(false);
   // Bevestigen opdracht (16-12-2026): straten die ter controle bij de leidinggevende liggen in één keer bevestigen.
   const terControle = rondes.filter((r) => r.status === "ter_controle");
@@ -1003,7 +1006,8 @@ function MapDetail({ naam, rondes, isLeiding, onOpenRonde, onTerug }: { naam: st
   const [vraagBoek, setVraagBoek] = useState(false);
   const [boekKlaar, setBoekKlaar] = useState(0); // >0 → succes-popup met aantal verzonden adressen
   const [sel, setSel] = useState<Set<string>>(new Set()); // geselecteerde adres-id's voor bulk-acties
-  const [tikModus, setTikModus] = useState<BriefStatus | null>(null); // null = selecteren; anders zet één tik direct deze status
+  // 22-12-2026: geen tik-modus meer — één tik op een adres zet hem op gegooid (groen), nog een tik terug.
+  const tikModus: BriefStatus | null = "Gegooid";
   const [voegToe, setVoegToe] = useState(false); // handmatig adres-formulier open
   const [nieuw, setNieuw] = useState({ straat: "", huisnummer: "", toevoeging: "", postcode: "", plaats: "" });
   const nu = () => new Date().toISOString();
@@ -1083,7 +1087,6 @@ function MapDetail({ naam, rondes, isLeiding, onOpenRonde, onTerug }: { naam: st
 
   // Tik-modus: één tik zet direct de gekozen status (nog een keer tikken = terug naar Te doen). Zo vink je
   // tijdens het lopen snel af wat je hebt gedaan — zonder eerst te selecteren — en gooi je nooit dubbel.
-  const kiesTikModus = (m: BriefStatus | null) => { setTikModus(m); setSel(new Set()); };
   const tikModusLabel = tikModus === "Gegooid" ? "afgegooid" : tikModus === "Blanco" ? "blanco" : "";
   const tikModusDot = tikModus === "Gegooid" ? "bg-green-500" : "bg-sky-500";
   const zetAdresStatus = (adresId: string, status: BriefStatus) => {
@@ -1116,6 +1119,7 @@ function MapDetail({ naam, rondes, isLeiding, onOpenRonde, onTerug }: { naam: st
 
   return (
     <div className="space-y-4">
+      <BestandScanModal open={pdfOpen} projectId="" projectNaam="Brieven" doelMap={naam} doelPd={pd || undefined} onSluit={() => setPdfOpen(false)} />
       <button type="button" onClick={onTerug} className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-500 hover:text-ink-800"><ArrowLeft className="h-4 w-4" /> Terug naar overzicht</button>
 
       <div className="overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-card">
@@ -1206,22 +1210,9 @@ function MapDetail({ naam, rondes, isLeiding, onOpenRonde, onTerug }: { naam: st
             </div>
           )}
 
-          {/* Tik-modus: kies een actie en tik dan adressen (of een straatnaam) aan om ze meteen te markeren.
-              Zo loop je de wijk en vink je per bus af — zonder eerst te selecteren, dus nooit dubbel gooien. */}
+          {/* Tik een adres aan = gegooid (groen); nog een keer tikken zet hem terug. Met "Alles selecteren"
+              zet je in één keer alles op gegooid of terug. */}
           <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2 rounded-xl bg-ink-50 px-3 py-2">
-              <span className="text-xs font-semibold text-ink-600">Tik-modus:</span>
-              <button type="button" onClick={() => kiesTikModus(null)} className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${tikModus === null ? "bg-brand-600 text-white" : "border border-ink-200 bg-white text-ink-600 hover:bg-ink-50"}`}>Selecteren</button>
-              <button type="button" onClick={() => kiesTikModus("Gegooid")} className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${tikModus === "Gegooid" ? "bg-green-600 text-white" : "border border-ink-200 bg-white text-green-700 hover:bg-green-50"}`}><span className={`h-2 w-2 rounded-full ${tikModus === "Gegooid" ? "bg-white" : "bg-green-500"}`} /> Afgooien</button>
-              {tikModus && <button type="button" onClick={() => kiesTikModus(null)} className="ml-auto rounded-lg px-2.5 py-1.5 text-xs font-semibold text-ink-500 hover:bg-ink-100 hover:text-ink-800">Klaar</button>}
-            </div>
-
-            {/* De selectiebalk verandert van gezicht zodra er iets gekozen is: zonder selectie een
-                rustige regel met uitleg, mét selectie oranje met het aantal erin. Dan zie je meteen
-                dat de knoppen ernaast op die selectie slaan en niet op de hele straat. */}
-            {tikModus ? (
-              <p className="px-1 text-xs text-ink-500">Tik een adres aan om het op <b className="text-ink-700">{tikModusLabel}</b> te zetten, of tik <b className="text-ink-700">Hele straat</b> om alle adressen van die straat in één keer te zetten. Nog een keer tikken zet het terug op te doen.</p>
-            ) : (
               <div className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border px-3 py-2.5 transition-colors ${
                 sel.size > 0 ? "border-brand-200 bg-brand-50" : "border-ink-200 bg-white"}`}>
                 <button type="button" onClick={selecteerAlles}
@@ -1242,17 +1233,20 @@ function MapDetail({ naam, rondes, isLeiding, onOpenRonde, onTerug }: { naam: st
                     </div>
                   </>
                 ) : (
-                  <span className="ml-auto text-xs text-ink-400">Of kies hierboven een tik-modus en tik de adressen aan die je hebt gedaan.</span>
+                  <span className="ml-auto text-xs text-ink-400">Tik een adres aan: dan is hij gegooid (groen). Nog een keer tikken zet hem terug.</span>
                 )}
               </div>
-            )}
           </div>
 
           <div className="space-y-3">
             {straten.length === 0 && (
-              <p className="rounded-xl border border-dashed border-ink-200 bg-ink-50/60 px-4 py-5 text-center text-sm text-ink-500">
-                Nog geen adressen in deze opdracht. Voeg ze toe met <b className="text-ink-700">Adres toevoegen</b> hieronder.
-              </p>
+              <div className="rounded-xl border border-dashed border-ink-200 bg-ink-50/60 px-4 py-5 text-center text-sm text-ink-500">
+                <p>Nog geen adressen in deze opdracht. Lees de brieven-PDF in, of voeg adressen los toe met <b className="text-ink-700">Adres toevoegen</b> hieronder.</p>
+                <button type="button" onClick={() => setPdfOpen(true)}
+                  className="mt-3 inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">
+                  <FileUp className="h-4 w-4" /> Brieven-PDF invoegen
+                </button>
+              </div>
             )}
             {straten.map((r) => {
               const straatIds = r.adressen.filter((a) => !a.ontbreekt).map((a) => a.id);
@@ -1683,23 +1677,9 @@ export function Brieven({ initieelRonde, initieelMap }: { initieelRonde?: string
           <p className="text-sm text-ink-500">Looproutes, ontbrekende huisnummers en bedrijfspanden.</p>
         </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setScanOpen(true)}
-            className="inline-flex items-center gap-2 rounded-lg border border-ink-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 hover:bg-ink-50"
-          >
-            <FileUp className="h-4 w-4" />
-            Brieven-PDF importeren
-          </button>
-          <button
-            type="button"
-            onClick={() => setNieuw(true)}
-            className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700"
-          >
-            <Plus className="h-4 w-4" />
-            Nieuwe ronde
-          </button>
+        <div className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:min-w-[440px]">
+          <NieuwKnop titel="Nieuwe ronde" sub="brieven bezorgen" onClick={() => setNieuw(true)} />
+          <NieuwKnop titel="Brieven-PDF" sub="importeren" icoon={FileUp} onClick={() => setScanOpen(true)} />
         </div>
       </div>
       <BestandScanModal open={scanOpen} projectId="" projectNaam="Brieven" onSluit={() => setScanOpen(false)} />
