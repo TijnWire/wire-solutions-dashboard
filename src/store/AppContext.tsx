@@ -7,6 +7,7 @@ import { ROTTERDAM_RENE_W52 } from "../lib/rotterdamReneW52";
 import { ROTTERDAM_DANNY_W52 } from "../lib/rotterdamDannyW52";
 import { ROTTERDAM_DANNY_W53 } from "../lib/rotterdamDannyW53";
 import { ROTTERDAM_RENE_W53 } from "../lib/rotterdamReneW53";
+import { DEN_HAAG_PATRICK_W53 } from "../lib/denHaagPatrickW53";
 import { DEN_HAAG_PATRICK_W52 } from "../lib/denHaagPatrickW52";
 import { DEN_HAAG_ANTHONY_W52 } from "../lib/denHaagAnthonyW52";
 import { SANEER_CHECKLIST_VOORBEELDEN } from "../lib/saneerChecklistVoorbeelden";
@@ -1894,6 +1895,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // Week 53 (24-12-2026), zelfde manier.
       { regels: ROTTERDAM_DANNY_W53, prefix: "sa-rot-danny-w53", plaats: "Rotterdam (2) Danny", wie: "u-danny" },
       { regels: ROTTERDAM_RENE_W53, prefix: "sa-rot-rene-w53", plaats: "Rotterdam (1) Rene", wie: "u-rene" },
+      { regels: DEN_HAAG_PATRICK_W53, prefix: "sa-dh-patrick-w53", plaats: "Den Haag (1) Patrick", wie: "u-patrick" },
       { regels: DEN_HAAG_PATRICK_W52, prefix: "sa-dh-patrick-w52", plaats: "Den Haag (1) Patrick", wie: "u-patrick" },
       { regels: DEN_HAAG_ANTHONY_W52, prefix: "sa-dh-anthony-w52", plaats: "Den Haag (2) Anthony", wie: "u-anthony" },
     ];
