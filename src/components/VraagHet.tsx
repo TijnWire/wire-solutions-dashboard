@@ -60,20 +60,31 @@ export function VraagHet({ kennis }: { kennis: KennisArtikel[] }) {
   };
 
   return (
-    <div className="mw-paneel overflow-hidden rounded-2xl border border-white/10 text-white">
-      <div className="flex items-center gap-3 px-4 pb-3 pt-4 sm:px-5">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-orange-300/30 bg-gradient-to-br from-orange-400/25 to-orange-400/5 text-orange-200"><MessageCircleQuestion className="h-5 w-5" /></span>
+    <div className="mw-paneel overflow-hidden rounded-2xl border border-white/10 text-white lg:grid lg:grid-cols-[17rem_1fr] lg:items-stretch">
+      {/* Bovenste deel: 3D-kubus met vraagtekens (25-12-2026). Op desktop links, gesprek rechts. */}
+      <div className="flex items-center gap-4 px-4 pb-3 pt-4 sm:px-5 lg:flex-col lg:justify-center lg:gap-5 lg:border-r lg:border-white/10 lg:p-6 lg:text-center">
+        <div className="vh-scene relative mx-2 mt-2 shrink-0 lg:m-0" aria-hidden="true">
+          <div className="vh-zweef relative">
+            <span className="vh-gloed" />
+            <div className="vh-kubus">
+              {["?", "?", "?", "?", "?", "?"].map((t, i) => <span key={i} className="vh-vlak">{t}</span>)}
+            </div>
+          </div>
+          <div className="vh-schaduw" />
+        </div>
         <div className="min-w-0">
-          <h3 className="text-[15px] font-bold leading-tight tracking-tight">Vraag het</h3>
-          <p className="text-xs text-orange-50/60">Stel je vraag — het antwoord komt uit de veelgestelde vragen</p>
+          <h3 className="flex items-center gap-2 text-lg font-bold leading-tight tracking-tight lg:justify-center lg:text-xl">
+            <MessageCircleQuestion className="h-5 w-5 text-orange-300" /> Vraag het
+          </h3>
+          <p className="mt-1 text-xs leading-snug text-orange-50/60 lg:text-sm">Stel je vraag — het antwoord komt uit de veelgestelde vragen</p>
         </div>
       </div>
 
-      <div className="px-4 pb-4 sm:px-5">
+      <div className="flex flex-col px-4 pb-4 sm:px-5 lg:p-6">
         {/* Gesprek */}
-        <div ref={lijst} className="max-h-[22rem] min-h-[9rem] space-y-3 overflow-y-auto rounded-2xl border border-white/10 bg-black/25 p-3 sm:p-4">
+        <div ref={lijst} className="flex max-h-[22rem] min-h-[9rem] flex-1 flex-col space-y-3 overflow-y-auto rounded-2xl border border-white/10 bg-black/25 p-3 sm:p-4 lg:min-h-[12rem]">
           {berichten.length === 0 && !typt && (
-            <div className="space-y-2 py-2">
+            <div className="my-auto space-y-2 py-2">
               <p className="text-center text-xs text-orange-50/50">Bijvoorbeeld:</p>
               <div className="flex flex-wrap justify-center gap-2">
                 {voorbeelden.map((v) => (

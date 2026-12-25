@@ -391,3 +391,27 @@ input::placeholder, textarea::placeholder { color: rgb(148 163 184); opacity: 1;
 .wire-donker.wire-donker :is(.text-sky-800, .text-sky-700) { color: #93c5fd; }
 .wire-donker.wire-donker :is(.bg-brand-50\/40, .bg-brand-50\/60) { background-color: rgba(240,138,36,.12); }
 .wire-donker.wire-donker :is(.hover\:bg-ink-50, .hover\:bg-ink-100, .hover\:bg-white, .hover\:bg-brand-50, .hover\:bg-brand-50\/40):hover { background-color: rgba(255,255,255,.08); }
+
+/* "Vraag het" (25-12-2026): 3D-kubus met vraagtekens die zweeft en draait, plus een zachte gloed. */
+.vh-scene { perspective: 600px; }
+.vh-zweef { animation: vh-zweef 4.5s ease-in-out infinite; transform-style: preserve-3d; }
+.vh-kubus { --z: 20px; position: relative; width: calc(var(--z) * 2); height: calc(var(--z) * 2); transform-style: preserve-3d; animation: vh-draai 12s linear infinite; }
+.vh-vlak { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; border-radius: 14px;
+  border: 1px solid rgba(253,186,116,.45); background: linear-gradient(135deg, rgba(251,146,60,.55), rgba(124,45,18,.75));
+  box-shadow: inset 0 0 18px rgba(255,237,213,.18); color: #ffedd5; font-weight: 800; font-size: calc(var(--z) * 1.15); line-height: 1;
+  text-shadow: 0 2px 10px rgba(0,0,0,.45); backface-visibility: hidden; }
+.vh-vlak:nth-child(1) { transform: translateZ(var(--z)); }
+.vh-vlak:nth-child(2) { transform: rotateY(180deg) translateZ(var(--z)); }
+.vh-vlak:nth-child(3) { transform: rotateY(90deg) translateZ(var(--z)); }
+.vh-vlak:nth-child(4) { transform: rotateY(-90deg) translateZ(var(--z)); }
+.vh-vlak:nth-child(5) { transform: rotateX(90deg) translateZ(var(--z)); }
+.vh-vlak:nth-child(6) { transform: rotateX(-90deg) translateZ(var(--z)); }
+.vh-gloed { position: absolute; inset: -40%; border-radius: 9999px; background: radial-gradient(circle, rgba(251,146,60,.45), transparent 65%); filter: blur(6px); animation: vh-puls 4.5s ease-in-out infinite; }
+.vh-schaduw { width: 70%; height: 8px; margin: 10px auto 0; border-radius: 9999px; background: radial-gradient(ellipse, rgba(0,0,0,.55), transparent 70%); animation: vh-schaduw 4.5s ease-in-out infinite; }
+@media (min-width: 640px) { .vh-kubus { --z: 26px; } }
+@media (min-width: 1024px) { .vh-kubus { --z: 40px; } }
+@keyframes vh-draai { from { transform: rotateX(-18deg) rotateY(0deg); } to { transform: rotateX(-18deg) rotateY(360deg); } }
+@keyframes vh-zweef { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes vh-puls { 0%, 100% { opacity: .55; transform: scale(.95); } 50% { opacity: 1; transform: scale(1.05); } }
+@keyframes vh-schaduw { 0%, 100% { transform: scaleX(1); opacity: .8; } 50% { transform: scaleX(.75); opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .vh-kubus, .vh-zweef, .vh-gloed, .vh-schaduw { animation: none; } .vh-kubus { transform: rotateX(-18deg) rotateY(-30deg); } }
