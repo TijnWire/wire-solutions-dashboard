@@ -103,7 +103,7 @@ function AdresVoortgang({ titel, subtitel, eenheid, rijen, openen }: { titel: st
   );
 }
 
-function OperatieKaart({ icon: Icon, code, label, waarde, sub, klaar, totaal, onClick, i = 0 }: { icon: ComponentType<{ className?: string }>; code: string; label: string; waarde: number | string; sub: string; klaar?: number; totaal?: number; onClick: () => void; i?: number }) {
+function OperatieKaart({ icon: Icon, code, label, waarde, sub, klaar, totaal, onClick, i = 0, keer = false }: { icon: ComponentType<{ className?: string }>; code: string; label: string; waarde: number | string; sub: string; klaar?: number; totaal?: number; onClick: () => void; i?: number; keer?: boolean }) {
   const pct = totaal ? Math.round(((klaar ?? 0) / totaal) * 100) : null;
   return (
     <button type="button" onClick={onClick} style={{ ["--i" as string]: i }} className="hud op-in group flex flex-col overflow-hidden rounded-2xl p-3.5 text-left transition duration-300 hover:-translate-y-0.5 hover:border-orange-400/50 hover:shadow-[0_0_0_1px_rgba(251,146,60,.25),0_20px_40px_-24px_rgba(251,146,60,.6)] sm:p-4">
@@ -111,7 +111,7 @@ function OperatieKaart({ icon: Icon, code, label, waarde, sub, klaar, totaal, on
         <span className="hud-label">{code}</span>
         <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-orange-400/25 bg-orange-500/10 text-orange-300 transition group-hover:border-orange-400/60 group-hover:text-orange-200"><Icon className="h-4 w-4" /></span>
       </div>
-      <div className="hud-mono mt-3 text-3xl font-bold leading-none text-white">{typeof waarde === "number" ? <Teller waarde={waarde} /> : waarde}</div>
+      <div className="hud-mono mt-3 text-3xl font-bold leading-none text-white">{typeof waarde === "number" ? <Teller waarde={waarde} /> : waarde}{keer && <span className="ml-0.5 text-xl font-semibold leading-none text-orange-300/80">x</span>}</div>
       <div className="mt-1.5 truncate text-[13px] font-semibold text-white/85 sm:text-sm">{label}</div>
       <div className="truncate text-[11px] text-white/45">{sub}</div>
       <div className="mt-3 flex items-center gap-2">
@@ -172,13 +172,18 @@ function Operaties() {
   const schouwVandaag = schouwafspraken.filter((a) => a.soort !== "bodem" && !a.gearchiveerd && a.status !== "Geannuleerd" && a.datum === vandaag).length;
   const saneerAdr = dossiersOpen.reduce((t, d) => t + (d.adressen ?? 0), 0);
   const conceptFacturen = facturen.filter((f) => f.status === "Concept").length;
+  const dezeMaand = vandaag.slice(0, 7);
+  const maandNaam = new Date(`${dezeMaand}-15`).toLocaleDateString("nl-NL", { month: "long" });
+  const facturenMaand = facturen.filter((f) => f.status !== "Concept" && f.datum?.slice(0, 7) === dezeMaand).length;
   const operaties = [
-    { key: "brieven", icon: Mailbox, label: "Brieven", waarde: brieven.length, sub: `${somKlaar(brieven)}/${somTotaal(brieven)} gegooid`, klaar: somKlaar(brieven), totaal: somTotaal(brieven) },
-    { key: "tauw", icon: Shovel, label: "Bodemonderzoeken", waarde: bodem.length, sub: `${somKlaar(bodem)}/${somTotaal(bodem)} afgesproken`, klaar: somKlaar(bodem), totaal: somTotaal(bodem) },
-    { key: "gas", icon: Flame, label: "Gasleidingen", waarde: gas.length, sub: `${somKlaar(gas)}/${somTotaal(gas)} afgesproken`, klaar: somKlaar(gas), totaal: somTotaal(gas) },
-    { key: "saneren", icon: Building2, label: "Saneren", waarde: dossiersOpen.length, sub: `${saneerAdr} adres${saneerAdr === 1 ? "" : "sen"}` },
-    { key: "schouwafspraken", icon: CalendarClock, label: "Schouwafspraken", waarde: schouw.length, sub: `${schouwVandaag} vandaag · ${schouwKomend} gepland` },
-    { key: "facturen", icon: Receipt, label: "Facturen", waarde: openFacturen.length, sub: `${euro(openBedrag)} open${conceptFacturen ? ` · ${conceptFacturen} concept` : ""}` },
+    // Brieven, Saneren en Facturen: echte aantallen van wat er is ingediend (25-12-2026), niet het aantal mappen.
+    { key: "brieven", icon: Mailbox, label: "Brieven gegooid", waarde: gegooidMaand, sub: brieven.length ? `${maandNaam} · nog ${somTotaal(brieven) - somKlaar(brieven)} te gaan` : `${maandNaam} · geen lopende map`, klaar: brieven.length ? somKlaar(brieven) : undefined, totaal: brieven.length ? somTotaal(brieven) : undefined },
+    // Bodem, Gas en Schouw: aantal lopende projecten, met "x" erachter (4x Schouwafspraken).
+    { key: "tauw", icon: Shovel, label: "Bodemonderzoeken", keer: true, waarde: bodem.length, sub: `${somKlaar(bodem)}/${somTotaal(bodem)} afgesproken`, klaar: somKlaar(bodem), totaal: somTotaal(bodem) },
+    { key: "gas", icon: Flame, label: "Gasleidingen", keer: true, waarde: gas.length, sub: `${somKlaar(gas)}/${somTotaal(gas)} afgesproken`, klaar: somKlaar(gas), totaal: somTotaal(gas) },
+    { key: "saneren", icon: Building2, label: "Saneer-adressen", waarde: saneerAdr, sub: `${dossiersOpen.length} open dossier${dossiersOpen.length === 1 ? "" : "s"}` },
+    { key: "schouwafspraken", icon: CalendarClock, label: "Schouwafspraken", keer: true, waarde: schouw.length, sub: `${schouwVandaag} vandaag · ${schouwKomend} gepland` },
+    { key: "facturen", icon: Receipt, label: "Facturen ingediend", waarde: facturenMaand, sub: `${maandNaam} · ${euro(openBedrag)} open${conceptFacturen ? ` · ${conceptFacturen} concept` : ""}` },
   ];
 
   // ── Omzet per project — gekoppeld via PD-nummer of via de gekoppelde brievenronde → factuur ──
@@ -260,7 +265,7 @@ function Operaties() {
         <div className="mb-3"><HudKop nr="01" titel="Operaties in één oogopslag" rechts={<span className="hud-mono text-[10px] text-ink-400">{operaties.length} modules</span>} /></div>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {operaties.map((o, i) => (
-            <OperatieKaart key={o.key} i={i + 5} code={`OP-${String(i + 1).padStart(2, "0")}`} icon={o.icon} label={o.label} waarde={o.waarde} sub={o.sub} klaar={"klaar" in o ? o.klaar : undefined} totaal={"totaal" in o ? o.totaal : undefined} onClick={() => navigeer(o.key)} />
+            <OperatieKaart key={o.key} i={i + 5} code={`OP-${String(i + 1).padStart(2, "0")}`} icon={o.icon} label={o.label} waarde={o.waarde} sub={o.sub} klaar={"klaar" in o ? o.klaar : undefined} totaal={"totaal" in o ? o.totaal : undefined} keer={"keer" in o ? o.keer : false} onClick={() => navigeer(o.key)} />
           ))}
         </div>
       </div>
