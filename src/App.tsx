@@ -65,7 +65,9 @@ function Splash() {
   );
 }
 
-const LAATSTE_PAGINA = "wire.laatstePagina"; // waar je gebleven was, zodat verversen je niet terugzet
+const LAATSTE_PAGINA = "wire.laatstePagina";
+const LAATST_ACTIEF = "wire.laatstActief";
+const STARTPAGINA_NA_MS = 30 * 60 * 1000; // waar je gebleven was, zodat verversen je niet terugzet
 
 // Pagina's in het donkere thema van "Vraag het" (14-12-2026).
 const DONKER = new Set(["agenda", "mededelingen", "werkprocessen", "overzicht", "projectbeheer", "team", "dagafspraken", "klanten"]);
@@ -85,8 +87,31 @@ export default function App() {
     pasTekstgrootteToe(leesTekstgrootte(currentUser.id));
     let laatste = "";
     try { laatste = localStorage.getItem(LAATSTE_PAGINA) ?? ""; } catch { /* opslag niet beschikbaar */ }
+    // Langer dan 30 minuten niet in de app geweest? Dan altijd weer beginnen op "Mijn werk" (25-12-2026).
+    let weg = 0;
+    try { weg = Date.now() - Number(localStorage.getItem(LAATST_ACTIEF) || 0); } catch { /* opslag niet beschikbaar */ }
     const item = NAV.find((n) => n.key === laatste);
-    setActive(item && magZien(currentUser, item) ? laatste : "mijnwerk");
+    setActive(weg < STARTPAGINA_NA_MS && item && magZien(currentUser, item) ? laatste : "mijnwerk");
+  }, [currentUser?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Bijhouden wanneer de app voor het laatst open was. Komt hij na meer dan 30 minuten weer naar voren
+  // (telefoon uit de zak, tabblad terug), dan springt hij naar "Mijn werk".
+  useEffect(() => {
+    if (!currentUser) return;
+    const stempel = () => { try { localStorage.setItem(LAATST_ACTIEF, String(Date.now())); } catch { /* */ } };
+    const terug = () => {
+      if (document.visibilityState !== "visible") { stempel(); return; }
+      let weg = 0;
+      try { weg = Date.now() - Number(localStorage.getItem(LAATST_ACTIEF) || 0); } catch { /* */ }
+      if (weg >= STARTPAGINA_NA_MS) { setActive("mijnwerk"); setTarget(null); setMenuOpen(false); try { localStorage.setItem(LAATSTE_PAGINA, "mijnwerk"); } catch { /* */ } }
+      stempel();
+    };
+    stempel();
+    const tik = window.setInterval(() => { if (document.visibilityState === "visible") stempel(); }, 60_000);
+    document.addEventListener("visibilitychange", terug);
+    window.addEventListener("pagehide", stempel);
+    window.addEventListener("focus", terug);
+    return () => { window.clearInterval(tik); document.removeEventListener("visibilitychange", terug); window.removeEventListener("pagehide", stempel); window.removeEventListener("focus", terug); };
   }, [currentUser?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Stabiele callbacks + gememoiseerde afgeleiden, zodat de app-shell (Sidebar/BottomNav/Topbar)

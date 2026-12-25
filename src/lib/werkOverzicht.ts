@@ -73,8 +73,14 @@ export function lopendWerk(b: Bronnen, wk?: WeekKeuze): WerkItem[] {
   }
 
   // Bodemonderzoeken en Schouwafspraken — per plaats-map.
+  // Twee mappen met dezelfde plaatsnaam (bijv. "Lexmond" en "lexmond") tellen als één: anders telden
+  // dezelfde adressen dubbel mee (25-12-2026).
+  const gezienMap = new Set<string>();
   for (const m of b.schouwMappen) {
     if (m.boekhouding === "gefactureerd") continue;
+    const mapSleutel = `${m.soort === "bodem" ? "b" : "s"}|${normPlaats(m.naam)}`;
+    if (gezienMap.has(mapSleutel)) continue;
+    gezienMap.add(mapSleutel);
     const bodem = m.soort === "bodem";
     const afs = b.schouwafspraken.filter((a) => !a.gearchiveerd && a.status !== "Geannuleerd" && (a.soort === "bodem") === bodem && normPlaats(a.plaats) === normPlaats(m.naam));
     // Wij houden alleen bij of er een afspraak is gemaakt; de uitvoering bewaakt de opdrachtgever.
@@ -119,11 +125,13 @@ export function lopendWerk(b: Bronnen, wk?: WeekKeuze): WerkItem[] {
     const adr = b.gasAdressen.filter((a) => a.projectId === g.id);
     const klaar = adr.filter((a) => a.status === "afgesproken").length;
     const weigert = adr.filter((a) => a.status === "weigert").length;
+    // Isolatie/weigert kan niet worden afgesproken: telt niet mee in "x van y" (zelfde als Projectbeheer).
+    const uitvoerbaar = adr.length - weigert;
     uit.push({
       id: "gas-" + g.id, soort: "Gasleidingen", naam: g.naam, sub: g.vanaf ? `vanaf ${g.vanaf.split("-").reverse().join("-")}` : undefined, pd: g.pdNummer, mensen: toegewezenIds(g),
-      klaar, totaal: adr.length, eenheid: "afspraken gemaakt", deadline: g.tot,
-      status: weigert ? `${weigert} weigert` : klaar === adr.length && adr.length ? "Alles afgesproken" : "Bezig",
-      statusTone: weigert ? "red" : klaar === adr.length && adr.length ? "green" : "amber", bijBoekhouding: false,
+      klaar, totaal: uitvoerbaar, eenheid: "afspraken gemaakt", deadline: g.tot,
+      status: klaar >= uitvoerbaar && uitvoerbaar ? "Alles afgesproken" : weigert ? `${weigert} isolatie` : "Bezig",
+      statusTone: klaar >= uitvoerbaar && uitvoerbaar ? "green" : weigert ? "red" : "amber", bijBoekhouding: false,
       nav: { key: "gas", target: { gasProject: g.id } },
       week: wk ? { n: adr.filter((a) => a.status === "afgesproken" && inWeek(a.datum, wk)).length, tekst: `afspraken in week ${wk.nr}` } : undefined,
     });

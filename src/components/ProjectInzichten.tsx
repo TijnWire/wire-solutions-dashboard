@@ -51,13 +51,19 @@ export function ProjectInzichten() {
     const gasUitvoerbaar = gas.totaal - gas.weigert;
     const vandaagAf = schouwafspraken.filter((a) => !a.gearchiveerd && a.datum === vandaag && a.status !== "Geannuleerd").length
       + gasAdressen.filter((a) => actief.has(a.projectId) && a.status === "afgesproken" && a.datum === vandaag).length;
+    // Komende 7 dagen (morgen t/m over een week): schouw, bodem en gas samen (25-12-2026, i.p.v. telefoon : deur).
+    const morgen = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+    const overWeek = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+    const inKomend = (d?: string) => !!d && d >= morgen && d <= overWeek;
+    const komend = schouwafspraken.filter((a) => !a.gearchiveerd && a.status !== "Geannuleerd" && inKomend(a.datum)).length
+      + gasAdressen.filter((a) => actief.has(a.projectId) && a.status === "afgesproken" && inKomend(a.datum)).length;
     return [
       { kop: String(dezeWeek.length), tekst: "afspraken ingediend in de afgelopen 7 dagen" },
       { kop: top ? naam(top[0]).split(" ")[0] : "—", tekst: top ? `diende de meeste afspraken in (${top[1]})` : "nog geen afspraken deze week" },
       { kop: String(vandaagAf), tekst: "afspraken staan vandaag in de planning" },
       { kop: String(bodem.open), tekst: "bodemadressen nog af te spreken" },
       { kop: gasUitvoerbaar ? `${Math.round((gas.afgesproken / gasUitvoerbaar) * 100)}%` : "—", tekst: `van de gasadressen is afgesproken (${gas.afgesproken} van ${gasUitvoerbaar})` },
-      { kop: `${gas.viaTelefoon} : ${gas.viaDeur}`, tekst: "gas-afspraken via de telefoon tegenover aan de deur" },
+      { kop: String(komend), tekst: "afspraken gepland voor de komende 7 dagen" },
       { kop: gas.totaal ? `${Math.round((gas.brief / gas.totaal) * 100)}%` : "—", tekst: "van de gasbrieven is bezorgd" },
       { kop: String(verlof.filter((v) => v.status === "Aangevraagd").length), tekst: "verlofaanvragen wachten op een beslissing" },
     ];

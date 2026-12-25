@@ -2,7 +2,7 @@ import { lopendWerk, type WerkItem, type WerkSoort } from "../lib/werkOverzicht"
 import type { Dossier } from "../lib/saneerflow";
 import { PaginaKop } from "../components/PaginaIcoon";
 import { useEffect, useState } from "react";
-import { CalendarCheck, CalendarClock, ClipboardCheck, Flame, Shovel, Mailbox, Receipt, HardHat, MapPin, Building2, ArrowRight } from "lucide-react";
+import { CalendarCheck, CalendarClock, Flame, Shovel, Mailbox, Receipt, HardHat, Building2, ArrowRight } from "lucide-react";
 import {
   ResponsiveContainer,
   BarChart,
@@ -124,7 +124,7 @@ function OperatieKaart({ icon: Icon, code, label, waarde, sub, klaar, totaal, on
 }
 
 function Operaties() {
-  const { rondes, voorschouwMappen, voorschouwen, facturen, users, saneringen, tauwOpdrachten, verlof, projects, buurtaanpak, schouwafspraken, schouwMappen, gasAdressen, gasProjecten } = useApp();
+  const { rondes, facturen, users, saneringen, tauwOpdrachten, verlof, projects, buurtaanpak, schouwafspraken, schouwMappen, gasAdressen, gasProjecten } = useApp();
   // Saneerdossiers staan op de server; die halen we op voor het tellen van de lopende projecten.
   const [dossiers, setDossiers] = useState<Dossier[]>([]);
   useEffect(() => {
@@ -165,21 +165,19 @@ function Operaties() {
   const actief = werknemers.filter((w) => !opVerlof.has(w.id)).length;
 
   // ── Operaties in één oogopslag: zelfde volgorde als de zijbalk, cijfers uit dezelfde bron als Projectbeheer ──
-  const brieven = perSoort("Brieven"), bodem = perSoort("Bodemonderzoek"), buurt = perSoort("Buurtaanpak"), gas = perSoort("Gasleidingen"), schouw = perSoort("Schouwafspraken");
+  // Buurtaanpak en Voorschouwen lopen nu niet en staan niet meer op het dashboard (25-12-2026).
+  // Lege brievenmappen (nog geen adressen) tellen niet als lopend: daar is niets te gooien.
+  const brieven = perSoort("Brieven").filter((w) => w.totaal > 0), bodem = perSoort("Bodemonderzoek"), gas = perSoort("Gasleidingen"), schouw = perSoort("Schouwafspraken");
   const schouwKomend = schouwafspraken.filter((a) => a.soort !== "bodem" && !a.gearchiveerd && a.status !== "Geannuleerd" && a.datum && a.datum >= vandaag).length;
   const schouwVandaag = schouwafspraken.filter((a) => a.soort !== "bodem" && !a.gearchiveerd && a.status !== "Geannuleerd" && a.datum === vandaag).length;
-  const vsMappen = voorschouwMappen.filter((m) => !m.gearchiveerd);
-  const vsOpen = voorschouwen.filter((v) => vsMappen.some((m) => m.id === v.mapId)).length;
   const saneerAdr = dossiersOpen.reduce((t, d) => t + (d.adressen ?? 0), 0);
   const conceptFacturen = facturen.filter((f) => f.status === "Concept").length;
   const operaties = [
     { key: "brieven", icon: Mailbox, label: "Brieven", waarde: brieven.length, sub: `${somKlaar(brieven)}/${somTotaal(brieven)} gegooid`, klaar: somKlaar(brieven), totaal: somTotaal(brieven) },
     { key: "tauw", icon: Shovel, label: "Bodemonderzoeken", waarde: bodem.length, sub: `${somKlaar(bodem)}/${somTotaal(bodem)} afgesproken`, klaar: somKlaar(bodem), totaal: somTotaal(bodem) },
-    { key: "buurtaanpak", icon: MapPin, label: "Buurtaanpak", waarde: buurt.length, sub: `${somKlaar(buurt)}/${somTotaal(buurt)} klaar`, klaar: somKlaar(buurt), totaal: somTotaal(buurt) },
     { key: "gas", icon: Flame, label: "Gasleidingen", waarde: gas.length, sub: `${somKlaar(gas)}/${somTotaal(gas)} afgesproken`, klaar: somKlaar(gas), totaal: somTotaal(gas) },
     { key: "saneren", icon: Building2, label: "Saneren", waarde: dossiersOpen.length, sub: `${saneerAdr} adres${saneerAdr === 1 ? "" : "sen"}` },
     { key: "schouwafspraken", icon: CalendarClock, label: "Schouwafspraken", waarde: schouw.length, sub: `${schouwVandaag} vandaag · ${schouwKomend} gepland` },
-    { key: "voorschouwen", icon: ClipboardCheck, label: "Voorschouwen", waarde: vsMappen.length, sub: `${vsOpen} adres${vsOpen === 1 ? "" : "sen"}` },
     { key: "facturen", icon: Receipt, label: "Facturen", waarde: openFacturen.length, sub: `${euro(openBedrag)} open${conceptFacturen ? ` · ${conceptFacturen} concept` : ""}` },
   ];
 

@@ -72,8 +72,8 @@ function Tegel({ icon: Icon, label, waarde, sub, kleur, onClick }: { icon: typeo
   return (
     <button type="button" onClick={onClick} disabled={!onClick} className="rap-paneel group p-4 text-left transition enabled:hover:-translate-y-0.5 enabled:hover:border-white/20">
       <div className="flex items-center gap-2">
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg" style={{ background: kleur + "22", color: kleur, boxShadow: `0 0 18px -6px ${kleur}` }}><Icon className="h-4 w-4" /></span>
-        <span className="text-xs font-semibold leading-tight text-white/60">{label}</span>
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border" style={{ background: kleur + "14", borderColor: kleur + "40", color: kleur }}><Icon className="h-4 w-4" /></span>
+        <span className="min-w-0 text-xs font-semibold leading-tight text-white/65">{label}</span>
       </div>
       <div className="rap-cijfer mt-2.5 text-2xl font-bold tracking-tight sm:text-[1.7rem]">{waarde}</div>
       {sub && <div className="mt-0.5 text-xs text-white/45">{sub}</div>}
@@ -84,7 +84,8 @@ function Tegel({ icon: Icon, label, waarde, sub, kleur, onClick }: { icon: typeo
 const tooltipStijl = { borderRadius: 12, border: "1px solid rgba(255,255,255,.12)", background: "rgba(31,15,4,.95)", color: "#fff", boxShadow: "0 12px 30px -12px rgba(0,0,0,.6)", fontSize: 12 };
 
 export function Rapportage() {
-  const { facturen, rondes, schouwafspraken, verlof, users } = useApp();
+  const { facturen, rondes, schouwafspraken, verlof, users, gasAdressen, gasProjecten } = useApp();
+  const gasActief = useMemo(() => new Set(gasProjecten.filter((g) => !g.gearchiveerd).map((g) => g.id)), [gasProjecten]);
   const { navigeer } = useNav();
   const [periode, setPeriode] = useState<Periode>("12m");
   const [klant, setKlant] = useState("");
@@ -119,7 +120,9 @@ export function Rapportage() {
       for (const a of r.adressen) if (!a.ontbreekt && a.status === "Gegooid" && inPeriode(a.gegooidOp ?? terug)) brieven++;
     }
     // Afspraken gemaakt (op afspraakdatum in de periode) — de uitvoering bewaakt de opdrachtgever.
-    const afspraken = schouwafspraken.filter((a) => !a.gearchiveerd && a.status !== "Geannuleerd" && inPeriode(a.datum)).length;
+    // Alle afspraken samen (25-12-2026): schouw, bodemonderzoek én gasleidingen — zonder projecten te noemen.
+    const afspraken = schouwafspraken.filter((a) => !a.gearchiveerd && a.status !== "Geannuleerd" && inPeriode(a.datum)).length
+      + gasAdressen.filter((a) => a.status === "afgesproken" && gasActief.has(a.projectId) && inPeriode(a.datum)).length;
     let afwezigDagen = 0;
     for (const v of verlof) {
       if (v.status === "Afgewezen" || (v.type !== "Ziek" && v.status !== "Goedgekeurd")) continue;
@@ -127,7 +130,7 @@ export function Rapportage() {
     }
     return { gefactureerd, ontvangen, open, openBedrag, pvWacht, pvWachtBedrag, pvGemOpen, doorloop, teLaat, brieven, afspraken, afwezigDagen, aantalF: periodeF.length };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fac, rondes, schouwafspraken, verlof, van, tot, vandaag]);
+  }, [fac, rondes, schouwafspraken, gasAdressen, gasActief, verlof, van, tot, vandaag]);
 
   // Omzet per maand, opgesplitst naar waar het geld nu staat.
   const omzetMaand = useMemo(() => maanden.map((m) => {
@@ -287,7 +290,7 @@ export function Rapportage() {
         <Tegel icon={Hourglass} kleur="#fbbf24" label="PV-staten wachten" waarde={String(c.pvWacht.length)} sub={c.pvWacht.length ? `${euro(c.pvWachtBedrag)} · gem. ${c.pvGemOpen} dagen open` : "Niets in afwachting"} onClick={() => navigeer("facturen")} />
         <Tegel icon={Timer} kleur="#a78bfa" label="Doorlooptijd PV-goedkeuring" waarde={c.doorloop === null ? "—" : `${c.doorloop} dagen`} sub="gemiddeld, verstuurd → retour" />
         <Tegel icon={Mailbox} kleur={KLEUR.oranje} label="Brieven bezorgd" waarde={c.brieven.toLocaleString("nl-NL")} sub={periodeLabel} onClick={() => navigeer("brieven")} />
-        <Tegel icon={CalendarCheck} kleur="#22c55e" label="Afspraken gemaakt" waarde={c.afspraken.toLocaleString("nl-NL")} sub="schouw + bodemonderzoek" onClick={() => navigeer("schouwafspraken")} />
+        <Tegel icon={CalendarCheck} kleur="#22c55e" label="Afspraken totaal" waarde={c.afspraken.toLocaleString("nl-NL")} sub={periodeLabel} onClick={() => navigeer("schouwafspraken")} />
         <Tegel icon={Clock} kleur="#f43f5e" label="Afwezigheid" waarde={`${c.afwezigDagen} d`} sub={`werkdagen verlof + ziek · ${periodeLabel}`} onClick={() => navigeer("verlof")} />
       </div>
 
@@ -299,10 +302,9 @@ export function Rapportage() {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={omzetMaand} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                   {raster}
-                  <XAxis dataKey="maand" {...as} />
-                  <YAxis tickFormatter={euroKort} {...as} width={52} />
+                  <XAxis dataKey="maand" {...as} interval={0} tick={{ fontSize: 10, fill: "rgba(255,255,255,.5)" }} tickMargin={6} />
+                  <YAxis tickFormatter={euroKort} {...as} width={44} tick={{ fontSize: 10, fill: "rgba(255,255,255,.45)" }} />
                   <Tooltip formatter={(v: number) => euro(v)} contentStyle={tooltipStijl} cursor={{ fill: "rgba(251,146,60,.08)" }} />
-                  {legenda}
                   <Bar isAnimationActive={false} maxBarSize={36} dataKey="Betaald" stackId="a" fill="#22c55e" />
                   <Bar isAnimationActive={false} maxBarSize={36} dataKey="Bij administratie" stackId="a" fill="#38bdf8" />
                   <Bar isAnimationActive={false} maxBarSize={36} dataKey="PV-staat retour" stackId="a" fill="#a3e635" />
@@ -311,6 +313,14 @@ export function Rapportage() {
               </ResponsiveContainer>
             )}
           </div>
+          {/* Eigen legenda: kleine blokjes, neutrale tekst, netjes in een raster (25-12-2026). */}
+          {heeftOmzet && (
+            <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 border-t border-white/[.07] pt-3 sm:grid-cols-4">
+              {([["Betaald", "#22c55e"], ["Bij administratie", "#38bdf8"], ["PV-staat retour", "#a3e635"], ["Wacht op PV", "#fbbf24"]] as const).map(([n, k]) => (
+                <span key={n} className="flex items-center gap-2 text-[11px] font-medium text-white/65"><span className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: k }} />{n}</span>
+              ))}
+            </div>
+          )}
         </Paneel>
         <Paneel className="xl:col-span-2" titel="Waar staat het openstaande geld?" sub="Incl. btw — van PV-staat tot betaling">
           <div className="space-y-3.5 pt-1">
