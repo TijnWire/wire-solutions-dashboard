@@ -166,7 +166,7 @@ export function meldingenVoor(user: User, data: MeldingData): Melding[] {
     const vandaag = vandaagISO();
     const kop = (f: Factuur) => [f.pdNummer, f.nummer].filter(Boolean).join(" · ");
     for (const f of (data.facturen ?? []).filter((f) => pvFase(f) === "goedgekeurd")) {
-      m.push({ id: `fact-stedin-${f.id}`, ernst: "info", titel: `Klaar om naar Stedin te sturen: factuur ${kop(f)}`, tekst: `Goedgekeurd met SIN-nummer ${f.pv?.code ?? ""}. Open de mail met de knop "Naar Stedin mailen" bij de factuur — de goedgekeurde factuur gaat mee.`, navKey: "facturen" });
+      m.push({ id: `fact-stedin-${f.id}`, ernst: "info", titel: `Klaar om naar de financiële administratie te sturen: factuur ${kop(f)}`, tekst: `Terug van de opdrachtgever met SIN-nummer ${f.pv?.code ?? ""}. Stuur hem door met de knop "Naar financiële administratie" bij de factuur — de goedgekeurde factuur gaat mee.`, navKey: "facturen" });
     }
     for (const f of (data.facturen ?? []).filter((f) => pvFase(f) === "afgekeurd")) {
       m.push({ id: `fact-afgekeurd-${f.id}-${f.pv?.afgekeurdOp ?? ""}`, ernst: "waarschuwing", titel: `Factuur afgekeurd: ${kop(f)}`, tekst: `${f.pv?.projectleider || "De opdrachtgever"} keurde de factuur af${f.pv?.afkeurReden ? ` (${f.pv.afkeurReden})` : ""}. Pas hem aan en verstuur hem opnieuw.`, navKey: "facturen" });
@@ -176,7 +176,7 @@ export function meldingenVoor(user: User, data: MeldingData): Melding[] {
       m.push({ id: `pv-herinner-${f.id}-${(f.pv!.herinneringen ?? []).length}`, ernst: "waarschuwing", titel: `Nog geen SIN-nummer: factuur ${kop(f)}`, tekst: `${dgn} dagen geen goedkeuring van ${f.pv!.projectleider || "de opdrachtgever"} — stuur een herinnering via Facturen → Opvolgen.`, navKey: "facturen" });
     }
     const teLaat = (data.facturen ?? []).filter((f) => pvFase(f) === "administratie" && vervaldatum(f) < vandaag);
-    if (teLaat.length) m.push({ id: `pv-vervallen-${teLaat.length}`, ernst: "waarschuwing", titel: `${teLaat.length} ${teLaat.length === 1 ? "factuur" : "facturen"} over de betaaltermijn`, tekst: "Ingediend bij Stedin maar nog niet betaald.", navKey: "facturen" });
+    if (teLaat.length) m.push({ id: `pv-vervallen-${teLaat.length}`, ernst: "waarschuwing", titel: `${teLaat.length} ${teLaat.length === 1 ? "factuur" : "facturen"} over de betaaltermijn`, tekst: "Bij financiële administratie maar nog niet betaald.", navKey: "facturen" });
   }
 
   // Verlopen CJIB-boetes (29-12-2026): over de uiterste betaaldatum en niet afgevinkt → melding aan Leiding.

@@ -736,7 +736,7 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
   const [tab, setTab] = useState<"facturen" | "inkomend" | "pv">("facturen");
   // Tab "Opvolgen": aantal facturen dat een actie van Rox vraagt (goedgekeurd → naar Stedin, afgekeurd).
   const opvolgActie = facturen.filter((f) => faseVan(f) === "Goedgekeurd" || faseVan(f) === "Afgekeurd").length;
-  const opvolgOpen = facturen.filter((f) => ["Verstuurd", "Goedgekeurd", "Afgekeurd", "Ingediend bij Stedin"].includes(faseVan(f))).length;
+  const opvolgOpen = facturen.filter((f) => ["Verstuurd", "Goedgekeurd", "Afgekeurd", "Bij financiële administratie"].includes(faseVan(f))).length;
   const [bron, setBron] = useState<null | (() => void)>(null); // markeert de bron als gefactureerd zodra de factuur is opgeslagen
   const [modus, setModus] = useState<"lijst" | "formulier" | "opdrachtgevers" | "uren" | "tarieven" | "nummering">("lijst");
   const [bewerk, setBewerk] = useState<Factuur | undefined>(undefined);
@@ -1046,14 +1046,17 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
               setAnker={setAnker}
               rechts={<span className="text-sm font-bold text-ink-900">{euro(totaalPeriode)} <span className="font-medium text-ink-400">gefactureerd · {gefilterd.length} {gefilterd.length === 1 ? "factuur" : "facturen"}</span></span>}
             />
-            <Card className="flex flex-wrap items-end gap-3 p-3">
-              <div className="relative min-w-0 flex-1">
+            {/* Zoeken en fase netjes naast elkaar: labels op één lijn, velden even hoog (29-12-2026). */}
+            <Card className="grid grid-cols-2 items-end gap-3 p-3">
+              <div className="min-w-0">
                 <label className={labelCls}>Zoeken</label>
-                <Search className="pointer-events-none absolute left-3 top-[34px] h-4 w-4 text-ink-400" />
-                <input value={zoek} onChange={(e) => setZoek(e.target.value)} placeholder="Klant, naam of factuurnummer…" className={veld + " pl-9"} />
-                {zoek && <button type="button" onClick={() => setZoek("")} className="absolute right-2 top-[30px] rounded p-1 text-ink-400 hover:bg-ink-100" title="Wissen"><X className="h-4 w-4" /></button>}
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
+                  <input value={zoek} onChange={(e) => setZoek(e.target.value)} placeholder="Klant of nummer…" className="h-10 w-full rounded-lg border border-ink-200 bg-white pl-9 pr-8 text-sm outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100" />
+                  {zoek && <button type="button" onClick={() => setZoek("")} className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-ink-400 hover:bg-ink-100" title="Wissen"><X className="h-4 w-4" /></button>}
+                </div>
               </div>
-              <div className="w-56"><label className={labelCls}>Fase</label><Keuze value={statusFilter} onChange={(w) => setStatusFilter(w as "" | FactuurFase)} opties={[{ waarde: "", label: "Alle fases" }, ...FACTUUR_FASES.map((s) => ({ waarde: s, label: s, kleur: FASE_KLEUR[s].dot }))]} title="Fase" /></div>
+              <div className="min-w-0"><label className={labelCls}>Fase</label><div className="[&_button]:h-10"><Keuze value={statusFilter} onChange={(w) => setStatusFilter(w as "" | FactuurFase)} opties={[{ waarde: "", label: "Alle fases" }, ...FACTUUR_FASES.map((s) => ({ waarde: s, label: s, kleur: FASE_KLEUR[s].dot }))]} title="Fase" /></div></div>
             </Card>
             {/* Waar staan alle facturen? Eén balk met het aantal per fase — tik om te filteren. */}
             <Card className="p-3">

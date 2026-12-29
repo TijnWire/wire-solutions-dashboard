@@ -1,6 +1,6 @@
 // Factuurstappen (29-12-2026): tijdlijn, de knop voor de volgende stap en de vensters daarbij.
 // Aangemaakt → Verstuurd (ter goedkeuring bij de opdrachtgever) → Goedgekeurd (SIN-nummer) of Afgekeurd
-// → Ingediend bij Stedin → Betaald. Mobiel eerst: grote knoppen, één duidelijke volgende stap.
+// → Bij financiële administratie → Betaald. Mobiel eerst: grote knoppen, één duidelijke volgende stap.
 import { useEffect, useState } from "react";
 import { BellRing, CheckCircle2, FileUp, KeyRound, Landmark, Mail, Send, X, XCircle, AlertTriangle, RotateCcw, Paperclip } from "lucide-react";
 import type { Bedrijf, Factuur, FactuurMailSoort } from "../lib/types";
@@ -41,7 +41,7 @@ export function FactuurTijdlijn({ f }: { f: Factuur }) {
       {h && (
         <div className="inline-flex flex-wrap items-center gap-1 text-[11px] text-ink-500">
           <BellRing className="h-3 w-3" />
-          {h.soort === "goedkeuring" ? "Herinnering opdrachtgever" : "Betalingsherinnering Stedin"}:
+          {h.soort === "goedkeuring" ? "Herinnering opdrachtgever" : "Betalingsherinnering fin. administratie"}:
           <span>laatste {h.laatste ? datumNL(h.laatste) : "nog geen"}</span>·<span className={h.volgende <= vandaagISO() ? "font-semibold text-red-600" : ""}>volgende {datumNL(h.volgende)}</span>
         </div>
       )}
@@ -67,18 +67,18 @@ export function FactuurActies({ f, bedrijf, updateFactuur }: { f: Factuur; bedri
         )}
         {fase === "Verstuurd" && (
           <>
-            <button type="button" onClick={() => setSin(true)} className={grooteKnop + " bg-blue-600 text-white hover:bg-blue-700"}><KeyRound className="h-4 w-4" /> Goedgekeurd · SIN invullen</button>
+            <button type="button" onClick={() => setSin(true)} className={grooteKnop + " bg-blue-600 text-white hover:bg-blue-700"}><KeyRound className="h-4 w-4" /> Terug met SIN-nummer</button>
             <button type="button" onClick={() => setAfkeur(true)} className={grooteKnop + " border border-red-200 bg-red-50 text-red-700 hover:bg-red-100"}><XCircle className="h-4 w-4" /> Afgekeurd</button>
             <button type="button" onClick={() => setMail("goedkeuringHerinnering")} className={grooteKnop + " border border-ink-200 bg-white text-ink-700 hover:bg-ink-50"}><BellRing className="h-4 w-4" /> Herinnering mailen</button>
           </>
         )}
         {fase === "Goedgekeurd" && (
           <>
-            <button type="button" onClick={() => setMail("stedin")} disabled={!isGeldigSin(f.pv?.code)} className={grooteKnop + " bg-sky-600 text-white hover:bg-sky-700 disabled:opacity-40"}><Send className="h-4 w-4" /> Naar Stedin mailen</button>
+            <button type="button" onClick={() => setMail("stedin")} disabled={!isGeldigSin(f.pv?.code)} className={grooteKnop + " bg-sky-600 text-white hover:bg-sky-700 disabled:opacity-40"}><Send className="h-4 w-4" /> Naar financiële administratie</button>
             <button type="button" onClick={() => setSin(true)} className={grooteKnop + " border border-ink-200 bg-white text-ink-700 hover:bg-ink-50"}><KeyRound className="h-4 w-4" /> SIN wijzigen</button>
           </>
         )}
-        {fase === "Ingediend bij Stedin" && (
+        {fase === "Bij financiële administratie" && (
           <>
             <button type="button" onClick={() => setBetaald(true)} className={grooteKnop + " bg-emerald-600 text-white hover:bg-emerald-700"}><CheckCircle2 className="h-4 w-4" /> Betaald</button>
             <button type="button" onClick={() => setMail("betaalHerinnering")} className={grooteKnop + " border border-ink-200 bg-white text-ink-700 hover:bg-ink-50"}><BellRing className="h-4 w-4" /> Betalingsherinnering</button>
@@ -124,9 +124,9 @@ function Venster({ titel, onSluit, children }: { titel: string; onSluit: () => v
 
 const TITELS: Record<FactuurMailSoort, string> = {
   opdrachtgever: "Factuur mailen naar de opdrachtgever",
-  stedin: "Goedgekeurde factuur naar Stedin",
+  stedin: "Goedgekeurde factuur naar de financiële administratie",
   goedkeuringHerinnering: "Herinnering aan de opdrachtgever",
-  betaalHerinnering: "Betalingsherinnering aan Stedin",
+  betaalHerinnering: "Betalingsherinnering aan de financiële administratie",
 };
 
 // Mailen: kies je mailapp. Na het openen: "Heb je de factuur verstuurd?" — pas bij Ja verandert de status.
@@ -154,8 +154,8 @@ function MailVenster({ f, bedrijf, soort, onSluit, onVerstuurd }: { f: Factuur; 
         <div className="space-y-3">
           <div>
             <label className={lbl}>Aan</label>
-            <input type="email" inputMode="email" value={m.aan} onChange={(e) => setM({ ...m, aan: e.target.value })} placeholder={soort === "stedin" || soort === "betaalHerinnering" ? "e-mailadres Stedin (zie Instellingen)" : "e-mailadres opdrachtgever"} className={veld} />
-            {!geldigAdres && <p className="mt-1 text-xs font-semibold text-red-600">{soort === "stedin" || soort === "betaalHerinnering" ? "Nog geen adres van Stedin: vul het hier in of stel het in bij Instellingen → Factuurmails." : "Vul een geldig e-mailadres in."}</p>}
+            <input type="email" inputMode="email" value={m.aan} onChange={(e) => setM({ ...m, aan: e.target.value })} placeholder={soort === "stedin" || soort === "betaalHerinnering" ? "adres financiële administratie (zie Instellingen)" : "e-mailadres opdrachtgever"} className={veld} />
+            {!geldigAdres && <p className="mt-1 text-xs font-semibold text-red-600">{soort === "stedin" || soort === "betaalHerinnering" ? "Nog geen adres van de financiële administratie: vul het hier in of stel het in bij Instellingen → Factuurmails." : "Vul een geldig e-mailadres in."}</p>}
           </div>
           <div><label className={lbl}>Onderwerp</label><input value={m.onderwerp} onChange={(e) => setM({ ...m, onderwerp: e.target.value })} className={veld} /></div>
           <div><label className={lbl}>Tekst</label><textarea value={m.tekst} onChange={(e) => setM({ ...m, tekst: e.target.value })} rows={6} className={veld + " resize-y text-sm"} /></div>
@@ -204,7 +204,7 @@ function SinVenster({ f, onSluit, onOpslaan }: { f: Factuur; onSluit: () => void
     if (r.ok) setBestand({ data: r.dataUrl, naam: r.naam }); else setFout(r.fout);
   };
   return (
-    <Venster titel="Goedgekeurd: SIN-nummer invullen" onSluit={onSluit}>
+    <Venster titel="Factuur terug van de opdrachtgever" onSluit={onSluit}>
       <p className="mb-3 text-sm text-ink-500">Factuur {f.nummer} · {opdrachtgeverVan(f)?.naam || "opdrachtgever"}</p>
       <div className="space-y-3">
         <div>
@@ -220,7 +220,7 @@ function SinVenster({ f, onSluit, onOpslaan }: { f: Factuur; onSluit: () => void
             <span className="min-w-0 flex-1 truncate">{bestand ? bestand.naam : "Kies de pdf of foto uit de mailbox"}</span>
             <input type="file" accept="application/pdf,image/*" className="hidden" onChange={(e) => void kies(e.target.files?.[0])} />
           </label>
-          <p className="mt-1 text-xs text-ink-400">Deze gaat mee als bijlage in de mail naar Stedin.</p>
+          <p className="mt-1 text-xs text-ink-400">Deze stuur je daarna door naar de financiële administratie (gaat mee als bijlage).</p>
           {fout && <p className="mt-1 text-xs font-semibold text-red-600">{fout}</p>}
         </div>
       </div>
@@ -247,10 +247,10 @@ export function OpvolgOverzicht({ facturen, bedrijf, updateFactuur }: { facturen
   const vandaag = vandaagISO();
   const groep = (fs: ReturnType<typeof faseVan>) => facturen.filter((f) => faseVan(f) === fs);
   const blokken: { fase: ReturnType<typeof faseVan>; titel: string; leeg: string; icon: React.ReactNode }[] = [
-    { fase: "Goedgekeurd", titel: "Klaar om naar Stedin te sturen", leeg: "Geen goedgekeurde facturen die nog naar Stedin moeten.", icon: <Send className="h-4 w-4 text-blue-600" /> },
+    { fase: "Goedgekeurd", titel: "Terug met SIN-nummer — naar de financiële administratie sturen", leeg: "Geen goedgekeurde facturen die nog verstuurd moeten worden.", icon: <Send className="h-4 w-4 text-blue-600" /> },
     { fase: "Afgekeurd", titel: "Afgekeurd — aanpassen en opnieuw versturen", leeg: "Geen afgekeurde facturen.", icon: <XCircle className="h-4 w-4 text-red-600" /> },
     { fase: "Verstuurd", titel: "Ter goedkeuring bij de opdrachtgever", leeg: "Geen facturen die op goedkeuring wachten.", icon: <KeyRound className="h-4 w-4 text-amber-600" /> },
-    { fase: "Ingediend bij Stedin", titel: "Ingediend bij Stedin — wacht op betaling", leeg: "Niets openstaand bij Stedin.", icon: <Landmark className="h-4 w-4 text-sky-600" /> },
+    { fase: "Bij financiële administratie", titel: "Bij de financiële administratie — wacht op betaling", leeg: "Niets openstaand bij de financiële administratie.", icon: <Landmark className="h-4 w-4 text-sky-600" /> },
     { fase: "Aangemaakt", titel: "Aangemaakt — nog versturen", leeg: "Geen facturen die nog verstuurd moeten worden.", icon: <Mail className="h-4 w-4 text-ink-500" /> },
   ];
   const klaar = groep("Goedgekeurd");
@@ -259,12 +259,12 @@ export function OpvolgOverzicht({ facturen, bedrijf, updateFactuur }: { facturen
       {klaar.length > 0 && (
         <div className="flex items-start gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4">
           <Send className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" />
-          <div className="text-sm text-blue-900"><b>Klaar om naar Stedin te sturen:</b> {klaar.length} {klaar.length === 1 ? "factuur is" : "facturen zijn"} goedgekeurd. Open de mail met de knop bij de factuur; de goedgekeurde factuur gaat mee.</div>
+          <div className="text-sm text-blue-900"><b>Klaar om naar de financiële administratie te sturen:</b> {klaar.length} {klaar.length === 1 ? "factuur is" : "facturen zijn"} terug van de opdrachtgever met een SIN-nummer. Open de mail met de knop bij de factuur; de goedgekeurde factuur gaat mee.</div>
         </div>
       )}
       {blokken.map((b) => {
         const lijst = groep(b.fase);
-        if (!lijst.length && b.fase !== "Verstuurd" && b.fase !== "Ingediend bij Stedin") return null;
+        if (!lijst.length && b.fase !== "Verstuurd" && b.fase !== "Bij financiële administratie") return null;
         return (
           <div key={b.fase} className="overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-card">
             <div className="flex items-center gap-2 border-b border-ink-100 px-4 py-3">{b.icon}<h3 className="flex-1 text-sm font-bold text-ink-900">{b.titel}</h3><span className="text-xs font-semibold text-ink-500">{lijst.length}</span></div>

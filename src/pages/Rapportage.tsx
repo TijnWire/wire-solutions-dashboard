@@ -66,7 +66,7 @@ function werkdagenPerMaand(v: Verlof): Map<string, number> {
   return uit;
 }
 
-const FASE_LABEL: Record<string, string> = { wacht: "Ter goedkeuring bij opdrachtgever", afgekeurd: "Afgekeurd", goedgekeurd: "Goedgekeurd", administratie: "Ingediend bij Stedin", geen: "Verstuurd" };
+const FASE_LABEL: Record<string, string> = { wacht: "Ter goedkeuring bij opdrachtgever", afgekeurd: "Afgekeurd", goedgekeurd: "Goedgekeurd", administratie: "Bij financiële administratie", geen: "Verstuurd" };
 
 function Tegel({ icon: Icon, label, waarde, sub, kleur, onClick }: { icon: typeof Euro; label: string; waarde: string; sub?: string; kleur: string; onClick?: () => void }) {
   return (
@@ -139,7 +139,7 @@ export function Rapportage() {
     return {
       maand: m.label,
       Betaald: som((f) => f.status === "Betaald"),
-      "Ingediend bij Stedin": som((f) => f.status !== "Betaald" && pvFase(f) !== "wacht" && pvFase(f) !== "goedgekeurd"),
+      "Bij financiële administratie": som((f) => f.status !== "Betaald" && pvFase(f) !== "wacht" && pvFase(f) !== "goedgekeurd"),
       "Goedgekeurd": som((f) => pvFase(f) === "goedgekeurd"),
       "Ter goedkeuring": som((f) => pvFase(f) === "wacht"),
     };
@@ -153,8 +153,8 @@ export function Rapportage() {
     return [
       { naam: "Ter goedkeuring bij opdrachtgever", bedrag: som(open.filter((f) => pvFase(f) === "wacht")), kleur: KLEUR.amber },
       { naam: "Goedgekeurd", bedrag: som(open.filter((f) => pvFase(f) === "goedgekeurd")), kleur: KLEUR.groen },
-      { naam: "Ingediend bij Stedin — op tijd", bedrag: som(adm.filter((f) => vervaldatum(f) >= vandaag)), kleur: KLEUR.blauw },
-      { naam: "Ingediend bij Stedin — te laat", bedrag: som(adm.filter((f) => vervaldatum(f) < vandaag)), kleur: KLEUR.rood },
+      { naam: "Bij financiële administratie — op tijd", bedrag: som(adm.filter((f) => vervaldatum(f) >= vandaag)), kleur: KLEUR.blauw },
+      { naam: "Bij financiële administratie — te laat", bedrag: som(adm.filter((f) => vervaldatum(f) < vandaag)), kleur: KLEUR.rood },
       { naam: "Verstuurd (zonder goedkeuringsroute)", bedrag: som(open.filter((f) => pvFase(f) === "geen")), kleur: KLEUR.grijs },
     ];
   }, [fac, vandaag]);
@@ -223,7 +223,7 @@ export function Rapportage() {
     .sort((a, b) => b.dagen - a.dagen).slice(0, 8), [fac, vandaag]);
 
   const exporteer = () => {
-    const kop = ["Factuurnummer", "Datum", "Klant", "PD-nummer", "Status", "Fase", "Excl. btw", "Incl. btw", "Opdrachtgever (keurt goed)", "Ter goedkeuring verstuurd", "SIN-nummer", "Goedgekeurd op", "Ingediend bij Stedin", "Vervaldatum"];
+    const kop = ["Factuurnummer", "Datum", "Klant", "PD-nummer", "Status", "Fase", "Excl. btw", "Incl. btw", "Opdrachtgever (keurt goed)", "Ter goedkeuring verstuurd", "SIN-nummer", "Goedgekeurd op", "Bij financiële administratie", "Vervaldatum"];
     const rij = (f: Factuur) => [f.nummer, f.datum, f.klantNaam, f.pdNummer ?? "", f.status, FASE_LABEL[pvFase(f)] ?? pvFase(f), excl(f).toFixed(2).replace(".", ","), incl(f).toFixed(2).replace(".", ","),
       f.pv?.projectleider ?? "", f.pv?.verstuurdOp ?? "", f.pv?.code ?? "", f.pv?.goedgekeurdOp ?? "", f.pv?.naarAdministratieOp ?? "", f.pv?.naarAdministratieOp ? vervaldatum(f) : ""];
     const csv = [kop, ...fac.map(rij)].map((r) => r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(";")).join("\r\n");
@@ -234,7 +234,7 @@ export function Rapportage() {
 
   const periodeLabel = PERIODES.find((p) => p.key === periode)!.label.toLowerCase();
   const leeg = (t: string) => <div className="flex h-[220px] items-center justify-center text-sm text-white/40">{t}</div>;
-  const heeftOmzet = omzetMaand.some((m) => m.Betaald + m["Ingediend bij Stedin"] + m["Goedgekeurd"] + m["Ter goedkeuring"] > 0);
+  const heeftOmzet = omzetMaand.some((m) => m.Betaald + m["Bij financiële administratie"] + m["Goedgekeurd"] + m["Ter goedkeuring"] > 0);
   const as = { tick: { fontSize: 11, fill: "rgba(255,255,255,.5)" }, tickLine: false, axisLine: false } as const;
   const raster = <CartesianGrid strokeDasharray="2 6" vertical={false} stroke="rgba(255,255,255,.09)" />;
   const legenda = <Legend iconType="circle" wrapperStyle={{ fontSize: 12, color: "rgba(255,255,255,.7)" }} />;
@@ -306,7 +306,7 @@ export function Rapportage() {
                   <YAxis tickFormatter={euroKort} {...as} width={44} tick={{ fontSize: 10, fill: "rgba(255,255,255,.45)" }} />
                   <Tooltip formatter={(v: number) => euro(v)} contentStyle={tooltipStijl} cursor={{ fill: "rgba(251,146,60,.08)" }} />
                   <Bar isAnimationActive={false} maxBarSize={36} dataKey="Betaald" stackId="a" fill="#22c55e" />
-                  <Bar isAnimationActive={false} maxBarSize={36} dataKey="Ingediend bij Stedin" stackId="a" fill="#38bdf8" />
+                  <Bar isAnimationActive={false} maxBarSize={36} dataKey="Bij financiële administratie" stackId="a" fill="#38bdf8" />
                   <Bar isAnimationActive={false} maxBarSize={36} dataKey="Goedgekeurd" stackId="a" fill="#a3e635" />
                   <Bar isAnimationActive={false} maxBarSize={36} dataKey="Ter goedkeuring" stackId="a" fill="#fbbf24" radius={[6, 6, 0, 0]} />
                 </BarChart>
@@ -316,7 +316,7 @@ export function Rapportage() {
           {/* Eigen legenda: kleine blokjes, neutrale tekst, netjes in een raster (25-12-2026). */}
           {heeftOmzet && (
             <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 border-t border-white/[.07] pt-3 sm:grid-cols-4">
-              {([["Betaald", "#22c55e"], ["Ingediend bij Stedin", "#38bdf8"], ["Goedgekeurd", "#a3e635"], ["Ter goedkeuring", "#fbbf24"]] as const).map(([n, k]) => (
+              {([["Betaald", "#22c55e"], ["Bij financiële administratie", "#38bdf8"], ["Goedgekeurd", "#a3e635"], ["Ter goedkeuring", "#fbbf24"]] as const).map(([n, k]) => (
                 <span key={n} className="flex items-center gap-2 text-[11px] font-medium text-white/65"><span className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: k }} />{n}</span>
               ))}
             </div>

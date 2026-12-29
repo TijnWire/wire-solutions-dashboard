@@ -1465,7 +1465,8 @@ export function Brieven({ initieelRonde, initieelMap }: { initieelRonde?: string
   // Samenvatting + groeperen per week (zelfde layout als TAUW)
   const vandaag = vandaagISO();
   // Per opdracht (map): lopend = er is al iets gegooid of een straat staat klaar; komend = nog niets aan begonnen.
-  const openOpdrachten = perMap(zichtbaar.filter((r) => !r.boekhouding)).filter((m) => m.items.some(isOpenRonde));
+  // De tellers volgen wat er in beeld is (gekozen week/maand/…), zodat ze kloppen met de lijst eronder (29-12-2026).
+  const openOpdrachten = perMap(filter.zichtbaar.filter((r) => !r.boekhouding)).filter((m) => m.items.some(isOpenRonde));
   const isBegonnen = (m: { items: Brievenronde[] }) => m.items.some((r) => !isOpenRonde(r) || r.adressen.some((a) => a.status !== "Te doen"));
   const projLopend = openOpdrachten.filter(isBegonnen).length;
   const projKomend = openOpdrachten.length - projLopend;

@@ -3,7 +3,7 @@
 // tevoren). Op vrijdag de afspraken van maandag; in het weekend wordt niet gebeld. De vinkjes "gebeld" en
 // "verstuurd" onthoudt dit apparaat.
 import { useEffect, useMemo, useState } from "react";
-import { Check, Copy, Loader2, MessageSquare, Phone, PhoneCall } from "lucide-react";
+import { Check, ChevronRight, Copy, Loader2, MessageSquare, Phone, PhoneCall, X } from "lucide-react";
 import { Teller } from "./Teller";
 import { HudRing } from "./Hud";
 import { haalDossier, type Dossier } from "../lib/saneerflow";
@@ -42,6 +42,8 @@ export function SaneerBellijstMorgen({ dossiers }: { dossiers: Dossier[] }) {
   const [verstuurd, setVerstuurd] = useState<Record<string, string>>(() => lees(SMS_KEY));
   const [gekopieerd, setGekopieerd] = useState(false);
   const [tab, setTab] = useState<"bel" | "sms">("bel");
+  // De lijst opent pas als je op een van de twee vakken tikt, in een eigen venster (29-12-2026).
+  const [lijstOpen, setLijstOpen] = useState(false);
 
   // Alleen dossiers waarvan de uitvoering rond die dagen valt.
   const kandidaten = useMemo(
@@ -149,11 +151,6 @@ export function SaneerBellijstMorgen({ dossiers }: { dossiers: Dossier[] }) {
             {weekend ? "In het weekend hoeft er niet gebeld te worden." : <>Voor de afspraken van <b className="text-orange-200">{periode}</b>. <span className="hidden sm:inline">Bel of sms iedereen één werkdag van tevoren.</span></>}
           </p>
         </div>
-        {tab === "sms" && metNummer.some((r) => !verstuurd[r.adres.id]) && (
-          <button type="button" onClick={kopieerNummers} className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-3 py-2 text-xs font-semibold sm:text-sm text-white/85 hover:bg-white/10">
-            <Copy className="h-4 w-4" /> {gekopieerd ? "Gekopieerd" : "Nummers kopiëren"}
-          </button>
-        )}
       </div>
 
       {/* Twee vakken: tik om de lijst te kiezen */}
@@ -163,8 +160,8 @@ export function SaneerBellijstMorgen({ dossiers }: { dossiers: Dossier[] }) {
           const af = totaal > 0 && klaar >= totaal;
           const actief = tab === k;
           return (
-            <button key={k} type="button" onClick={() => setTab(k)} aria-pressed={actief}
-              className={`relative overflow-hidden rounded-xl border-2 p-2.5 text-left transition-all sm:rounded-2xl sm:p-4 duration-300 ${actief ? "border-orange-400 bg-orange-500/[.08] shadow-[0_0_28px_-12px_rgba(251,146,60,.8)]" : "border-white/10 bg-white/[.03] hover:border-white/25"}`}>
+            <button key={k} type="button" onClick={() => { setTab(k); setLijstOpen(true); }} aria-pressed={actief && lijstOpen} aria-haspopup="dialog"
+              className={`relative overflow-hidden rounded-xl border-2 p-2.5 text-left transition-all active:scale-[.98] sm:rounded-2xl sm:p-4 duration-300 ${actief && lijstOpen ? "border-orange-400 bg-orange-500/[.08] shadow-[0_0_28px_-12px_rgba(251,146,60,.8)]" : "border-white/10 bg-white/[.03] hover:border-orange-300/50"}`}>
               <div className="flex items-center gap-2.5 sm:gap-4">
                 <HudRing pct={pct} maat={40} dikte={4} kleur={af ? "#4ade80" : kleur}>
                   {af ? <Check className="sb-pop h-4 w-4 text-green-300" /> : <Icon className="h-4 w-4" style={{ color: kleur }} />}
@@ -179,24 +176,42 @@ export function SaneerBellijstMorgen({ dossiers }: { dossiers: Dossier[] }) {
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10 sm:mt-3 sm:h-2">
                 <div className="h-full rounded-full transition-[width] duration-1000" style={{ width: `${pct}%`, background: af ? "#4ade80" : kleur }} />
               </div>
-              <div className="mt-1 text-[11px] text-white/55 sm:text-sm">{klaar} van {totaal} {woord}</div>
+              <div className="mt-1 flex items-center justify-between text-[11px] text-white/55 sm:text-sm"><span>{klaar} van {totaal} {woord}</span><ChevronRight className="h-3.5 w-3.5 text-white/40 sm:h-4 sm:w-4" /></div>
             </button>
           );
         })}
       </div>
 
-      {/* Lijst van het gekozen vak */}
-      <h4 className="mt-4 text-sm font-bold text-white/90 sm:mt-6 sm:text-base">{tab === "bel" ? "Wie moet ik bellen?" : "Wie krijgt een SMS?"}</h4>
-      <div className="mt-2 space-y-1.5">
-        {regels === null ? (
-          <div className="flex items-center gap-2 rounded-xl bg-white/[.04] px-3 py-3 text-sm text-white/70"><Loader2 className="h-4 w-4 animate-spin" /> Afspraken ophalen…</div>
-        ) : zichtbaar.length === 0 ? (
-          <div className="flex items-center gap-2.5 rounded-xl border border-dashed border-white/20 px-3 py-2.5 text-xs text-white/70 sm:text-sm">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-green-500/15 text-green-300"><Check className="h-4 w-4" /></span>
-            {weekend ? "Weekend — er hoeft niemand gebeld of ge-sms't te worden." : lijst.length === 0 ? "Geen afspraken — er hoeft niemand gebeld of ge-sms't te worden." : "Er zijn geen telefoonnummers om te sms'en."}
+      {/* Lijst van het gekozen vak: opent in een eigen venster als je op een vak tikt. */}
+      {lijstOpen && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4" onClick={() => setLijstOpen(false)}>
+          <div role="dialog" aria-label={tab === "bel" ? "Wie moet ik bellen?" : "Wie krijgt een SMS?"} onClick={(e) => e.stopPropagation()}
+            className="vh-bericht-in max-h-[88vh] w-full overflow-y-auto rounded-t-3xl border border-white/10 bg-[#1c1009] p-4 text-white shadow-2xl sm:max-w-xl sm:rounded-3xl sm:p-6">
+            <div className="mb-3 flex items-start gap-3">
+              <div className="min-w-0 flex-1">
+                <h4 className="text-lg font-bold">{tab === "bel" ? "Wie moet ik bellen?" : "Wie krijgt een SMS?"}</h4>
+                <p className="text-xs text-white/60">{tab === "bel" ? "Bel iedereen één werkdag van tevoren." : "Stuur iedereen één werkdag van tevoren een SMS."}</p>
+              </div>
+              <button type="button" onClick={() => setLijstOpen(false)} className="rounded-lg p-2 text-white/60 hover:bg-white/10" aria-label="Sluiten"><X className="h-5 w-5" /></button>
+            </div>
+            {tab === "sms" && metNummer.some((r) => !verstuurd[r.adres.id]) && (
+              <button type="button" onClick={kopieerNummers} className="mb-3 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 px-3 py-2.5 text-sm font-semibold text-white/85 hover:bg-white/10">
+                <Copy className="h-4 w-4" /> {gekopieerd ? "Gekopieerd" : "Alle nummers kopiëren"}
+              </button>
+            )}
+            <div className="space-y-1.5">
+              {regels === null ? (
+                <div className="flex items-center gap-2 rounded-xl bg-white/[.04] px-3 py-3 text-sm text-white/70"><Loader2 className="h-4 w-4 animate-spin" /> Afspraken ophalen…</div>
+              ) : zichtbaar.length === 0 ? (
+                <div className="flex items-center gap-2.5 rounded-xl border border-dashed border-white/20 px-3 py-3 text-sm text-white/70">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-green-500/15 text-green-300"><Check className="h-4 w-4" /></span>
+                  {weekend ? "Weekend — er hoeft niemand gebeld of ge-sms't te worden." : lijst.length === 0 ? "Geen afspraken — er hoeft niemand gebeld of ge-sms't te worden." : "Er zijn geen telefoonnummers om te sms'en."}
+                </div>
+              ) : gesorteerd.map(rij)}
+            </div>
           </div>
-        ) : gesorteerd.map(rij)}
-      </div>
+        </div>
+      )}
     </section>
     </div>
   );

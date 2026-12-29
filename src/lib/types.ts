@@ -383,8 +383,8 @@ export type Factuur = {
 };
 
 // Stappen van een factuur (29-12-2026): Aangemaakt → Verstuurd (= ligt ter goedkeuring bij de
-// opdrachtgever) → Goedgekeurd (SIN-nummer binnen) of Afgekeurd → Ingediend bij Stedin → Betaald.
-export type FactuurFase = "Aangemaakt" | "Verstuurd" | "Goedgekeurd" | "Afgekeurd" | "Ingediend bij Stedin" | "Betaald";
+// opdrachtgever) → Goedgekeurd (SIN-nummer binnen) of Afgekeurd → Bij financiële administratie → Betaald.
+export type FactuurFase = "Aangemaakt" | "Verstuurd" | "Goedgekeurd" | "Afgekeurd" | "Bij financiële administratie" | "Betaald";
 // Oude fases (tot 29-12-2026) — staan nog in bestaande gegevens en worden bij het lezen omgezet.
 export type OudeFactuurFase = "Concept" | "PV-staat bij projectleider" | "PV-staat retour" | "Bij administratie";
 

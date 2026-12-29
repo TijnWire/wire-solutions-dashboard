@@ -56,7 +56,7 @@ export function VraagHet({ kennis }: { kennis: KennisArtikel[] }) {
         ? { id: ++volgnr.current, van: "app", titel: a.titel, tekst: a.inhoud }
         : { id: ++volgnr.current, van: "app", tekst: "Daar heb ik nog geen antwoord op. Probeer het met andere woorden, of vraag het even aan je leidinggevende." }]);
       setTypt(false);
-    }, 650);
+    }, 1100 + Math.min(900, (a?.inhoud.length ?? 40) * 4));
   };
 
   return (
@@ -95,7 +95,7 @@ export function VraagHet({ kennis }: { kennis: KennisArtikel[] }) {
             </div>
           )}
           {berichten.map((b) => (
-            <div key={b.id} className={`flex ${b.van === "ik" ? "justify-end" : "justify-start"}`}>
+            <div key={b.id} className={`vh-bericht-in flex ${b.van === "ik" ? "justify-end" : "justify-start"}`}>
               <div className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${b.van === "ik"
                 ? "rounded-br-md bg-orange-50 font-semibold text-[#2a1505]"
                 : "rounded-bl-md border border-white/10 bg-[#1f0f04] text-orange-50/90"}`}>
@@ -105,9 +105,14 @@ export function VraagHet({ kennis }: { kennis: KennisArtikel[] }) {
             </div>
           ))}
           {typt && (
-            <div className="flex justify-start" aria-label="Antwoord wordt opgezocht">
-              <div className="flex items-center gap-1.5 rounded-2xl rounded-bl-md border border-white/10 bg-[#1f0f04] px-4 py-3">
-                {[0, 1, 2].map((i) => <span key={i} className="h-2 w-2 animate-bounce rounded-full bg-orange-200/70" style={{ animationDelay: `${i * 120}ms` }} />)}
+            // Typwolkje (29-12-2026): drie golvende puntjes in een tekstballon, zoals in een chat-app.
+            <div className="vh-bericht-in flex items-end gap-2" aria-live="polite" aria-label="Antwoord wordt getypt">
+              <span className="mb-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-orange-500/90 text-[10px] font-bold text-white">W</span>
+              <div>
+                <div className="vh-typwolk relative flex items-center gap-1.5 rounded-2xl rounded-bl-md border border-white/10 bg-[#1f0f04] px-4 py-3.5">
+                  {[0, 1, 2].map((i) => <span key={i} className="vh-typpunt h-2 w-2 rounded-full bg-orange-200" style={{ animationDelay: `${i * 0.18}s` }} />)}
+                </div>
+                <div className="mt-1 pl-1 text-[10px] text-orange-50/40">aan het typen…</div>
               </div>
             </div>
           )}

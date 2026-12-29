@@ -1,19 +1,19 @@
 // Stappen van een factuur (29-12-2026) — één duidelijke stand per factuur:
 //   Aangemaakt → Verstuurd (ligt ter goedkeuring bij de opdrachtgever) → Goedgekeurd (SIN-nummer binnen)
-//   of Afgekeurd → Ingediend bij Stedin → Betaald.
+//   of Afgekeurd → Bij financiële administratie → Betaald.
 // De stand volgt uit de datums in `pv` (de goedkeuringsroute) en de status. Oude facturen met een
 // handmatige fase of PV-staat worden bij het lezen omgezet; er gaat niets verloren.
 import type { Factuur, FactuurFase, FactuurStatus, PvStaat } from "./types";
 import { vandaagISO, plusDagen } from "./pvStaten";
 
-export const FACTUUR_FASES: FactuurFase[] = ["Aangemaakt", "Verstuurd", "Goedgekeurd", "Afgekeurd", "Ingediend bij Stedin", "Betaald"];
+export const FACTUUR_FASES: FactuurFase[] = ["Aangemaakt", "Verstuurd", "Goedgekeurd", "Afgekeurd", "Bij financiële administratie", "Betaald"];
 
 export const FASE_KLEUR: Record<FactuurFase, { dot: string; badge: string }> = {
   Aangemaakt: { dot: "bg-slate-400", badge: "bg-slate-100 text-slate-700 ring-slate-200" },
   Verstuurd: { dot: "bg-amber-500", badge: "bg-amber-50 text-amber-800 ring-amber-200" },
   Goedgekeurd: { dot: "bg-blue-500", badge: "bg-blue-50 text-blue-700 ring-blue-200" },
   Afgekeurd: { dot: "bg-red-500", badge: "bg-red-50 text-red-700 ring-red-200" },
-  "Ingediend bij Stedin": { dot: "bg-sky-500", badge: "bg-sky-50 text-sky-700 ring-sky-200" },
+  "Bij financiële administratie": { dot: "bg-sky-500", badge: "bg-sky-50 text-sky-700 ring-sky-200" },
   Betaald: { dot: "bg-emerald-500", badge: "bg-emerald-50 text-emerald-700 ring-emerald-200" },
 };
 
@@ -30,13 +30,13 @@ export const HERINNER_DAGEN = 14;
 export function faseVan(f: Factuur): FactuurFase {
   if (f.status === "Betaald") return "Betaald";
   const pv = f.pv;
-  if (pv?.naarAdministratieOp) return "Ingediend bij Stedin";
+  if (pv?.naarAdministratieOp) return "Bij financiële administratie";
   if (pv && (pv.code || pv.goedgekeurdOp)) return "Goedgekeurd";
   if (pv?.afgekeurdOp) return "Afgekeurd";
   if (pv?.verstuurdOp) return "Verstuurd";
   // Oude gegevens zonder PV-staat: de oude fase/status vertalen.
   const oud = f.fase as string | undefined;
-  if (oud === "Bij administratie") return "Ingediend bij Stedin";
+  if (oud === "Bij administratie") return "Bij financiële administratie";
   if (oud === "PV-staat retour") return "Goedgekeurd";
   if (oud === "PV-staat bij projectleider" || oud === "Verstuurd" || f.status === "Verstuurd") return "Verstuurd";
   return "Aangemaakt";
@@ -57,7 +57,7 @@ export function stapDatums(f: Factuur): StapDatum[] {
   if (pv?.verstuurdOp) uit.push({ fase: "Verstuurd", datum: pv.verstuurdOp });
   if (pv?.afgekeurdOp && !(pv.code || pv.goedgekeurdOp)) uit.push({ fase: "Afgekeurd", datum: pv.afgekeurdOp });
   if (pv?.code || pv?.goedgekeurdOp) uit.push({ fase: "Goedgekeurd", datum: pv?.goedgekeurdOp });
-  if (pv?.naarAdministratieOp) uit.push({ fase: "Ingediend bij Stedin", datum: pv.naarAdministratieOp });
+  if (pv?.naarAdministratieOp) uit.push({ fase: "Bij financiële administratie", datum: pv.naarAdministratieOp });
   if (f.status === "Betaald") uit.push({ fase: "Betaald", datum: f.betaaldOp });
   return uit;
 }
@@ -85,7 +85,7 @@ export function herinneringInfo(f: Factuur): { soort: "goedkeuring" | "betaling"
     const h = pv.herinneringen ?? [];
     return { soort: "goedkeuring", laatste: h.length ? [...h].sort().pop() : undefined, volgende: plusDagen(laatsteGoedkeuringContact(pv), HERINNER_DAGEN) };
   }
-  if (fase === "Ingediend bij Stedin") {
+  if (fase === "Bij financiële administratie") {
     const h = pv.betaalHerinneringen ?? [];
     return { soort: "betaling", laatste: h.length ? [...h].sort().pop() : undefined, volgende: plusDagen(laatsteBetaalContact(pv), HERINNER_DAGEN) };
   }

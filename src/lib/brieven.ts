@@ -88,6 +88,11 @@ function mapsToevoeging(toev: string): string {
     .trim();
 }
 
+// Elke route (ook deel 2, 3, …) start bij je eigen locatie (29-12-2026). Zonder origin pakte Google bij
+// latere delen soms het eerste adres of de vorige route als begin; "My Location" is de vaste waarde die
+// Google Maps herkent als "Mijn locatie".
+const MIJN_LOCATIE = "My Location";
+
 // Adres-tekst voor Google Maps: "Heemraadsweg 4, 2935 AW Ouderkerk aan den IJssel" (markers gestript).
 function adresTekst(straat: string, postcode: string, plaats: string, a: Adres): string {
   const toev = mapsToevoeging(a.toevoeging);
@@ -110,6 +115,7 @@ export function googleMapsRouteUrl(
   const params = new URLSearchParams();
   params.set("api", "1");
   params.set("travelmode", "walking");
+  params.set("origin", MIJN_LOCATIE);
   params.set("destination", gebruikt[gebruikt.length - 1] ?? `${straat}, ${plaats}`);
   const waypoints = gebruikt.slice(0, -1);
   if (waypoints.length) params.set("waypoints", waypoints.join("|"));
@@ -153,6 +159,7 @@ export function googleMapsRouteVanTeksten(stops: string[], maxStops = 10): { url
     const params = new URLSearchParams();
     params.set("api", "1");
     params.set("travelmode", "walking");
+  params.set("origin", MIJN_LOCATIE);
     params.set("destination", groep[groep.length - 1]);
     const waypoints = groep.slice(0, -1);
     if (waypoints.length) params.set("waypoints", waypoints.join("|"));
@@ -171,6 +178,7 @@ export function googleMapsAdresUrl(
   const params = new URLSearchParams();
   params.set("api", "1");
   params.set("travelmode", "walking");
+  params.set("origin", MIJN_LOCATIE);
   params.set("destination", adresTekst(straat, postcode, plaats, a));
   return `https://www.google.com/maps/dir/?${params.toString()}`;
 }

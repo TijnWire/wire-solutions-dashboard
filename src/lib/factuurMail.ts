@@ -43,9 +43,9 @@ export const STANDAARD_MAILS: Record<FactuurMailSoort, MailSjabloon> = {
 
 export const MAIL_LABELS: Record<FactuurMailSoort, string> = {
   opdrachtgever: "Factuur naar de opdrachtgever (ter goedkeuring)",
-  stedin: "Goedgekeurde factuur naar Stedin",
+  stedin: "Goedgekeurde factuur naar de financiële administratie (Stedin)",
   goedkeuringHerinnering: "Herinnering aan de opdrachtgever (geen SIN-nummer)",
-  betaalHerinnering: "Betalingsherinnering aan Stedin",
+  betaalHerinnering: "Betalingsherinnering aan de financiële administratie",
 };
 
 export const sjabloonVan = (bedrijf: Bedrijf, soort: FactuurMailSoort): MailSjabloon => ({ ...STANDAARD_MAILS[soort], ...(bedrijf.factuurMails?.[soort] ?? {}) });

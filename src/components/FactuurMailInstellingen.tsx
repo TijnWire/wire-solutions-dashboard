@@ -21,7 +21,7 @@ export function FactuurMailInstellingen() {
   return (
     <div className="space-y-4">
       <Card className="space-y-3 p-5">
-        <h3 className="flex items-center gap-2 text-sm font-bold text-ink-900"><Mail className="h-4 w-4 text-brand-600" /> Adres van Stedin</h3>
+        <h3 className="flex items-center gap-2 text-sm font-bold text-ink-900"><Mail className="h-4 w-4 text-brand-600" /> Adres financiële administratie (Stedin)</h3>
         <div>
           <label className={lbl}>E-mailadres financiële administratie Stedin</label>
           <input type="email" inputMode="email" value={stedin} onChange={(e) => { setStedin(e.target.value); setOpgeslagen(false); }} placeholder="nog in te vullen" className={veld} />
