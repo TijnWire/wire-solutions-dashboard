@@ -3,7 +3,8 @@ import { supabaseAan } from "./supabase";
 import { bodemTeFactureren } from "./schouw";
 import { isToegewezen } from "./toewijzing";
 import { magVerlofBeoordelen } from "./rechten";
-import type { Factuur } from "./types";
+import type { Factuur, Boete } from "./types";
+import { isVerlopen } from "./boetes";
 import { herinneringNodig, dagenTussen, vandaagISO, vervaldatum, pvFase } from "./pvStaten";
 
 const isISODatum = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d);
@@ -48,6 +49,7 @@ type MeldingData = {
   verlof: Verlof[];
   schouwMappen?: SchouwMap[];
   facturen?: Factuur[];
+  boetes?: Boete[];
 };
 
 // Persoonlijke meldingen per gebruiker — wat moet deze persoon oppakken?
@@ -156,17 +158,35 @@ export function meldingenVoor(user: User, data: MeldingData): Melding[] {
     }
   }
 
-  // PV-staten: elke 14 dagen zonder goedkeuringscode → de boekhouding (Roxanne) krijgt een melding om de
-  // projectleider een herinnering te sturen. Alleen als er geen boekhouder is, gaat de melding naar de leiding.
+  // Factuurroute (29-12-2026): de boekhouding (Rox) krijgt een melding zodra een factuur goedgekeurd is
+  // ("Klaar om naar Stedin te sturen"), bij afkeuring, en als een opdrachtgever al 14 dagen geen SIN-nummer
+  // stuurde. Alleen als er geen boekhouder is, gaan de meldingen naar de leiding.
   const erIsBoekhouder = users.some((u) => u.boekhouder && !(u as { inactief?: boolean }).inactief);
   if (user.boekhouder || (isLeiding && !erIsBoekhouder)) {
     const vandaag = vandaagISO();
+    const kop = (f: Factuur) => [f.pdNummer, f.nummer].filter(Boolean).join(" · ");
+    for (const f of (data.facturen ?? []).filter((f) => pvFase(f) === "goedgekeurd")) {
+      m.push({ id: `fact-stedin-${f.id}`, ernst: "info", titel: `Klaar om naar de financiële administratie te sturen: factuur ${kop(f)}`, tekst: `Terug van de opdrachtgever met SIN-nummer ${f.pv?.code ?? ""}. Stuur hem door met de knop "Naar financiële administratie" bij de factuur — de goedgekeurde factuur gaat mee.`, navKey: "facturen" });
+    }
+    for (const f of (data.facturen ?? []).filter((f) => pvFase(f) === "afgekeurd")) {
+      m.push({ id: `fact-afgekeurd-${f.id}-${f.pv?.afgekeurdOp ?? ""}`, ernst: "waarschuwing", titel: `Factuur afgekeurd: ${kop(f)}`, tekst: `${f.pv?.projectleider || "De opdrachtgever"} keurde de factuur af${f.pv?.afkeurReden ? ` (${f.pv.afkeurReden})` : ""}. Pas hem aan en verstuur hem opnieuw.`, navKey: "facturen" });
+    }
     for (const f of (data.facturen ?? []).filter((f) => herinneringNodig(f, vandaag))) {
       const dgn = dagenTussen(f.pv!.verstuurdOp, vandaag);
-      m.push({ id: `pv-herinner-${f.id}-${(f.pv!.herinneringen ?? []).length}`, ernst: "waarschuwing", titel: `Herinnering sturen: PV-staat ${[f.pdNummer, f.nummer].filter(Boolean).join(" · ")}`, tekst: `${dgn} dagen geen goedkeuring van ${f.pv!.projectleider || "de projectleider"} — stuur een herinnering via Facturen → PV-staten.`, navKey: "facturen" });
+      m.push({ id: `pv-herinner-${f.id}-${(f.pv!.herinneringen ?? []).length}`, ernst: "waarschuwing", titel: `Nog geen SIN-nummer: factuur ${kop(f)}`, tekst: `${dgn} dagen geen goedkeuring van ${f.pv!.projectleider || "de opdrachtgever"} — stuur een herinnering via Facturen → Opvolgen.`, navKey: "facturen" });
     }
     const teLaat = (data.facturen ?? []).filter((f) => pvFase(f) === "administratie" && vervaldatum(f) < vandaag);
-    if (teLaat.length) m.push({ id: `pv-vervallen-${teLaat.length}`, ernst: "waarschuwing", titel: `${teLaat.length} ${teLaat.length === 1 ? "factuur" : "facturen"} over de betaaltermijn`, tekst: "Ingediend bij de financiële administratie maar nog niet betaald.", navKey: "facturen" });
+    if (teLaat.length) m.push({ id: `pv-vervallen-${teLaat.length}`, ernst: "waarschuwing", titel: `${teLaat.length} ${teLaat.length === 1 ? "factuur" : "facturen"} over de betaaltermijn`, tekst: "Bij financiële administratie maar nog niet betaald.", navKey: "facturen" });
+  }
+
+  // Verlopen CJIB-boetes (29-12-2026): over de uiterste betaaldatum en niet afgevinkt → melding aan Leiding.
+  if (isLeiding) {
+    const vandaag = vandaagISO();
+    const verlopen = (data.boetes ?? []).filter((b) => isVerlopen(b, vandaag));
+    for (const b of verlopen) {
+      const naam = users.find((u) => u.id === b.medewerkerId)?.naam ?? "medewerker";
+      m.push({ id: `boete-verlopen-${b.id}`, ernst: "waarschuwing", titel: `Boete verlopen: ${naam}`, tekst: `${b.omschrijving} — uiterste betaaldatum ${b.uitersteBetaaldatum?.split("-").reverse().join("-")} is voorbij en nog niet afgevinkt.`, navKey: "boetes" });
+    }
   }
 
   // Afgeronde brievenrondes die klaarstaan voor de boekhouding (facturatie)

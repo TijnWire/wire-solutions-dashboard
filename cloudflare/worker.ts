@@ -33,6 +33,7 @@
 // een fout geeft. Zie cloudflare/spiegel.ts en supabase/spiegel.sql. Staan de secrets niet ingesteld,
 // dan slaapt de spiegel en werkt alles precies als voorheen.
 
+import { verstuurHerinneringen, isDagelijksMoment } from "./herinneringen";
 import {
   spiegelAan, spiegelUpsert, spiegelVerwijder, spiegelInsert, spiegelSelect,
   spiegelStatus, herspiegelAlles, type SpiegelEnv,
@@ -68,6 +69,22 @@ export interface Env extends SpiegelEnv {
   RESEND_FROM?: string;
   // Publieke URL van het dashboard (voor de inloglink in de mail). Bv. https://wire-solutions-dashboard.vercel.app
   APP_URL?: string;
+  // Automatische herinneringen (29-12-2026, zie cloudflare/herinneringen.ts).
+  //   MAIL_MODUS: "uit" (standaard — er gaat niets weg), "test" (alles naar MAIL_TESTADRES) of "live".
+  MAIL_MODUS?: string;
+  MAIL_TESTADRES?: string;
+}
+
+// Losse records via de gewone schrijfweg terugschrijven (één schrijver per onderdeel, samenvoegen per id),
+// met spiegel en melding aan de apparaten — voor server-acties zoals "Ik heb betaald" en herinneringen.
+async function schrijfRecords(env: Env, ctx: ExecutionContext, key: string, records: MetId[], nuISO: string): Promise<void> {
+  const verzoek: SchrijfVerzoek = { key, nuISO, wijzig: records };
+  const antwoord = await env.SYNC_HUB.get(env.SYNC_HUB.idFromName(`schrijf:${key}`)).fetch("https://hub/schrijf", { method: "POST", body: JSON.stringify(verzoek) });
+  const uit = (await antwoord.json()) as { error?: string; updated_at: string; vorige: string | null; ongewijzigd?: boolean; rijen: { key: string; data: unknown; updated_at: string }[] };
+  if (!antwoord.ok) throw new Error(uit.error ?? "Opslaan mislukte.");
+  if (uit.ongewijzigd) return;
+  spiegelUpsert(env, ctx, "wire_state", uit.rijen, "key");
+  broadcast(env, ctx, { type: "changed", keys: [key], updated_at: uit.updated_at, vorige: uit.vorige, door: "server" });
 }
 
 // ── Realtime-hub (Durable Object) ──
@@ -687,8 +704,23 @@ export default {
   // Dagelijkse opruiming: projecten die langer dan de bewaartermijn geleden zijn afgerond, verliezen
   // hun persoonsgegevens. Draait via een cron-trigger (zie wrangler.toml), zodat het ook gebeurt als
   // er niemand inlogt — een bewaartermijn die afhangt van wie er toevallig het dashboard opent, is er geen.
-  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+  async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     const nuISO = new Date().toISOString();
+
+    // Elk uur: mails over boetes en herinneringen (29-12-2026). De nachtelijke opruiming hieronder hoort
+    // bij de 03:00-trigger en draait niet elk uur mee.
+    if (event.cron === "0 * * * *") {
+      ctx.waitUntil((async () => {
+        try {
+          const telling = await verstuurHerinneringen(env, {
+            lees: async (k) => (await leesOnderdeel(env, k)).waarde,
+            wijzig: (k, records) => schrijfRecords(env, ctx, k, records, new Date().toISOString()),
+          }, { ookDagelijks: isDagelijksMoment() });
+          if (Object.keys(telling).length) console.log("[herinneringen]", JSON.stringify(telling));
+        } catch (e) { console.log("[herinneringen] mislukt", String(e).slice(0, 200)); }
+      })());
+      return;
+    }
 
     // ── Foto's uit de gesynchroniseerde gegevens halen ──
     // Dit hoort niemand met de hand te doen. Elke nacht pakt hij de onderdelen waar nog foto's als
@@ -973,7 +1005,30 @@ export default {
       if (path === "/rechten" && req.method === "GET") {
         // `kan`: wat deze server ondersteunt. De app zet nieuwe manieren van schrijven pas aan als de server
         // ze hier noemt — dan maakt het niet uit of de app of de server eerst live gaat.
-        return json({ rol: mijnRechten?.rol ?? "monteur", boekhouding: !!mijnRechten?.boekhouding, afgeschermd: [...afgeschermd], kan: ["wijzig"] });
+        return json({ rol: mijnRechten?.rol ?? "monteur", boekhouding: !!mijnRechten?.boekhouding, afgeschermd: [...afgeschermd], kan: ["wijzig", "boetes-mijn"] });
+      }
+
+      // ── BOETES VAN DE MEDEWERKER ZELF (29-12-2026) ──
+      // De boetelijst is afgeschermd (boekhouding). Iedereen mag hier wel zijn EIGEN boetes ophalen —
+      // nooit die van een ander — en alleen een eigen persoonlijke (CJIB-)boete op betaald zetten.
+      if (path === "/boetes/mijn" && req.method === "GET") {
+        const id = await mijnUserId(env, ikEmail);
+        if (!id) return json({ boetes: [] });
+        const lijst = ((await leesOnderdeel(env, "boetes")).waarde as Array<Record<string, unknown>> | undefined) ?? [];
+        return json({ boetes: (Array.isArray(lijst) ? lijst : []).filter((b) => b?.medewerkerId === id) });
+      }
+      if (path === "/boetes/betaald" && req.method === "POST") {
+        const id = await mijnUserId(env, ikEmail);
+        const boeteId = String(body.id ?? "");
+        const lijst = ((await leesOnderdeel(env, "boetes")).waarde as Array<Record<string, unknown>> | undefined) ?? [];
+        const b = Array.isArray(lijst) ? lijst.find((x) => x?.id === boeteId) : undefined;
+        if (!id || !b || b.medewerkerId !== id) return json({ error: "Deze boete is niet van jou." }, 403);
+        if (b.categorie !== "persoonlijk") return json({ error: "Alleen een boete die je zelf betaalt kun je afvinken." }, 403);
+        if (b.status !== "Open") return json({ boete: b });
+        const vandaag = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Amsterdam" }).format(new Date());
+        const nieuw = { ...b, status: "Betaald", betaaldOp: vandaag, bijgewerktOp: nuISO } as MetId;
+        await schrijfRecords(env, ctx, "boetes", [nieuw], nuISO);
+        return json({ boete: nieuw });
       }
 
       if (path === "/state" && req.method === "GET") {

@@ -72,5 +72,8 @@ export function maakConceptFactuurVanRonde(r: Brievenronde, nummer: string, datu
     btwPercentage: 21,
     status: "Concept",
     notitie: "Betaling binnen 14 dagen o.v.v. het factuurnummer.",
+    crediteurennummer: "30771",
+    aangemaaktOp: datumISO,
+    ...(r.opdrachtgever?.email ? { opdrachtgever: r.opdrachtgever } : {}),
   };
 }

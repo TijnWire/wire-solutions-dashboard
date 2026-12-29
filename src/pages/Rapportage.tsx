@@ -66,7 +66,7 @@ function werkdagenPerMaand(v: Verlof): Map<string, number> {
   return uit;
 }
 
-const FASE_LABEL: Record<string, string> = { wacht: "Wacht op PV-goedkeuring", goedgekeurd: "PV-staat retour", administratie: "Bij administratie", geen: "Verstuurd" };
+const FASE_LABEL: Record<string, string> = { wacht: "Ter goedkeuring bij opdrachtgever", afgekeurd: "Afgekeurd", goedgekeurd: "Goedgekeurd", administratie: "Bij financiële administratie", geen: "Verstuurd" };
 
 function Tegel({ icon: Icon, label, waarde, sub, kleur, onClick }: { icon: typeof Euro; label: string; waarde: string; sub?: string; kleur: string; onClick?: () => void }) {
   return (
@@ -139,9 +139,9 @@ export function Rapportage() {
     return {
       maand: m.label,
       Betaald: som((f) => f.status === "Betaald"),
-      "Bij administratie": som((f) => f.status !== "Betaald" && pvFase(f) !== "wacht" && pvFase(f) !== "goedgekeurd"),
-      "PV-staat retour": som((f) => pvFase(f) === "goedgekeurd"),
-      "Wacht op PV": som((f) => pvFase(f) === "wacht"),
+      "Bij financiële administratie": som((f) => f.status !== "Betaald" && pvFase(f) !== "wacht" && pvFase(f) !== "goedgekeurd"),
+      "Goedgekeurd": som((f) => pvFase(f) === "goedgekeurd"),
+      "Ter goedkeuring": som((f) => pvFase(f) === "wacht"),
     };
   }), [fac, maanden]);
 
@@ -151,11 +151,11 @@ export function Rapportage() {
     const som = (fs: Factuur[]) => Math.round(fs.reduce((s, f) => s + incl(f), 0));
     const adm = open.filter((f) => pvFase(f) === "administratie");
     return [
-      { naam: "Wacht op PV-goedkeuring", bedrag: som(open.filter((f) => pvFase(f) === "wacht")), kleur: KLEUR.amber },
-      { naam: "PV-staat retour", bedrag: som(open.filter((f) => pvFase(f) === "goedgekeurd")), kleur: KLEUR.groen },
-      { naam: "Bij administratie — op tijd", bedrag: som(adm.filter((f) => vervaldatum(f) >= vandaag)), kleur: KLEUR.blauw },
-      { naam: "Bij administratie — te laat", bedrag: som(adm.filter((f) => vervaldatum(f) < vandaag)), kleur: KLEUR.rood },
-      { naam: "Verstuurd zonder PV-staat", bedrag: som(open.filter((f) => pvFase(f) === "geen")), kleur: KLEUR.grijs },
+      { naam: "Ter goedkeuring bij opdrachtgever", bedrag: som(open.filter((f) => pvFase(f) === "wacht")), kleur: KLEUR.amber },
+      { naam: "Goedgekeurd", bedrag: som(open.filter((f) => pvFase(f) === "goedgekeurd")), kleur: KLEUR.groen },
+      { naam: "Bij financiële administratie — op tijd", bedrag: som(adm.filter((f) => vervaldatum(f) >= vandaag)), kleur: KLEUR.blauw },
+      { naam: "Bij financiële administratie — te laat", bedrag: som(adm.filter((f) => vervaldatum(f) < vandaag)), kleur: KLEUR.rood },
+      { naam: "Verstuurd (zonder goedkeuringsroute)", bedrag: som(open.filter((f) => pvFase(f) === "geen")), kleur: KLEUR.grijs },
     ];
   }, [fac, vandaag]);
 
@@ -223,7 +223,7 @@ export function Rapportage() {
     .sort((a, b) => b.dagen - a.dagen).slice(0, 8), [fac, vandaag]);
 
   const exporteer = () => {
-    const kop = ["Factuurnummer", "Datum", "Opdrachtgever", "PD-nummer", "Status", "Fase", "Excl. btw", "Incl. btw", "Projectleider", "PV verstuurd", "Goedkeuringscode", "Goedgekeurd op", "Naar administratie", "Vervaldatum"];
+    const kop = ["Factuurnummer", "Datum", "Klant", "PD-nummer", "Status", "Fase", "Excl. btw", "Incl. btw", "Opdrachtgever (keurt goed)", "Ter goedkeuring verstuurd", "SIN-nummer", "Goedgekeurd op", "Bij financiële administratie", "Vervaldatum"];
     const rij = (f: Factuur) => [f.nummer, f.datum, f.klantNaam, f.pdNummer ?? "", f.status, FASE_LABEL[pvFase(f)] ?? pvFase(f), excl(f).toFixed(2).replace(".", ","), incl(f).toFixed(2).replace(".", ","),
       f.pv?.projectleider ?? "", f.pv?.verstuurdOp ?? "", f.pv?.code ?? "", f.pv?.goedgekeurdOp ?? "", f.pv?.naarAdministratieOp ?? "", f.pv?.naarAdministratieOp ? vervaldatum(f) : ""];
     const csv = [kop, ...fac.map(rij)].map((r) => r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(";")).join("\r\n");
@@ -234,7 +234,7 @@ export function Rapportage() {
 
   const periodeLabel = PERIODES.find((p) => p.key === periode)!.label.toLowerCase();
   const leeg = (t: string) => <div className="flex h-[220px] items-center justify-center text-sm text-white/40">{t}</div>;
-  const heeftOmzet = omzetMaand.some((m) => m.Betaald + m["Bij administratie"] + m["PV-staat retour"] + m["Wacht op PV"] > 0);
+  const heeftOmzet = omzetMaand.some((m) => m.Betaald + m["Bij financiële administratie"] + m["Goedgekeurd"] + m["Ter goedkeuring"] > 0);
   const as = { tick: { fontSize: 11, fill: "rgba(255,255,255,.5)" }, tickLine: false, axisLine: false } as const;
   const raster = <CartesianGrid strokeDasharray="2 6" vertical={false} stroke="rgba(255,255,255,.09)" />;
   const legenda = <Legend iconType="circle" wrapperStyle={{ fontSize: 12, color: "rgba(255,255,255,.7)" }} />;
@@ -276,7 +276,7 @@ export function Rapportage() {
             <option value="">Alle opdrachtgevers</option>
             {klanten.map((k) => <option key={k} value={k}>{k}</option>)}
           </select>
-          <button type="button" onClick={exporteer} className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm font-semibold text-white/80 hover:bg-white/10" title="Alle facturen met PV-gegevens als CSV (opent in Excel of Power BI)">
+          <button type="button" onClick={exporteer} className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm font-semibold text-white/80 hover:bg-white/10" title="Alle facturen met goedkeuringsgegevens als CSV (opent in Excel of Power BI)">
             <Download className="h-4 w-4" /> Exporteren
           </button>
         </div>
@@ -287,8 +287,8 @@ export function Rapportage() {
         <Tegel icon={Euro} kleur={KLEUR.oranje} label="Gefactureerd (excl. btw)" waarde={euro(c.gefactureerd)} sub={`${c.aantalF} facturen · ${periodeLabel}`} onClick={() => navigeer("facturen")} />
         <Tegel icon={TrendingUp} kleur="#22c55e" label="Daarvan betaald" waarde={euro(c.ontvangen)} sub={c.gefactureerd ? `${Math.round((c.ontvangen / c.gefactureerd) * 100)}% van gefactureerd` : "—"} />
         <Tegel icon={Landmark} kleur="#38bdf8" label="Nog te ontvangen (incl. btw)" waarde={euro(c.openBedrag)} sub={c.teLaat.length ? `${c.teLaat.length} over de betaaltermijn` : `${c.open.length} openstaande facturen`} onClick={() => navigeer("facturen")} />
-        <Tegel icon={Hourglass} kleur="#fbbf24" label="PV-staten wachten" waarde={String(c.pvWacht.length)} sub={c.pvWacht.length ? `${euro(c.pvWachtBedrag)} · gem. ${c.pvGemOpen} dagen open` : "Niets in afwachting"} onClick={() => navigeer("facturen")} />
-        <Tegel icon={Timer} kleur="#a78bfa" label="Doorlooptijd PV-goedkeuring" waarde={c.doorloop === null ? "—" : `${c.doorloop} dagen`} sub="gemiddeld, verstuurd → retour" />
+        <Tegel icon={Hourglass} kleur="#fbbf24" label="Wacht op goedkeuring" waarde={String(c.pvWacht.length)} sub={c.pvWacht.length ? `${euro(c.pvWachtBedrag)} · gem. ${c.pvGemOpen} dagen open` : "Niets in afwachting"} onClick={() => navigeer("facturen")} />
+        <Tegel icon={Timer} kleur="#a78bfa" label="Doorlooptijd goedkeuring" waarde={c.doorloop === null ? "—" : `${c.doorloop} dagen`} sub="gemiddeld, verstuurd → retour" />
         <Tegel icon={Mailbox} kleur={KLEUR.oranje} label="Brieven bezorgd" waarde={c.brieven.toLocaleString("nl-NL")} sub={periodeLabel} onClick={() => navigeer("brieven")} />
         <Tegel icon={CalendarCheck} kleur="#22c55e" label="Afspraken totaal" waarde={c.afspraken.toLocaleString("nl-NL")} sub={periodeLabel} onClick={() => navigeer("schouwafspraken")} />
         <Tegel icon={Clock} kleur="#f43f5e" label="Afwezigheid" waarde={`${c.afwezigDagen} d`} sub={`werkdagen verlof + ziek · ${periodeLabel}`} onClick={() => navigeer("verlof")} />
@@ -306,9 +306,9 @@ export function Rapportage() {
                   <YAxis tickFormatter={euroKort} {...as} width={44} tick={{ fontSize: 10, fill: "rgba(255,255,255,.45)" }} />
                   <Tooltip formatter={(v: number) => euro(v)} contentStyle={tooltipStijl} cursor={{ fill: "rgba(251,146,60,.08)" }} />
                   <Bar isAnimationActive={false} maxBarSize={36} dataKey="Betaald" stackId="a" fill="#22c55e" />
-                  <Bar isAnimationActive={false} maxBarSize={36} dataKey="Bij administratie" stackId="a" fill="#38bdf8" />
-                  <Bar isAnimationActive={false} maxBarSize={36} dataKey="PV-staat retour" stackId="a" fill="#a3e635" />
-                  <Bar isAnimationActive={false} maxBarSize={36} dataKey="Wacht op PV" stackId="a" fill="#fbbf24" radius={[6, 6, 0, 0]} />
+                  <Bar isAnimationActive={false} maxBarSize={36} dataKey="Bij financiële administratie" stackId="a" fill="#38bdf8" />
+                  <Bar isAnimationActive={false} maxBarSize={36} dataKey="Goedgekeurd" stackId="a" fill="#a3e635" />
+                  <Bar isAnimationActive={false} maxBarSize={36} dataKey="Ter goedkeuring" stackId="a" fill="#fbbf24" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}
@@ -316,7 +316,7 @@ export function Rapportage() {
           {/* Eigen legenda: kleine blokjes, neutrale tekst, netjes in een raster (25-12-2026). */}
           {heeftOmzet && (
             <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 border-t border-white/[.07] pt-3 sm:grid-cols-4">
-              {([["Betaald", "#22c55e"], ["Bij administratie", "#38bdf8"], ["PV-staat retour", "#a3e635"], ["Wacht op PV", "#fbbf24"]] as const).map(([n, k]) => (
+              {([["Betaald", "#22c55e"], ["Bij financiële administratie", "#38bdf8"], ["Goedgekeurd", "#a3e635"], ["Ter goedkeuring", "#fbbf24"]] as const).map(([n, k]) => (
                 <span key={n} className="flex items-center gap-2 text-[11px] font-medium text-white/65"><span className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: k }} />{n}</span>
               ))}
             </div>
@@ -451,7 +451,7 @@ export function Rapportage() {
                   <tr key={f.id} onClick={() => navigeer("facturen", { factuur: f.id })} className="cursor-pointer hover:bg-white/[.04]">
                     <td className="px-5 py-2.5"><div className="font-semibold">{f.nummer}</div>{f.pdNummer && <div className="text-xs text-white/40">{pdTekst(f.pdNummer)}</div>}</td>
                     <td className="px-4 py-2.5 text-white/70">{f.klantNaam}</td>
-                    <td className="px-4 py-2.5"><span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${laat ? "bg-rose-500/15 text-rose-300 ring-rose-400/30" : fase === "wacht" ? "bg-amber-400/15 text-amber-200 ring-amber-300/30" : fase === "goedgekeurd" ? "bg-lime-400/15 text-lime-200 ring-lime-300/30" : "bg-sky-400/15 text-sky-200 ring-sky-300/30"}`}>{laat ? "Te laat bij administratie" : FASE_LABEL[fase]}</span></td>
+                    <td className="px-4 py-2.5"><span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${laat ? "bg-rose-500/15 text-rose-300 ring-rose-400/30" : fase === "wacht" ? "bg-amber-400/15 text-amber-200 ring-amber-300/30" : fase === "goedgekeurd" ? "bg-lime-400/15 text-lime-200 ring-lime-300/30" : "bg-sky-400/15 text-sky-200 ring-sky-300/30"}`}>{laat ? "Te laat bij Stedin" : FASE_LABEL[fase]}</span></td>
                     <td className="px-4 py-2.5 text-right font-semibold tabular-nums">{euro(incl(f))}</td>
                     <td className={`px-5 py-2.5 text-right font-semibold tabular-nums ${dagen > 60 ? "text-rose-400" : dagen > 30 ? "text-amber-300" : "text-white/70"}`}>{dagen}</td>
                   </tr>
@@ -462,7 +462,7 @@ export function Rapportage() {
         )}
       </Paneel>
 
-      <p className="text-xs text-white/35">Alle cijfers komen live uit de app. Met <span className="font-semibold text-white/60">Exporteren</span> download je de facturen inclusief PV-gegevens als CSV (Excel / Power BI).</p>
+      <p className="text-xs text-white/35">Alle cijfers komen live uit de app. Met <span className="font-semibold text-white/60">Exporteren</span> download je de facturen inclusief goedkeuringsgegevens als CSV (Excel / Power BI).</p>
       </div>
     </div>
   );

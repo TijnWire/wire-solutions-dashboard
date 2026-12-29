@@ -68,7 +68,9 @@ async function maakFactuurPdfBytes(f: Factuur): Promise<Uint8Array> {
 
   // ── Metadata — rechts (label + waarde) ──
   const meta: [string, string][] = [];
-  if (f.relatienummer) meta.push(["Relatienummer:", f.relatienummer]);
+  // Nieuwe facturen: vast crediteurennummer (29-12-2026). Oude facturen houden hun relatienummer.
+  if (f.crediteurennummer) meta.push(["Crediteurennummer:", f.crediteurennummer]);
+  else if (f.relatienummer) meta.push(["Relatienummer:", f.relatienummer]);
   meta.push(["Factuurnummer:", f.nummer]);
   const [jr, mnd, dg] = f.datum.slice(0, 10).split("-");
   meta.push(["Datum:", dg && mnd && jr ? `${dg}-${mnd}-${jr}` : f.datum]);
@@ -93,9 +95,9 @@ async function maakFactuurPdfBytes(f: Factuur): Promise<Uint8Array> {
     tekst(pdOpFactuur(f.pdNummer), xL, yTop, { bold: true }); // ordernummer (8 cijfers) krijgt dat woord ervoor
     yTop = 384.5;
   }
-  // Goedkeuringscode van de PV-staat (Stedin) — nodig voor de financiële administratie.
+  // SIN-nummer van de opdrachtgever (goedkeuring) — nodig voor de financiële administratie van Stedin.
   if (f.pv?.code) {
-    tekst(`Goedkeuringscode: ${f.pv.code}`, xL, yTop, { bold: true });
+    tekst(`SIN-nummer: ${f.pv.code}`, xL, yTop, { bold: true });
     yTop += 26.6;
   }
 
@@ -155,6 +157,13 @@ function triggerDownload(blob: Blob, naam: string) {
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+}
+
+// De factuur als pdf-bestand (voor mailen met bijlage of het deelmenu van een telefoon).
+export const factuurBestandsnaam = (f: Factuur) => `Factuur_${veilig(f.nummer) || "concept"}.pdf`;
+export async function factuurPdfBlob(f: Factuur): Promise<Blob> {
+  const bytes = await maakFactuurPdfBytes(f);
+  return new Blob([bytes as BlobPart], { type: "application/pdf" });
 }
 
 export async function downloadFactuurPdf(f: Factuur, _bedrijf: Bedrijf) {

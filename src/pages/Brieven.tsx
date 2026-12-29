@@ -1,3 +1,4 @@
+import { bekendeOpdrachtgevers } from "../lib/pvStaten";
 import { BlancoBerekening, blancoTotaal } from "../components/BlancoBerekening";
 import { NieuwKnop, ExcelKnop } from "../components/GroteKnop";
 import { pdLabel } from "../lib/pd";
@@ -810,8 +811,14 @@ function RondeDetail({ ronde, onTerug }: { ronde: Brievenronde; onTerug: () => v
 // PD-nummer, plaats/wijk (= de naam van de map) en eventueel de medewerker. In de map staat dan één lege
 // "houder"-ronde die vanzelf verdwijnt zodra het eerste adres wordt toegevoegd (zie isLegeHouder).
 function NieuweRonde({ onKlaar }: { onKlaar: (mapNaam?: string) => void }) {
-  const { addRonde, users, currentUser, rondes } = useApp();
+  const { addRonde, users, currentUser, rondes, facturen } = useApp();
   const [plaats, setPlaats] = useState("");
+  // Opdrachtgever (29-12-2026): verplicht — wie de opdracht aanvroeg en straks de factuur goedkeurt.
+  const bekendeOg = bekendeOpdrachtgevers(facturen, rondes);
+  const [ogNaam, setOgNaam] = useState("");
+  const [ogEmail, setOgEmail] = useState("");
+  const ogGeldig = ogNaam.trim().length > 1 && /\S+@\S+\.\S+/.test(ogEmail.trim());
+  const kiesOgNaam = (v: string) => { setOgNaam(v); const b = bekendeOg.find((x) => x.naam.toLowerCase() === v.trim().toLowerCase()); if (b) setOgEmail(b.email); };
   const [pdCijfers, setPdCijfers] = useState("");
   const [pdSoort, setPdSoort] = useState<"pd" | "order">("pd");
   const [toegewezen, setToegewezen] = useState<string[]>(
@@ -821,7 +828,7 @@ function NieuweRonde({ onKlaar }: { onKlaar: (mapNaam?: string) => void }) {
 
   const maak = () => {
     const basis = plaats.trim();
-    if (!basis) return;
+    if (!basis || !ogGeldig) return;
     // Mapnamen moeten uniek zijn, anders valt de nieuwe opdracht samen met een bestaande map.
     const bezet = new Set(rondes.filter((r) => !r.verwijderd).map((r) => r.mapNaam || r.straat));
     let mapNaam = basis;
@@ -839,6 +846,7 @@ function NieuweRonde({ onKlaar }: { onKlaar: (mapNaam?: string) => void }) {
       adressen: [],
       regio: afleidRegio("", basis),
       pdNummer: pdWaarde(pdCijfers, pdSoort),
+      opdrachtgever: { naam: ogNaam.trim(), email: ogEmail.trim() },
     });
     onKlaar(mapNaam);
   };
@@ -861,6 +869,21 @@ function NieuweRonde({ onKlaar }: { onKlaar: (mapNaam?: string) => void }) {
           <input value={plaats} onChange={(e) => setPlaats(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") maak(); }} placeholder="Rotterdam-Noord" className={inputCls} />
           <span className="mt-1 block text-xs text-ink-400">Dit wordt de naam van de opdracht. Straten en huisnummers voeg je later toe in de map.</span>
         </label>
+        <div className="rounded-xl border border-brand-100 bg-brand-50/40 p-3">
+          <div className="mb-2 text-sm font-bold text-ink-900">Opdrachtgever <span className="font-normal text-red-600">*</span></div>
+          <div className="space-y-3">
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium text-ink-700">Naam</span>
+              <input list="ronde-og" value={ogNaam} onChange={(e) => kiesOgNaam(e.target.value)} placeholder={bekendeOg.length ? "Kies of typ een naam" : "Naam opdrachtgever"} className={inputCls} autoComplete="off" />
+              <datalist id="ronde-og">{bekendeOg.map((b) => <option key={b.email} value={b.naam}>{b.email}</option>)}</datalist>
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium text-ink-700">E-mailadres</span>
+              <input type="email" inputMode="email" value={ogEmail} onChange={(e) => setOgEmail(e.target.value)} placeholder="naam@stedin.net" className={inputCls} autoComplete="off" />
+            </label>
+            <span className="block text-xs text-ink-400">Wie de opdracht aanvroeg en de factuur goedkeurt. De factuur neemt dit automatisch over.</span>
+          </div>
+        </div>
         <label className="block">
           <span className="mb-1.5 block text-sm font-medium text-ink-700">Toewijzen aan medewerker</span>
           <WerknemerKiezer values={toegewezen} onChange={setToegewezen} users={users} leegLabel="— Nog niet toewijzen —" />
@@ -870,7 +893,8 @@ function NieuweRonde({ onKlaar }: { onKlaar: (mapNaam?: string) => void }) {
         </label>
       </Card>
 
-      <button type="button" onClick={maak} disabled={!plaats.trim()} className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-40">
+      {plaats.trim() && !ogGeldig && <p className="text-sm font-semibold text-red-600">Vul de naam en een geldig e-mailadres van de opdrachtgever in.</p>}
+      <button type="button" onClick={maak} disabled={!plaats.trim() || !ogGeldig} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 py-3 text-sm font-bold text-white hover:bg-brand-700 disabled:opacity-40 sm:w-auto">
         <Plus className="h-4 w-4" />
         Ronde aanmaken
       </button>
@@ -1441,7 +1465,8 @@ export function Brieven({ initieelRonde, initieelMap }: { initieelRonde?: string
   // Samenvatting + groeperen per week (zelfde layout als TAUW)
   const vandaag = vandaagISO();
   // Per opdracht (map): lopend = er is al iets gegooid of een straat staat klaar; komend = nog niets aan begonnen.
-  const openOpdrachten = perMap(zichtbaar.filter((r) => !r.boekhouding)).filter((m) => m.items.some(isOpenRonde));
+  // De tellers volgen wat er in beeld is (gekozen week/maand/…), zodat ze kloppen met de lijst eronder (29-12-2026).
+  const openOpdrachten = perMap(filter.zichtbaar.filter((r) => !r.boekhouding)).filter((m) => m.items.some(isOpenRonde));
   const isBegonnen = (m: { items: Brievenronde[] }) => m.items.some((r) => !isOpenRonde(r) || r.adressen.some((a) => a.status !== "Te doen"));
   const projLopend = openOpdrachten.filter(isBegonnen).length;
   const projKomend = openOpdrachten.length - projLopend;

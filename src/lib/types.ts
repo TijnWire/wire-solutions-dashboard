@@ -229,6 +229,7 @@ export type Brievenronde = {
   plaats: string;
   projectId?: string;
   toegewezenAan?: string; // user id — de medewerker die deze ronde moet lopen
+  opdrachtgever?: { naam: string; email: string }; // verplicht bij een nieuwe brievenronde (29-12-2026); gaat mee naar de factuur
   extraToegewezen?: string[]; // overige medewerkers naast toegewezenAan (zie lib/toewijzing.ts)
   blancoGegooid?: number; // blanco brieven die de medewerker in deze straat heeft gegooid (22-12-2026)
   blancoDoor?: string;     // user id — wie dat het laatst invulde
@@ -329,7 +330,15 @@ export type Bedrijf = {
   factuurPresets?: FactuurPreset[]; // standaard factuurregels (Brieven, Uren, …) met aanpasbare prijs
   factuurStartNummer?: number;      // doorlopende factuurnummering vanaf dit getal (bv. 1685 uit oud systeem)
   uursoorten?: Uursoort[];          // zelf beheerde uursoorten voor de urenstaat
+  // Factuurmails (29-12-2026). Teksten aanpasbaar in Instellingen; {naam}, {factuurnummer} en {bedrag}
+  // worden per factuur ingevuld.
+  factuurMails?: Partial<Record<FactuurMailSoort, MailSjabloon>>;
+  stedinEmail?: string;          // adres van de financiële administratie van Stedin (goedgekeurde facturen)
+  herinneringenAan?: boolean;    // automatische herinneringen door de server (standaard uit)
 };
+
+export type MailSjabloon = { onderwerp: string; tekst: string };
+export type FactuurMailSoort = "opdrachtgever" | "stedin" | "goedkeuringHerinnering" | "betaalHerinnering";
 
 // Standaard factuurregel-knop (bijv. "Brieven" € 2,20). Prijs is per plek aan te passen bij Facturen → Tarieven.
 export type FactuurPreset = {
@@ -355,7 +364,13 @@ export type Factuur = {
   klantAdres: string;
   klantPostcodePlaats: string;
   tav?: string; // t.a.v. contactpersoon
-  relatienummer?: string; // relatienummer bij de klant (bv. Stedin)
+  relatienummer?: string; // relatienummer bij de klant (bv. Stedin) — alleen nog op oude facturen
+  crediteurennummer?: string; // vast nummer op nieuwe facturen (29-12-2026): "30771" — vervangt het relatienummer
+  // Opdrachtgever: wie de opdracht bij Remon aanvroeg en de factuur goedkeurt (met een SIN-nummer).
+  // Komt mee vanuit de brievenronde; op de factuur ingevuld of gekozen.
+  opdrachtgever?: { naam: string; email: string };
+  aangemaaktOp?: string; // ISO-datum waarop de factuur is aangemaakt
+  betaaldOp?: string;    // ISO-datum waarop de betaling binnen was
   email?: string; // adres waar de factuur naartoe moet
   pdNummer?: string; // PD-nummer als kopregel op de factuur
   betaaltermijn?: number; // dagen (standaard 14)
@@ -363,24 +378,31 @@ export type Factuur = {
   btwPercentage: number;
   status: FactuurStatus;
   notitie: string;
-  fase?: FactuurFase; // handmatig gekozen fase (zie lib/factuurFase) — zonder: afgeleid uit status en PV-staat
-  pv?: PvStaat; // PV-staat: goedkeuring door de projectleider (Stedin) vóórdat de factuur naar de administratie gaat
+  fase?: FactuurFase | OudeFactuurFase; // oude handmatige fase (vóór 29-12-2026); nieuwe facturen volgen de stappen in `pv`
+  pv?: PvStaat; // goedkeuringsroute: naar de opdrachtgever → SIN-nummer terug → ingediend bij Stedin
 };
 
-// Fase van een factuur in de boekhouding (07-12-2026): van concept tot betaald.
-export type FactuurFase = "Concept" | "Goedgekeurd" | "Verstuurd" | "PV-staat bij projectleider" | "PV-staat retour" | "Bij administratie" | "Betaald";
+// Stappen van een factuur (29-12-2026): Aangemaakt → Verstuurd (= ligt ter goedkeuring bij de
+// opdrachtgever) → Goedgekeurd (SIN-nummer binnen) of Afgekeurd → Bij financiële administratie → Betaald.
+export type FactuurFase = "Aangemaakt" | "Verstuurd" | "Goedgekeurd" | "Afgekeurd" | "Bij financiële administratie" | "Betaald";
+// Oude fases (tot 29-12-2026) — staan nog in bestaande gegevens en worden bij het lezen omgezet.
+export type OudeFactuurFase = "Concept" | "PV-staat bij projectleider" | "PV-staat retour" | "Bij administratie";
 
-// PV-staat bij een factuur (05-12-2026). De factuur gaat eerst naar de projectleider; die laat hem binnen
-// Stedin goedkeuren en stuurt een goedkeuringscode terug. Pas met die code kan de factuur naar de
-// financiële administratie. Elke 2 weken zonder code: herinnering aan de projectleider.
+// Goedkeuringsroute van een factuur. De veldnamen zijn historisch (PV-staat / projectleider): de waarden
+// zijn nu de opdrachtgever (naam + e-mail) en het SIN-nummer (`code`, precies 11 cijfers, als tekst).
 export type PvStaat = {
-  projectleider: string;      // naam
-  email: string;              // e-mailadres van de projectleider
-  verstuurdOp: string;        // ISO-datum waarop de PV-staat naar de projectleider ging
-  herinneringen?: string[];   // ISO-datums van verstuurde herinneringen
-  code?: string;              // goedkeuringscode van Stedin
-  goedgekeurdOp?: string;     // ISO-datum waarop de code binnenkwam
-  naarAdministratieOp?: string; // ISO-datum waarop de factuur (met code) naar de financiële administratie ging
+  projectleider: string;      // naam van de opdrachtgever
+  email: string;              // e-mailadres van de opdrachtgever
+  verstuurdOp: string;        // ISO-datum waarop de factuur ter goedkeuring naar de opdrachtgever ging
+  herinneringen?: string[];   // ISO-datums van goedkeuringsherinneringen aan de opdrachtgever
+  code?: string;              // SIN-nummer (11 cijfers, als tekst zodat voorloopnullen blijven)
+  goedgekeurdOp?: string;     // ISO-datum waarop de goedgekeurde factuur (met SIN) terugkwam
+  goedgekeurdBestand?: string;     // de goedgekeurde factuur (pdf/foto) als data-URL
+  goedgekeurdBestandsnaam?: string;
+  afgekeurdOp?: string;       // ISO-datum waarop de opdrachtgever de factuur afkeurde
+  afkeurReden?: string;
+  naarAdministratieOp?: string; // ISO-datum waarop Rox de goedgekeurde factuur naar Stedin mailde
+  betaalHerinneringen?: string[]; // ISO-datums van betalingsherinneringen aan de financiële administratie van Stedin
 };
 
 // Vaste opdrachtgever-gegevens — per factuur te kiezen zodat de klantvelden automatisch invullen.
@@ -424,7 +446,10 @@ export type Loonstrook = {
 // ── Boetes ──
 // "Via loon" = in termijnen inhouden op de loonstrook. Bij elke loonstrook gaat er een termijn af;
 // zodra het hele bedrag binnen is, springt de boete vanzelf op "Betaald".
-export type BoeteStatus = "Open" | "Via loon" | "Betaald" | "Kwijtgescholden";
+export type BoeteStatus = "Open" | "Via loon" | "Ingehouden" | "Betaald" | "Kwijtgescholden";
+// Categorie (29-12-2026). Werk = gemeentelijke boete (bv. parkeren), wordt ingehouden op het loon.
+// Persoonlijk = CJIB-boete (bv. snelheid), betaalt de medewerker zelf. Oude boetes hebben nog geen categorie.
+export type BoeteCategorie = "werk" | "persoonlijk";
 export const BOETE_STATUSSEN: BoeteStatus[] = ["Open", "Via loon", "Betaald", "Kwijtgescholden"];
 
 export type Boete = {
@@ -439,6 +464,12 @@ export type Boete = {
   notitie: string;
   bestand?: string;       // data-URL van de binnengekomen boete (PDF/foto)
   bestandsnaam?: string;
+  categorie?: BoeteCategorie;
+  uitersteBetaaldatum?: string; // ISO — daarna volgt een verhoging (CJIB)
+  betaaldOp?: string;           // ISO — wanneer de medewerker "Ik heb betaald" aanvinkte
+  ingehoudenOp?: string;        // ISO — wanneer een werkboete volledig is ingehouden
+  herinneringen?: string[];     // ISO-datums van verstuurde herinneringen aan de medewerker
+  bijgewerktOp?: string;
 };
 
 // Wat er nog openstaat van een boete.

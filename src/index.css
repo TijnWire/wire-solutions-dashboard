@@ -415,3 +415,12 @@ input::placeholder, textarea::placeholder { color: rgb(148 163 184); opacity: 1;
 @keyframes vh-puls { 0%, 100% { opacity: .55; transform: scale(.95); } 50% { opacity: 1; transform: scale(1.05); } }
 @keyframes vh-schaduw { 0%, 100% { transform: scaleX(1); opacity: .8; } 50% { transform: scaleX(.75); opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .vh-kubus, .vh-zweef, .vh-gloed, .vh-schaduw { animation: none; } .vh-kubus { transform: rotateX(-18deg) rotateY(-30deg); } }
+
+/* Typwolkje in "Vraag het" (29-12-2026). */
+.vh-typpunt { animation: vh-typ 1.1s ease-in-out infinite; opacity: .35; }
+@keyframes vh-typ { 0%, 60%, 100% { transform: translateY(0); opacity: .35; } 30% { transform: translateY(-5px); opacity: 1; } }
+.vh-typwolk { animation: vh-wolk 2.2s ease-in-out infinite; }
+@keyframes vh-wolk { 0%, 100% { box-shadow: 0 0 0 0 rgba(251,146,60,0); } 50% { box-shadow: 0 0 0 4px rgba(251,146,60,.12); } }
+.vh-bericht-in { animation: vh-in .28s ease-out both; }
+@keyframes vh-in { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .vh-typpunt, .vh-typwolk, .vh-bericht-in { animation: none; opacity: 1; } }

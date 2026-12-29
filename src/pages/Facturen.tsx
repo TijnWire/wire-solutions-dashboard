@@ -3,30 +3,24 @@ import { NieuwKnop } from "../components/GroteKnop";
 import { PaginaIcoon } from "../components/PaginaIcoon";
 import { pdLabel, pdOpFactuur } from "../lib/pd";
 import { useEffect, useState } from "react";
-import { Plus, ArrowLeft, Download, Pencil, Trash2, Receipt, X, Users, Search, Mail, ArrowDownToLine, SlidersHorizontal, Save, Eye, Undo2, CheckCircle2, Hash, ClipboardCheck } from "lucide-react";
+import { Plus, ArrowLeft, Download, Pencil, Trash2, Receipt, X, Users, Search, ArrowDownToLine, SlidersHorizontal, Save, Eye, Undo2, Hash, ClipboardCheck } from "lucide-react";
 import { useApp } from "../store/AppContext";
 import { useNav } from "../store/NavContext";
 import { DatumKiezer } from "../components/DatumKiezer";
 import { Keuze } from "../components/Keuze";
 import { Card, Badge, Bevestig } from "../components/ui";
-import { downloadFactuurPdf, mailFactuur, factuurTotalen, euro } from "../lib/factuurPdf";
+import { downloadFactuurPdf, factuurTotalen, euro } from "../lib/factuurPdf";
 import { weekStartISO, weekLabel, isISODatum } from "../lib/week";
 import { PeriodeNavigator, periodeRange, type Periode } from "../components/PeriodeNavigator";
 import { STANDAARD_OPDRACHTGEVERS } from "../lib/opdrachtgeversData";
 import { bodemTeFactureren, normPlaats as normPlaatsNaam, type BodemFactuurGroep } from "../lib/schouw";
-import { PvOverzicht, PvStartModal, PvLabel } from "../components/PvStaten";
-import { pvFase, herinneringNodig } from "../lib/pvStaten";
-import { FACTUUR_FASES, FASE_KLEUR, faseVan, wijzigingVoorFase } from "../lib/factuurFase";
+import { FACTUUR_FASES, FASE_KLEUR, faseVan, CREDITEURENNUMMER } from "../lib/factuurFase";
+import { bekendeOpdrachtgevers } from "../lib/pvStaten";
+import { FaseBadge, FactuurTijdlijn, FactuurActies, OpvolgOverzicht } from "../components/FactuurStappen";
+import { opdrachtgeverVan } from "../lib/factuurFase";
 import type { FactuurFase } from "../lib/types";
-import type { Factuur, FactuurRegel, FactuurStatus, Project, Opdrachtgever, Buurtaanpak, Brievenronde, Bedrijf, FactuurPreset, SchouwMap } from "../lib/types";
+import type { Factuur, FactuurRegel, Project, Opdrachtgever, Buurtaanpak, Brievenronde, Bedrijf, FactuurPreset, SchouwMap } from "../lib/types";
 
-// Concept = blauw, Goedgekeurd = groen, Verstuurd = oranje/geel, Betaald = groen — status in één oogopslag.
-const statusKleur: Record<FactuurStatus, string> = {
-  Concept: "bg-blue-500",
-  Goedgekeurd: "bg-emerald-500",
-  Verstuurd: "bg-amber-500",
-  Betaald: "bg-emerald-500",
-};
 const datumKort = (iso: string) => { const d = iso.slice(0, 10).split("-"); return d.length === 3 ? `${d[2]}-${d[1]}-${d[0]}` : iso; };
 
 // Leesbaar label voor een opdrachtgever in de keuzelijsten. Veel opdrachtgevers delen dezelfde
@@ -39,7 +33,6 @@ function opdrachtgeverLabel(o: Opdrachtgever): string {
   return plaats ? `${kop} · ${plaats}` : kop;
 }
 
-const FACTUUR_STATUSSEN: FactuurStatus[] = ["Concept", "Goedgekeurd", "Verstuurd", "Betaald"];
 
 // Volgend factuurnummer. Is er een startnummer ingesteld (bv. 1685 uit het oude systeem), dan lopen de
 // nummers dóór als kaal getal vanaf dat punt: max(startNummer, hoogste bestaande + 1). Zonder startnummer
@@ -74,9 +67,12 @@ const presetsVan = (b: Bedrijf): FactuurPreset[] => (b.factuurPresets?.length ? 
 
 // ── Factuur aanmaken / bewerken ──
 function FactuurForm({ bestaande, initieel, onKlaar, onOpgeslagen }: { bestaande?: Factuur; initieel?: Omit<Factuur, "id">; onKlaar: () => void; onOpgeslagen?: () => void }) {
-  const { bedrijf, facturen, addFactuur, updateFactuur, opdrachtgevers, schouwMappen, schouwafspraken } = useApp();
+  const { bedrijf, facturen, addFactuur, updateFactuur, opdrachtgevers, schouwMappen, schouwafspraken, rondes } = useApp();
+  const bekendeOg = bekendeOpdrachtgevers(facturen, rondes);
+  // Nieuwe facturen (29-12-2026): vast crediteurennummer in plaats van relatienummer.
+  const nieuwBasis = (x: Omit<Factuur, "id">): Omit<Factuur, "id"> => ({ ...x, crediteurennummer: CREDITEURENNUMMER, relatienummer: undefined, aangemaaktOp: x.aangemaaktOp ?? new Date().toISOString().slice(0, 10) });
   const [f, setF] = useState<Omit<Factuur, "id">>(
-    bestaande ?? initieel ?? {
+    bestaande ?? (initieel ? nieuwBasis(initieel) : nieuwBasis({
       nummer: volgendFactuurNummer(facturen, bedrijf),
       datum: new Date().toISOString().slice(0, 10),
       klantNaam: "",
@@ -92,9 +88,16 @@ function FactuurForm({ bestaande, initieel, onKlaar, onOpgeslagen }: { bestaande
       btwPercentage: 21,
       status: "Concept",
       notitie: "",
-    }
+    }))
   );
   const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
+  const og = f.opdrachtgever ?? { naam: "", email: "" };
+  const setOg = (patch: Partial<{ naam: string; email: string }>) => {
+    const n = { ...og, ...patch };
+    // Bekende naam gekozen? Dan het e-mailadres er meteen bij.
+    if (patch.naam !== undefined && !patch.email) { const b = bekendeOg.find((x) => x.naam.toLowerCase() === patch.naam!.trim().toLowerCase()); if (b) n.email = b.email; }
+    set({ opdrachtgever: n });
+  };
   const setRegel = (i: number, patch: Partial<FactuurRegel>) =>
     set({ regels: f.regels.map((r, idx) => (idx === i ? { ...r, ...patch } : r)) });
   const addRegel = (regel: FactuurRegel) => set({ regels: [...f.regels, regel] });
@@ -127,7 +130,7 @@ function FactuurForm({ bestaande, initieel, onKlaar, onOpgeslagen }: { bestaande
   // Klantvelden in één keer invullen vanuit een opgeslagen opdrachtgever.
   const kiesOpdrachtgever = (id: string) => {
     const o = opdrachtgevers.find((x) => x.id === id);
-    if (o) set({ klantNaam: o.naam, afdeling: o.afdeling ?? "", tav: o.tav ?? "", klantAdres: o.adres, klantPostcodePlaats: o.postcodePlaats, relatienummer: o.relatienummer, email: o.email });
+    if (o) set({ klantNaam: o.naam, afdeling: o.afdeling ?? "", tav: o.tav ?? "", klantAdres: o.adres, klantPostcodePlaats: o.postcodePlaats, relatienummer: f.crediteurennummer ? undefined : o.relatienummer, email: o.email });
   };
 
   const totalen = factuurTotalen({ ...f, id: "x" });
@@ -158,14 +161,22 @@ function FactuurForm({ bestaande, initieel, onKlaar, onOpgeslagen }: { bestaande
           </div>
           <div>
             <label className={labelCls}>Status</label>
-            <Keuze value={f.status} onChange={(w) => set({ status: w as FactuurStatus, fase: undefined })} opties={FACTUUR_STATUSSEN.map((s) => ({ waarde: s, label: s, kleur: statusKleur[s] }))} title="Status" />
+            {/* De status loopt via de knoppen bij de factuur (versturen, SIN invullen, …), niet hier. */}
+            {(() => { const fs = faseVan({ ...f, id: "x" }); return <div className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold ring-1 ring-inset ${FASE_KLEUR[fs].badge}`}><span className={`h-2 w-2 rounded-full ${FASE_KLEUR[fs].dot}`} />{fs}</div>; })()}
           </div>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div>
-            <label className={labelCls}>Relatienummer</label>
-            <input value={f.relatienummer ?? ""} onChange={(e) => set({ relatienummer: e.target.value })} placeholder="20200015" className={veld} />
-          </div>
+          {f.crediteurennummer || !f.relatienummer ? (
+            <div>
+              <label className={labelCls}>Crediteurennummer</label>
+              <div className={veld + " bg-ink-50 font-semibold text-ink-700"}>{f.crediteurennummer ?? CREDITEURENNUMMER}</div>
+            </div>
+          ) : (
+            <div>
+              <label className={labelCls}>Relatienummer (oude factuur)</label>
+              <input value={f.relatienummer ?? ""} onChange={(e) => set({ relatienummer: e.target.value })} className={veld} />
+            </div>
+          )}
           <div>
             <label className={labelCls}>{f.pdNummer ? pdLabel(f.pdNummer) : "PD- of ordernummer"}</label>
             <input value={f.pdNummer ?? ""} onChange={(e) => set({ pdNummer: e.target.value })} placeholder="PD153335 of 12345678" className={veld} />
@@ -175,12 +186,27 @@ function FactuurForm({ bestaande, initieel, onKlaar, onOpgeslagen }: { bestaande
             <input type="number" value={f.betaaltermijn ?? 14} onChange={(e) => set({ betaaltermijn: Number(e.target.value) })} placeholder="14" className={veld} />
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2 border-t border-ink-100 pt-3">
-          <span className="text-xs font-semibold text-ink-500">Opdrachtgever</span>
-          <div className="w-full sm:w-64">
-            <Keuze value="" onChange={kiesOpdrachtgever} altijdZoeken opties={[{ waarde: "", label: opdrachtgevers.length ? "Kies opdrachtgever…" : "Nog geen opdrachtgevers" }, ...opdrachtgevers.map((o) => ({ waarde: o.id, label: opdrachtgeverLabel(o) }))]} title="Opdrachtgever kiezen" />
+        {/* Opdrachtgever = wie de opdracht bij Remon aanvroeg en de factuur goedkeurt (SIN-nummer). */}
+        <div className="rounded-xl border border-brand-100 bg-brand-50/40 p-3">
+          <div className="mb-2 text-sm font-bold text-ink-900">Opdrachtgever <span className="font-normal text-ink-500">— keurt de factuur goed</span></div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className={labelCls}>Naam</label>
+              <input list="factuur-og" value={og.naam} onChange={(e) => setOg({ naam: e.target.value })} placeholder="Naam opdrachtgever" className={veld} />
+              <datalist id="factuur-og">{bekendeOg.map((b) => <option key={b.email} value={b.naam}>{b.email}</option>)}</datalist>
+            </div>
+            <div>
+              <label className={labelCls}>E-mailadres</label>
+              <input type="email" inputMode="email" value={og.email} onChange={(e) => setOg({ email: e.target.value })} placeholder="naam@stedin.net" className={veld} />
+            </div>
           </div>
-          <span className="text-xs text-ink-400">vult de klantgegevens automatisch in</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 border-t border-ink-100 pt-3">
+          <span className="text-xs font-semibold text-ink-500">Klantgegevens</span>
+          <div className="w-full sm:w-64">
+            <Keuze value="" onChange={kiesOpdrachtgever} altijdZoeken opties={[{ waarde: "", label: opdrachtgevers.length ? "Kies klant…" : "Nog geen klanten" }, ...opdrachtgevers.map((o) => ({ waarde: o.id, label: opdrachtgeverLabel(o) }))]} title="Klant kiezen" />
+          </div>
+          <span className="text-xs text-ink-400">vult naam, adres en e-mail van de klant in</span>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
@@ -356,7 +382,6 @@ function OpdrachtgeverBeheer({ onKlaar }: { onKlaar: () => void }) {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div><label className={labelCls}>Naam</label><input value={d.naam} onChange={(e) => set({ naam: e.target.value })} placeholder="Stedin Netbeheer B.V." className={veld} /></div>
             <div><label className={labelCls}>Afdeling <span className="font-normal text-ink-400">(optioneel)</span></label><input value={d.afdeling} onChange={(e) => set({ afdeling: e.target.value })} placeholder="bijv. Aansluitingen / Sanering" className={veld} /></div>
-            <div><label className={labelCls}>Relatienummer</label><input value={d.relatienummer} onChange={(e) => set({ relatienummer: e.target.value })} placeholder="20200015" className={veld} /></div>
             <div><label className={labelCls}>T.a.v.</label><input value={d.tav} onChange={(e) => set({ tav: e.target.value })} placeholder="Contactpersoon" className={veld} /></div>
             <div><label className={labelCls}>E-mail (waar de factuur heen moet)</label><input type="email" value={d.email} onChange={(e) => set({ email: e.target.value })} placeholder="facturen@opdrachtgever.nl" className={veld} /></div>
             <div><label className={labelCls}>Adres</label><input value={d.adres} onChange={(e) => set({ adres: e.target.value })} placeholder="Nijverheidsweg 15" className={veld} /></div>
@@ -430,7 +455,6 @@ function OpdrachtgeverBeheer({ onKlaar }: { onKlaar: () => void }) {
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold text-ink-900">{o.naam}</span>
                   {o.afdeling && <Badge tone="indigo">{o.afdeling}</Badge>}
-                  {o.relatienummer && <Badge tone="slate">{o.relatienummer}</Badge>}
                   {(o.personen ?? []).length > 0 && <Badge tone="green">{(o.personen ?? []).length} medew.</Badge>}
                 </div>
                 <div className="truncate text-xs text-ink-500">{[o.afdeling, o.tav ? `t.a.v. ${o.tav}` : "", o.adres, o.postcodePlaats, o.email].filter(Boolean).join(" · ")}</div>
@@ -710,9 +734,9 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
   })();
   const inkomendAantal = teFactureren.length + teFacturerenBuurt.length + teFacturerenMappen.length + teFacturerenBodem.length;
   const [tab, setTab] = useState<"facturen" | "inkomend" | "pv">("facturen");
-  const [pvStart, setPvStart] = useState<Factuur | null>(null);
-  const pvOpen = facturen.filter((f) => pvFase(f) === "wacht").length;
-  const pvHerinner = facturen.filter((f) => herinneringNodig(f)).length;
+  // Tab "Opvolgen": aantal facturen dat een actie van Rox vraagt (goedgekeurd → naar Stedin, afgekeurd).
+  const opvolgActie = facturen.filter((f) => faseVan(f) === "Goedgekeurd" || faseVan(f) === "Afgekeurd").length;
+  const opvolgOpen = facturen.filter((f) => ["Verstuurd", "Goedgekeurd", "Afgekeurd", "Bij financiële administratie"].includes(faseVan(f))).length;
   const [bron, setBron] = useState<null | (() => void)>(null); // markeert de bron als gefactureerd zodra de factuur is opgeslagen
   const [modus, setModus] = useState<"lijst" | "formulier" | "opdrachtgevers" | "uren" | "tarieven" | "nummering">("lijst");
   const [bewerk, setBewerk] = useState<Factuur | undefined>(undefined);
@@ -780,7 +804,9 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
   const brievenTarief = presetsVan(bedrijf).find((p) => p.id === "brieven" || p.label.toLowerCase() === "brieven")?.prijs ?? 2.2;
   const nieuweVanMap = (groep: { naam: string; gegooid: number; pd?: string; rondes: Brievenronde[] }) => {
     setBewerk(undefined);
-    setNieuwVan(maakConceptVan(groep.pd ?? "", `Brieven & route — ${groep.naam}`, groep.gegooid || 1, brievenTarief));
+    // De opdrachtgever van de brievenronde gaat mee naar de factuur (29-12-2026).
+    const ogRonde = groep.rondes.find((r) => r.opdrachtgever?.email)?.opdrachtgever;
+    setNieuwVan({ ...maakConceptVan(groep.pd ?? "", `Brieven & route — ${groep.naam}`, groep.gegooid || 1, brievenTarief), ...(ogRonde ? { opdrachtgever: ogRonde } : {}) });
     setBron(() => () => groep.rondes.forEach((r) => updateRonde(r.id, { boekhouding: "gefactureerd", gefactureerdOp: nu() })));
     setModus("formulier");
   };
@@ -910,8 +936,8 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
           {inkomendAantal > 0 && <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold text-white">{inkomendAantal}</span>}
         </button>
         <button type="button" onClick={() => setTab("pv")} className={`-mb-px inline-flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-semibold ${tab === "pv" ? "border-brand-600 text-brand-700" : "border-transparent text-ink-500 hover:text-ink-800"}`}>
-          <ClipboardCheck className="h-4 w-4" /> PV-staten
-          {pvOpen > 0 && <span className={`inline-flex min-w-[18px] items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold text-white ${pvHerinner > 0 ? "bg-red-500" : "bg-amber-500"}`}>{pvOpen}</span>}
+          <ClipboardCheck className="h-4 w-4" /> Opvolgen
+          {opvolgOpen > 0 && <span className={`inline-flex min-w-[18px] items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold text-white ${opvolgActie > 0 ? "bg-blue-600" : "bg-amber-500"}`}>{opvolgOpen}</span>}
         </button>
       </div>
 
@@ -1002,7 +1028,7 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
         </Card>
       )}
 
-      {tab === "pv" && <PvOverzicht facturen={facturen} bedrijf={bedrijf} updateFactuur={updateFactuur} onStart={setPvStart} />}
+      {tab === "pv" && <OpvolgOverzicht facturen={facturen} bedrijf={bedrijf} updateFactuur={updateFactuur} />}
 
       {tab === "facturen" && (facturen.length === 0 ? (
         <Card className="p-10 text-center">
@@ -1020,14 +1046,17 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
               setAnker={setAnker}
               rechts={<span className="text-sm font-bold text-ink-900">{euro(totaalPeriode)} <span className="font-medium text-ink-400">gefactureerd · {gefilterd.length} {gefilterd.length === 1 ? "factuur" : "facturen"}</span></span>}
             />
-            <Card className="flex flex-wrap items-end gap-3 p-3">
-              <div className="relative min-w-0 flex-1">
+            {/* Zoeken en fase netjes naast elkaar: labels op één lijn, velden even hoog (29-12-2026). */}
+            <Card className="grid grid-cols-2 items-end gap-3 p-3">
+              <div className="min-w-0">
                 <label className={labelCls}>Zoeken</label>
-                <Search className="pointer-events-none absolute left-3 top-[34px] h-4 w-4 text-ink-400" />
-                <input value={zoek} onChange={(e) => setZoek(e.target.value)} placeholder="Klant, naam of factuurnummer…" className={veld + " pl-9"} />
-                {zoek && <button type="button" onClick={() => setZoek("")} className="absolute right-2 top-[30px] rounded p-1 text-ink-400 hover:bg-ink-100" title="Wissen"><X className="h-4 w-4" /></button>}
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
+                  <input value={zoek} onChange={(e) => setZoek(e.target.value)} placeholder="Klant of nummer…" className="h-10 w-full rounded-lg border border-ink-200 bg-white pl-9 pr-8 text-sm outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100" />
+                  {zoek && <button type="button" onClick={() => setZoek("")} className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-ink-400 hover:bg-ink-100" title="Wissen"><X className="h-4 w-4" /></button>}
+                </div>
               </div>
-              <div className="w-56"><label className={labelCls}>Fase</label><Keuze value={statusFilter} onChange={(w) => setStatusFilter(w as "" | FactuurFase)} opties={[{ waarde: "", label: "Alle fases" }, ...FACTUUR_FASES.map((s) => ({ waarde: s, label: s, kleur: FASE_KLEUR[s].dot }))]} title="Fase" /></div>
+              <div className="min-w-0"><label className={labelCls}>Fase</label><div className="[&_button]:h-10"><Keuze value={statusFilter} onChange={(w) => setStatusFilter(w as "" | FactuurFase)} opties={[{ waarde: "", label: "Alle fases" }, ...FACTUUR_FASES.map((s) => ({ waarde: s, label: s, kleur: FASE_KLEUR[s].dot }))]} title="Fase" /></div></div>
             </Card>
             {/* Waar staan alle facturen? Eén balk met het aantal per fase — tik om te filteren. */}
             <Card className="p-3">
@@ -1069,37 +1098,20 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="whitespace-nowrap font-semibold text-ink-900">{f.nummer}</span>
-                              <Keuze size="sm" className="w-56 shrink-0" value={faseVan(f)} onChange={(w) => updateFactuur(f.id, wijzigingVoorFase(f, w as FactuurFase))} opties={FACTUUR_FASES.map((s) => ({ waarde: s, label: s, kleur: FASE_KLEUR[s].dot }))} title="Fase van deze factuur" menuMin={230} />
-                              {faseVan(f) === "PV-staat bij projectleider" && <PvLabel f={f} />}
+                              <FaseBadge f={f} />
                             </div>
                             <div className="truncate text-xs text-ink-500">
-                              {f.klantNaam}{f.tav ? ` · t.a.v. ${f.tav}` : ""} · {new Date(f.datum + "T00:00:00").toLocaleDateString("nl-NL")}
+                              {f.klantNaam}{opdrachtgeverVan(f)?.naam ? ` · opdrachtgever ${opdrachtgeverVan(f)!.naam}` : f.tav ? ` · t.a.v. ${f.tav}` : ""} · {new Date(f.datum + "T00:00:00").toLocaleDateString("nl-NL")}
                             </div>
+                            <div className="mt-1"><FactuurTijdlijn f={f} /></div>
                           </div>
                           <div className="text-right">
                             <div className="font-bold text-ink-900">{euro(t.totaal)}</div>
                             <div className="text-xs text-ink-400">incl. btw</div>
                           </div>
                           <div className="flex w-full items-center justify-end gap-1 sm:w-auto">
-                            {f.status === "Concept" ? (
-                              <button type="button" onClick={() => updateFactuur(f.id, wijzigingVoorFase(f, "Goedgekeurd"))} className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 sm:py-1.5" title="Deze factuur goedkeuren">
-                                <CheckCircle2 className="h-3.5 w-3.5" /> Goedkeuren
-                              </button>
-                            ) : f.status === "Goedgekeurd" ? (
-                              <button type="button" onClick={() => updateFactuur(f.id, wijzigingVoorFase(f, "Concept"))} className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 px-3 py-2 text-xs font-medium text-ink-600 hover:bg-ink-50 sm:py-1.5" title="Terugzetten naar concept">
-                                <Undo2 className="h-3.5 w-3.5" /> Naar concept
-                              </button>
-                            ) : null}
-                            {!f.pv && f.status !== "Concept" && f.status !== "Betaald" && (
-                              <button type="button" onClick={() => setPvStart(f)} className="inline-flex items-center gap-1.5 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-100 sm:py-1.5" title="PV-staat naar de projectleider sturen ter goedkeuring">
-                                <ClipboardCheck className="h-3.5 w-3.5" /> PV-staat
-                              </button>
-                            )}
                             <button type="button" onClick={() => void downloadFactuurPdf(f, bedrijf)} className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 px-3 py-2 text-xs font-medium text-ink-700 hover:bg-ink-50 sm:py-1.5">
                               <Download className="h-3.5 w-3.5" /> PDF
-                            </button>
-                            <button type="button" onClick={() => void mailFactuur(f)} disabled={!f.email} title={f.email ? `Mailen naar ${f.email}` : "Geen e-mailadres bij deze factuur"} className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 px-3 py-2 text-xs font-medium text-ink-700 hover:bg-ink-50 disabled:cursor-not-allowed disabled:opacity-40 sm:py-1.5">
-                              <Mail className="h-3.5 w-3.5" /> Mailen
                             </button>
                             <button type="button" onClick={() => { setBewerk(f); setModus("formulier"); }} className="rounded-lg p-2.5 text-ink-400 hover:bg-ink-100 hover:text-ink-700 sm:p-2" title="Bewerken">
                               <Pencil className="h-4 w-4" />
@@ -1108,6 +1120,7 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
                               <Trash2 className="h-4 w-4" />
                             </button>
                           </div>
+                          {faseVan(f) !== "Betaald" && <div className="w-full border-t border-ink-100 pt-3"><FactuurActies f={f} bedrijf={bedrijf} updateFactuur={updateFactuur} /></div>}
                         </Card>
                       );
                     })}
@@ -1119,7 +1132,6 @@ export function Facturen({ initieelFactuur, nieuwFactuurProject }: { initieelFac
         </div>
       ))}
 
-      {pvStart && <PvStartModal f={pvStart} facturen={facturen} bedrijf={bedrijf} onSluit={() => setPvStart(null)} onOpslaan={(pv) => updateFactuur(pvStart.id, { pv, fase: "PV-staat bij projectleider", status: pvStart.status === "Goedgekeurd" || pvStart.status === "Concept" ? "Verstuurd" : pvStart.status })} />}
 
       <Bevestig
         open={!!verwijder}
