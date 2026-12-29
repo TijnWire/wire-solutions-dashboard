@@ -73,7 +73,7 @@ const STARTPAGINA_NA_MS = 30 * 60 * 1000; // waar je gebleven was, zodat ververs
 const DONKER = new Set(["agenda", "mededelingen", "werkprocessen", "overzicht", "projectbeheer", "team", "dagafspraken", "klanten"]);
 
 export default function App() {
-  const { currentUser, hydrated, bedrijf, instellingen, verlof, taken, rondes, afspraken, voorschouwen, voorschouwMappen, klanten, facturen, users, kennis, projects, projectPosts, tauwOpdrachten, saneringen, buurtaanpak, schouwMappen, schouwafspraken, gasProjecten, gasAdressen, logout, synced, syncProbleem } = useApp();
+  const { currentUser, hydrated, bedrijf, instellingen, verlof, taken, rondes, afspraken, voorschouwen, voorschouwMappen, klanten, facturen, users, kennis, projects, projectPosts, tauwOpdrachten, saneringen, buurtaanpak, schouwMappen, schouwafspraken, boetes, gasProjecten, gasAdressen, logout, synced, syncProbleem } = useApp();
   const saneerAdressen = useSaneerAdressen(!!currentUser);
   const [active, setActive] = useState("mijnwerk");
   const [target, setTarget] = useState<NavTarget>(null);
@@ -168,8 +168,8 @@ export default function App() {
     });
   }, [wegSleutel]);
   const alleMeldingen = useMemo(
-    () => (currentUser ? meldingenVoor(currentUser, { taken, rondes, afspraken, voorschouwen, voorschouwMappen, projects, projectPosts, tauwOpdrachten, saneringen, buurtaanpak, users, bedrijf, instellingen, verlof, schouwMappen, facturen }) : []),
-    [currentUser, taken, rondes, afspraken, voorschouwen, voorschouwMappen, projects, projectPosts, tauwOpdrachten, saneringen, buurtaanpak, users, bedrijf, instellingen, verlof, schouwMappen, facturen]
+    () => (currentUser ? meldingenVoor(currentUser, { taken, rondes, afspraken, voorschouwen, voorschouwMappen, projects, projectPosts, tauwOpdrachten, saneringen, buurtaanpak, users, bedrijf, instellingen, verlof, schouwMappen, facturen, boetes }) : []),
+    [currentUser, taken, rondes, afspraken, voorschouwen, voorschouwMappen, projects, projectPosts, tauwOpdrachten, saneringen, buurtaanpak, users, bedrijf, instellingen, verlof, schouwMappen, facturen, boetes]
   );
   const meldingen = useMemo(() => { const w = new Set(meldingWeg); return alleMeldingen.filter((m) => !w.has(m.id)); }, [alleMeldingen, meldingWeg]);
 

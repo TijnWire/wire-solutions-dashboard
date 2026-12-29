@@ -110,7 +110,8 @@ function LoonstrookForm({ bestaande, onKlaar }: { bestaande?: Loonstrook; onKlaa
       regels.push({ boeteId: b.id, omschrijving: b.omschrijving, bedrag: af, termijn: aantal > 1 ? `termijn ${nummer} van ${aantal}` : undefined });
       updateBoete(b.id, {
         ingehouden: nuIngehouden,
-        status: klaarMee ? "Betaald" : b.status,
+        status: klaarMee ? (b.categorie === "werk" ? "Ingehouden" : "Betaald") : b.status,
+        ...(klaarMee && b.categorie === "werk" ? { ingehoudenOp: new Date().toISOString().slice(0, 10) } : {}),
         notitie: klaarMee ? "Volledig verrekend met loon" : b.notitie,
       });
     }

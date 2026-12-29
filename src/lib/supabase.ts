@@ -480,3 +480,16 @@ export async function sbHerstelSpiegel(): Promise<{ ok: boolean; onderdelen?: nu
 export async function sbSessieEmail(): Promise<string | null> {
   return tokenPayload()?.email ?? null;
 }
+
+// ── Boetes van de medewerker zelf (29-12-2026) ──
+// De boetelijst is afgeschermd voor wie geen boekhoudrechten heeft. Een medewerker haalt daarom alleen
+// zijn eigen boetes op via een aparte route, en mag alleen een eigen CJIB-boete op "betaald" zetten.
+// De server dwingt dat af; een oudere server kent deze routes nog niet → null en de app valt terug.
+export async function sbMijnBoetes(): Promise<import("./types").Boete[] | null> {
+  try { const r = await api<{ boetes: import("./types").Boete[] }>("/boetes/mijn", { timeoutMs: 10000 }); return Array.isArray(r?.boetes) ? r.boetes : null; }
+  catch { return null; }
+}
+export async function sbBoeteBetaald(id: string): Promise<{ ok: boolean; boete?: import("./types").Boete; error?: string }> {
+  try { const r = await api<{ boete: import("./types").Boete }>("/boetes/betaald", { method: "POST", body: { id } }); return { ok: true, boete: r.boete }; }
+  catch (e) { return { ok: false, error: e instanceof Error ? e.message : String(e) }; }
+}

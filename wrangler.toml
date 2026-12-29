@@ -28,7 +28,9 @@ new_sqlite_classes = ["SyncHub"]
 # Dagelijkse opruiming van persoonsgegevens waarvan de bewaartermijn is verstreken (03:00 UTC).
 # Zonder deze trigger zou de bewaartermijn afhangen van wie er toevallig inlogt.
 [triggers]
-crons = ["0 3 * * *"]
+# Elk uur (29-12-2026): mails over nieuwe boetes, en rond 08:00 NL de herinneringen voor boetes en
+# facturen. Zie cloudflare/herinneringen.ts en MAIL_MODUS (standaard gaat er niets de deur uit).
+crons = ["0 3 * * *", "0 * * * *"]
 
 # ── Fotoruimte (R2) ──
 # Zet R2 één keer aan in het Cloudflare-dashboard (Storage → R2 → Enable, vraagt om een
