@@ -29,7 +29,7 @@ export function TelefoonAgenda() {
   if (!currentUser) return null;
   const isLeiding = currentUser.rol === "eigenaar" || currentUser.rol === "beheer" || currentUser.rol === "hr";
   const token = currentUser.agendaToken;
-  const link = token ? `${CLOUD_API_URL}/agenda/${token}.ics` : "";
+  const link = token ? `${CLOUD_API_URL.startsWith("/") ? window.location.origin : ""}${CLOUD_API_URL}/agenda/${token}.ics` : "";
   const webcal = link.replace(/^https?:\/\//, "webcal://");
 
   const download = () => {

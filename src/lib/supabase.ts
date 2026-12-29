@@ -10,7 +10,21 @@
 import { DEMO } from "./demo";
 import { demoApi } from "./demoServer";
 
-export const CLOUD_API_URL = "https://wire-solutions-api.denhaantijn1.workers.dev";
+const DIRECT_API_URL = "https://wire-solutions-api.denhaantijn1.workers.dev";
+// Omweg via de eigen website (vercel.json stuurt /cf/… door naar de Worker). Sommige netwerken,
+// virusscanners of laptops (bijv. bij Roxanne, 29-12-2026) blokkeren *.workers.dev; via de eigen
+// website komt het verkeer dan alsnog aan. Is de omweg één keer nodig geweest, dan onthoudt dit
+// apparaat dat en gaat het voortaan meteen via de omweg.
+const OMWEG_API_URL = "/cf";
+const OMWEG_SLEUTEL = "wire.apiOmweg";
+function leesOmweg(): boolean { try { return localStorage.getItem(OMWEG_SLEUTEL) === "1"; } catch { return false; } }
+// "let": andere modules (foto's, AI) lezen altijd de actuele waarde via deze live binding.
+export let CLOUD_API_URL = leesOmweg() ? OMWEG_API_URL : DIRECT_API_URL;
+let directBevestigd = false;
+function zetOmweg() {
+  CLOUD_API_URL = OMWEG_API_URL;
+  try { localStorage.setItem(OMWEG_SLEUTEL, "1"); } catch { /* */ }
+}
 
 // Of de centrale database geconfigureerd is. Zonder dit draait de app gewoon local-first.
 // In de demo nooit: daar komt niets in (of uit) de echte database.
@@ -61,22 +75,31 @@ async function api<T = unknown>(path: string, opts: ApiOpts = {}): Promise<T> {
   if (DEMO) return demoApi<T>(path, method, body); // nagebootste server, alleen in het geheugen van de demo
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (auth) { const t = leesToken(); if (t) headers["Authorization"] = `Bearer ${t}`; }
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-  try {
-    const res = await fetch(CLOUD_API_URL + path, {
-      method,
-      headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-      signal: ctrl.signal,
-    });
-    const data = (await res.json().catch(() => ({}))) as { error?: string } & T;
-    if (res.status === 401 || res.status === 403) throw new SessieFout(data?.error || `HTTP ${res.status}`);
-    if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
-    return data as T;
-  } finally {
-    clearTimeout(timer);
+  const doe = async (basis: string, ms: number): Promise<Response> => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), ms);
+    try {
+      return await fetch(basis + path, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined, signal: ctrl.signal });
+    } finally { clearTimeout(timer); }
+  };
+  let res: Response;
+  if (CLOUD_API_URL === OMWEG_API_URL || directBevestigd) {
+    res = await doe(CLOUD_API_URL, timeoutMs);
+  } else {
+    // Nog niet bekend of de Worker rechtstreeks bereikbaar is: kort proberen, en lukt de verbinding
+    // niet (geblokkeerd of geen antwoord), dan meteen via de eigen website.
+    try {
+      res = await doe(DIRECT_API_URL, Math.min(timeoutMs, 5000));
+      directBevestigd = true;
+    } catch {
+      zetOmweg();
+      res = await doe(OMWEG_API_URL, timeoutMs);
+    }
   }
+  const data = (await res.json().catch(() => ({}))) as { error?: string } & T;
+  if (res.status === 401 || res.status === 403) throw new SessieFout(data?.error || `HTTP ${res.status}`);
+  if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+  return data as T;
 }
 
 // WebSocket-URL voor realtime (token in de query, want een browser-WebSocket kan geen header meesturen).
@@ -151,7 +174,7 @@ export async function sbLoginUitkomst(email: string, wachtwoord: string): Promis
         return e instanceof SessieFout ? "fout" : "onbereikbaar";
       }
     })(),
-    8000,
+    15000,
     "onbereikbaar",
   );
 }

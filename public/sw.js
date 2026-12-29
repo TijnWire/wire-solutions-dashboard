@@ -2,7 +2,7 @@
 // Strategie: navigaties altijd via netwerk (verse app), gehashte assets cache-first.
 // Let op: verhoog het versienummer bij elke release, dan wist de nieuwe worker de oude cache
 // en laadt iedereen automatisch de nieuwste versie.
-const CACHE = "wire-cache-v453";
+const CACHE = "wire-cache-v454";
 const CORE = ["/", "/index.html", "/manifest.webmanifest", "/logo.svg", "/stedin-header.png"];
 
 self.addEventListener("install", (event) => {
@@ -29,6 +29,8 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
+  // Server-verkeer via de eigen omweg (/cf/…) nooit cachen: dat zijn live gegevens (29-12-2026).
+  if (new URL(request.url).pathname.startsWith("/cf/")) return;
 
   // Navigaties (pagina openen): altijd netwerk eerst → verse app; offline terugval op de app-shell.
   if (request.mode === "navigate") {
