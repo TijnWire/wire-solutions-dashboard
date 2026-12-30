@@ -43,3 +43,43 @@ export function volgendeBoeteHerinnering(b: Boete, vandaag = vandaagISO()): stri
   }
   return kandidaten[0] < vandaag ? vandaag : kandidaten[0];
 }
+
+// Het herinneringsmoment waar we nu in zitten (30-12-2026): elke 14 dagen na de boetedatum, plus 3 dagen
+// vóór de uiterste betaaldatum. Geeft de datum van het laatst gepasseerde moment, of null als er nog
+// geen herinnering nodig is. Gebruikt voor de melding in de app (die blijft tot het volgende moment weg
+// als je hem wegklikt).
+export function huidigBoeteMoment(b: Boete, vandaag = vandaagISO()): string | null {
+  if (b.categorie !== "persoonlijk" || isAfgehandeld(b)) return null;
+  const momenten: string[] = [];
+  for (let d = plusDagen(b.datum, BOETE_HERINNER_DAGEN); d <= vandaag; d = plusDagen(d, BOETE_HERINNER_DAGEN)) momenten.push(d);
+  if (b.uitersteBetaaldatum) {
+    const vooraf = plusDagen(b.uitersteBetaaldatum, -BOETE_LAATSTE_VOORAF);
+    if (vooraf <= vandaag) momenten.push(vooraf);
+    if (b.uitersteBetaaldatum < vandaag) momenten.push(b.uitersteBetaaldatum);
+  }
+  return momenten.sort().pop() ?? null;
+}
+
+// Mail aan de medewerker over zijn boete: bij een nieuwe boete de melding, daarna een herinnering.
+export type BoeteMailSoort = "nieuw" | "herinnering";
+export function boeteMailSoort(b: Boete, vandaag = vandaagISO()): BoeteMailSoort {
+  return !(b.herinneringen ?? []).length && plusDagen(b.datum, BOETE_HERINNER_DAGEN) > vandaag ? "nieuw" : "herinnering";
+}
+export function maakBoeteMail(b: Boete, naam: string, email: string, soort: BoeteMailSoort): { aan: string; onderwerp: string; tekst: string } {
+  const bedrag = b.bedrag.toLocaleString("nl-NL", { style: "currency", currency: "EUR" });
+  const datum = (iso?: string) => (iso ? iso.split("-").reverse().join("-") : "");
+  const voornaam = naam.split(" ")[0] || naam;
+  const wat = b.categorie === "persoonlijk"
+    ? `Deze boete betaal je zelf${b.uitersteBetaaldatum ? `, uiterlijk op ${datum(b.uitersteBetaaldatum)} (daarna volgt een verhoging van het CJIB)` : ""}. Heb je betaald? Vink het dan af in het dashboard onder "Boetes" → "Ik heb betaald".`
+    : b.categorie === "werk" ? "Deze boete wordt via je loon ingehouden." : "Je vindt de details in het dashboard onder \"Boetes\".";
+  if (soort === "nieuw") return {
+    aan: email,
+    onderwerp: `Nieuwe boete: ${b.omschrijving} (${bedrag})`,
+    tekst: `Hoi ${voornaam},\n\nEr is een boete op jouw naam binnengekomen: ${b.omschrijving}, ${bedrag} (datum ${datum(b.datum)}).\n\n${wat}${b.bestand ? "\n\nDe boete zelf zit in de bijlage en staat ook in het dashboard onder \"Boetes\"." : ""}\n\nMet vriendelijke groet,\nWIRE Solutions`,
+  };
+  return {
+    aan: email,
+    onderwerp: `Herinnering: boete ${b.omschrijving} (${bedrag}) nog betalen`,
+    tekst: `Hoi ${voornaam},\n\nVolgens ons dashboard staat de boete ${b.omschrijving} (${bedrag}) nog open.\n\n${wat}\n\nMet vriendelijke groet,\nWIRE Solutions`,
+  };
+}

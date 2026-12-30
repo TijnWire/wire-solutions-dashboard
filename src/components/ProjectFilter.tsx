@@ -24,16 +24,34 @@ export function useProjectFilter<T>(items: T[], opties: {
   // die bijna hetzelfde doen is verwarrender dan geen, dus die kun je hier uitzetten.
   toonOpenKnop?: boolean;
   standaard?: Periode; // beginstand van Week/Maand/Kwartaal/Alles (standaard "alles")
+  // Waarop "Nog open" telt: bv. per map in plaats van per straat, zodat het getal klopt met de lijst.
+  telSleutel?: (x: T) => string;
 }) {
   const [periode, setPeriode] = useState<Periode>(opties.standaard ?? "alles");
   const [anker, setAnker] = useState(() => new Date().toISOString().slice(0, 10));
   const [alleenOpen, setAlleenOpen] = useState(false);
 
-  const aantalOpen = useMemo(() => items.filter(opties.isOpen).length, [items, opties]);
+  // Wat zacht verwijderd is telt nergens mee — ook niet als een pagina het vergeet weg te filteren
+  // (30-12-2026). Gearchiveerd blijft wél: het Archief-tabblad gebruikt deze balk ook.
+  const actief = useMemo(() => items.filter((x) => !(x as { verwijderd?: unknown }).verwijderd), [items]);
+  const inPeriode = useMemo(() => {
+    const bereik = periodeRange(periode, anker);
+    if (!bereik) return actief;
+    return actief.filter((x) => { const d = (opties.datum(x) ?? "").slice(0, 10); return !!d && d >= bereik.start && d <= bereik.eind; });
+    /* eslint-disable-next-line react-hooks/exhaustive-deps */
+  }, [actief, periode, anker]);
+  const tel = (lijst: T[]) => {
+    const open = lijst.filter(opties.isOpen);
+    return opties.telSleutel ? new Set(open.map(opties.telSleutel)).size : open.length;
+  };
+  // "Nog open" volgt de gekozen periode, net als de lijst eronder. Wat buiten de periode openstaat,
+  // staat er apart naast — dan klopt het getal altijd met wat je ziet.
+  const aantalOpen = tel(inPeriode);
+  const aantalOpenTotaal = tel(actief);
 
   const zichtbaar = useMemo(() => {
     const bereik = periodeRange(periode, anker);
-    const uit = items.filter((x) => {
+    const uit = actief.filter((x) => {
       if (alleenOpen && !opties.isOpen(x)) return false;
       if (!bereik) return true;
       const d = (opties.datum(x) ?? "").slice(0, 10);
@@ -51,14 +69,14 @@ export function useProjectFilter<T>(items: T[], opties: {
       return db.localeCompare(da);
     });
     /* eslint-disable-next-line react-hooks/exhaustive-deps */
-  }, [items, periode, anker, alleenOpen]);
+  }, [actief, periode, anker, alleenOpen]);
 
   const balk = (
     <ProjectFilterBalk
       periode={periode} setPeriode={setPeriode}
       anker={anker} setAnker={setAnker}
       alleenOpen={alleenOpen} setAlleenOpen={setAlleenOpen}
-      aantalOpen={aantalOpen} aantalTotaal={items.length} aantalZichtbaar={zichtbaar.length}
+      aantalOpen={aantalOpen} aantalBuiten={aantalOpenTotaal - aantalOpen} aantalTotaal={actief.length} aantalZichtbaar={zichtbaar.length}
       toonOpenKnop={opties.toonOpenKnop !== false}
     />
   );
@@ -66,11 +84,11 @@ export function useProjectFilter<T>(items: T[], opties: {
   return { periode, anker, alleenOpen, zichtbaar, aantalOpen, balk };
 }
 
-function ProjectFilterBalk({ periode, setPeriode, anker, setAnker, alleenOpen, setAlleenOpen, aantalOpen, aantalTotaal, aantalZichtbaar, toonOpenKnop }: {
+function ProjectFilterBalk({ periode, setPeriode, anker, setAnker, alleenOpen, setAlleenOpen, aantalOpen, aantalBuiten, aantalTotaal, aantalZichtbaar, toonOpenKnop }: {
   periode: Periode; setPeriode: (p: Periode) => void;
   anker: string; setAnker: (s: string) => void;
   alleenOpen: boolean; setAlleenOpen: (b: boolean) => void;
-  aantalOpen: number; aantalTotaal: number; aantalZichtbaar: number;
+  aantalOpen: number; aantalBuiten: number; aantalTotaal: number; aantalZichtbaar: number;
   toonOpenKnop: boolean;
 }) {
   return (
@@ -91,6 +109,11 @@ function ProjectFilterBalk({ periode, setPeriode, anker, setAnker, alleenOpen, s
             : `${aantalZichtbaar} van de ${aantalTotaal} in beeld`}
           {" · nieuwste bovenaan"}
         </span>
+        {periode !== "alles" && aantalBuiten > 0 && (
+          <button type="button" onClick={() => setPeriode("alles")} className="text-xs font-semibold text-brand-700 underline underline-offset-2">
+            +{aantalBuiten} open buiten deze {periode} — toon alles
+          </button>
+        )}
       </div>
       <PeriodeNavigator periode={periode} setPeriode={setPeriode} anker={anker} setAnker={setAnker} />
     </div>

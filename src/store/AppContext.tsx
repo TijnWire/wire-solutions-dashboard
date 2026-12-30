@@ -251,7 +251,11 @@ type AppState = {
   voorschouwen: Voorschouw[];
   voorschouwMappen: VoorschouwMap[];
   mededelingen: Mededeling[];
+  // Alleen de actieve rondes (zonder zacht verwijderde mappen), zodat élke telling en lijst in de app
+  // een verwijderde opdracht meteen kwijt is (30-12-2026). Alleen "Verwijderde mappen terugzetten" in
+  // Brieven en de backup-pagina gebruiken alleRondes.
   rondes: Brievenronde[];
+  alleRondes: Brievenronde[];
   afspraken: Afspraak[];
   facturen: Factuur[];
   opdrachtgevers: Opdrachtgever[];
@@ -2710,6 +2714,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     tomb("klanten", id);
   };
 
+  const actieveRondes = useMemo(() => rondes.filter((r) => !r.verwijderd), [rondes]);
+
   return (
     <AppCtx.Provider
       value={{
@@ -2731,7 +2737,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         voorschouwen,
         voorschouwMappen,
         mededelingen,
-        rondes,
+        rondes: actieveRondes,
+        alleRondes: rondes,
         afspraken,
         facturen,
         opdrachtgevers,

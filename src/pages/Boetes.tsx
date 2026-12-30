@@ -1,14 +1,15 @@
 import { PaginaIcoon } from "../components/PaginaIcoon";
 import { NieuwKnop } from "../components/GroteKnop";
 import { useEffect, useState } from "react";
-import { Plus, ArrowLeft, Pencil, Trash2, AlertTriangle, Paperclip, Download, X, Wallet, CheckCircle2, BellRing, Briefcase, User as UserIcon } from "lucide-react";
+import { Plus, ArrowLeft, Pencil, Trash2, AlertTriangle, Paperclip, Download, X, Wallet, CheckCircle2, BellRing, Briefcase, Mail, User as UserIcon } from "lucide-react";
 import { useApp } from "../store/AppContext";
 import { DatumKiezer } from "../components/DatumKiezer";
 import { Keuze } from "../components/Keuze";
 import { Card, Badge, Bevestig } from "../components/ui";
 import { boeteRest, type Boete, type BoeteCategorie, type BoeteStatus } from "../lib/types";
 import { leesBijlage, downloadBijlage, openBijlage } from "../lib/bijlage";
-import { CATEGORIE_LABEL, CATEGORIE_UITLEG, statussenVan, isVerlopen, dagenTotUiterste, volgendeBoeteHerinnering, isAfgehandeld } from "../lib/boetes";
+import { CATEGORIE_LABEL, CATEGORIE_UITLEG, statussenVan, isVerlopen, dagenTotUiterste, volgendeBoeteHerinnering, isAfgehandeld, boeteMailSoort, maakBoeteMail } from "../lib/boetes";
+import { MailKiezer } from "../components/FactuurStappen";
 import { sbMijnBoetes, sbBoeteBetaald, supabaseAan } from "../lib/supabase";
 import { DEMO } from "../lib/demo";
 import { datumNL, vandaagISO } from "../lib/pvStaten";
@@ -219,6 +220,8 @@ export function Boetes() {
   const [medewerker, setMedewerker] = useState("");
   const [cat, setCat] = useState<"" | BoeteCategorie>("");
   const [vraagBetaald, setVraagBetaald] = useState<Boete | null>(null);
+  // Mailen naar de medewerker (30-12-2026): voorlopig via je eigen mailapp, later automatisch via Resend.
+  const [mailBoete, setMailBoete] = useState<Boete | null>(null);
   const [fout, setFout] = useState("");
   // Eigen boetes van de server (medewerker zonder boekhoudrechten): de boetelijst zelf is voor hem
   // afgeschermd. Kent de server de route nog niet, dan blijft het bij wat er lokaal staat.
@@ -371,6 +374,12 @@ export function Boetes() {
                   <CheckCircle2 className="h-4 w-4" /> Ik heb betaald
                 </button>
               )}
+              {isLeiding && zietAlles && !isAfgehandeld(b) && (b.categorie === "persoonlijk" || !(b.herinneringen ?? []).length) && (
+                <button type="button" onClick={() => setMailBoete(b)}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-brand-200 bg-brand-50 px-4 py-2.5 text-sm font-bold text-brand-700 hover:bg-brand-100 sm:w-auto">
+                  <Mail className="h-4 w-4" /> {boeteMailSoort(b, vandaag) === "nieuw" ? "Boete mailen" : "Herinnering mailen"}
+                </button>
+              )}
               {isLeiding && zietAlles && (
                 <div className="flex items-center gap-1">
                   <div className="w-36"><Keuze value={b.status} onChange={(w) => { const st = w as BoeteStatus; updateBoete(b.id, { status: st, bijgewerktOp: new Date().toISOString(), betaaldOp: st === "Betaald" ? (b.betaaldOp ?? vandaag) : undefined, ingehoudenOp: st === "Ingehouden" ? (b.ingehoudenOp ?? vandaag) : undefined }); }} opties={statussenVan(b).map((s) => ({ waarde: s, label: s }))} size="sm" title="Status" /></div>
@@ -386,6 +395,24 @@ export function Boetes() {
           ); })}
         </div>
       )}
+
+      {mailBoete && (() => {
+        const mw = users.find((u) => u.id === mailBoete.medewerkerId);
+        const soort = boeteMailSoort(mailBoete, vandaag);
+        const bestand = mailBoete.bestand;
+        return (
+          <MailKiezer
+            titel={soort === "nieuw" ? `Boete mailen naar ${mw?.naam ?? "medewerker"}` : `Herinnering mailen naar ${mw?.naam ?? "medewerker"}`}
+            start={maakBoeteMail(mailBoete, mw?.naam ?? "", mw?.email ?? "", soort)}
+            maakBijlage={bestand?.startsWith("data:") ? async () => ({ blob: await (await fetch(bestand)).blob(), naam: mailBoete.bestandsnaam || "boete.pdf" }) : undefined}
+            wat={soort === "nieuw" ? "de mail" : "de herinnering"}
+            adresHint="e-mailadres medewerker"
+            adresFout="Nog geen e-mailadres van deze medewerker: vul het hier in (of bij Gebruikers & toegang)."
+            onSluit={() => setMailBoete(null)}
+            onVerstuurd={() => updateBoete(mailBoete.id, { herinneringen: [...(mailBoete.herinneringen ?? []), vandaag], bijgewerktOp: new Date().toISOString() })}
+          />
+        );
+      })()}
 
       <Bevestig
         open={!!vraagBetaald}

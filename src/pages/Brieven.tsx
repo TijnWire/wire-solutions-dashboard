@@ -1380,7 +1380,7 @@ function MapDetail({ naam, rondes, isLeiding, onOpenRonde, onTerug }: { naam: st
 
 // De balk boven de pagina. Dezelfde als bij Voorschouwen — één plek leren klikken is genoeg.
 export function Brieven({ initieelRonde, initieelMap }: { initieelRonde?: string; initieelMap?: string }) {
-  const { rondes, currentUser, updateRonde, users, bedrijf } = useApp();
+  const { rondes, alleRondes, currentUser, updateRonde, users, bedrijf } = useApp();
   const [openId, setOpenId] = useState<string | null>(initieelRonde ?? null);
   const [mapDetail, setMapDetail] = useState<string | null>(initieelMap ?? null); // geopende map-detailpagina
   const [nieuw, setNieuw] = useState(false);
@@ -1407,6 +1407,7 @@ export function Brieven({ initieelRonde, initieelMap }: { initieelRonde?: string
     datum: (r) => peildatum(r) || r.aangemaakt,
     isOpen: isOpenRonde,
     standaard: "week",
+    telSleutel: (r) => r.mapNaam || r.id, // per opdracht (map) tellen, zoals de lijst ze toont
   });
 
   if (!currentUser) return null;
@@ -1414,7 +1415,7 @@ export function Brieven({ initieelRonde, initieelMap }: { initieelRonde?: string
   // Verwijderde mappen — zacht verwijderd: weg uit het overzicht maar bewaard in de database, terug te zetten.
   const verwijderdeMappen: { naam: string; items: Brievenronde[] }[] = [];
   if (isLeiding) {
-    for (const r of rondes) {
+    for (const r of alleRondes) {
       if (!r.verwijderd || !r.mapNaam) continue;
       let m = verwijderdeMappen.find((x) => x.naam === r.mapNaam);
       if (!m) { m = { naam: r.mapNaam, items: [] }; verwijderdeMappen.push(m); }

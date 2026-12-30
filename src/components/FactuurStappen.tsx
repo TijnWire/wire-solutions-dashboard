@@ -131,18 +131,42 @@ const TITELS: Record<FactuurMailSoort, string> = {
 
 // Mailen: kies je mailapp. Na het openen: "Heb je de factuur verstuurd?" — pas bij Ja verandert de status.
 function MailVenster({ f, bedrijf, soort, onSluit, onVerstuurd }: { f: Factuur; bedrijf: Bedrijf; soort: FactuurMailSoort; onSluit: () => void; onVerstuurd: () => void }) {
-  const [m, setM] = useState<FactuurMail>(() => maakFactuurMail(f, bedrijf, soort));
+  const naarAdmin = soort === "stedin" || soort === "betaalHerinnering";
+  return (
+    <MailKiezer titel={TITELS[soort]} start={maakFactuurMail(f, bedrijf, soort)} maakBijlage={() => bijlageVoor(f, soort)}
+      wat={soort === "opdrachtgever" || soort === "stedin" ? "de factuur" : "de herinnering"}
+      adresHint={naarAdmin ? "adres financiële administratie (zie Instellingen)" : "e-mailadres opdrachtgever"}
+      adresFout={naarAdmin ? "Nog geen adres van de financiële administratie: vul het hier in of stel het in bij Instellingen → Factuurmails." : "Vul een geldig e-mailadres in."}
+      onSluit={onSluit} onVerstuurd={onVerstuurd} />
+  );
+}
+
+// Algemeen mailvenster (factuur, herinneringen, boetes): ontvanger/onderwerp/tekst aanpassen, mailapp kiezen,
+// en daarna "Heb je … verstuurd?". Pas bij Ja wordt er iets vastgelegd. Zonder bijlage kan ook (30-12-2026).
+export function MailKiezer({ titel, start, maakBijlage, wat, adresHint, adresFout, onSluit, onVerstuurd }: {
+  titel: string; start: FactuurMail; maakBijlage?: () => Promise<{ blob: Blob; naam: string } | null>;
+  wat: string; adresHint: string; adresFout: string; onSluit: () => void; onVerstuurd: () => void;
+}) {
+  const [m, setM] = useState<FactuurMail>(start);
   const [bijlage, setBijlage] = useState<{ blob: Blob; naam: string } | null>(null);
+  const [bijlageKlaar, setBijlageKlaar] = useState(!maakBijlage);
   const [fout, setFout] = useState("");
   const [uitkomst, setUitkomst] = useState<{ bijlageMee: boolean; melding: string } | null>(null);
   const kanDelen = kanDelenMetBestand();
   const apps = isTelefoon() && kanDelen ? MAIL_APPS_MOBIEL : MAIL_APPS;
   const vorige = laatsteMailApp();
-  // De pdf vooraf maken: zo opent de mail direct bij de tik (anders blokkeert de browser het venster).
-  useEffect(() => { let aan = true; bijlageVoor(f, soort).then((b) => { if (aan) setBijlage(b); }).catch(() => { if (aan) setFout("De pdf kon niet worden gemaakt. Ververs de app en probeer het opnieuw."); }); return () => { aan = false; }; }, [f, soort]);
+  // De bijlage vooraf maken: zo opent de mail direct bij de tik (anders blokkeert de browser het venster).
+  useEffect(() => {
+    if (!maakBijlage) return;
+    let aan = true;
+    maakBijlage().then((b) => { if (aan) { setBijlage(b); setBijlageKlaar(true); } })
+      .catch(() => { if (aan) { setFout("De bijlage kon niet worden gemaakt. Ververs de app en probeer het opnieuw."); setBijlageKlaar(true); } });
+    return () => { aan = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const geldigAdres = /\S+@\S+\.\S+/.test(m.aan.trim());
   const open = async (app: MailApp) => {
-    if (!bijlage || !geldigAdres) return;
+    if (!bijlageKlaar || !geldigAdres) return;
     setFout("");
     try { setUitkomst(await openFactuurMail(app, { ...m, aan: m.aan.trim() }, bijlage)); }
     catch (e) {
@@ -151,26 +175,25 @@ function MailVenster({ f, bedrijf, soort, onSluit, onVerstuurd }: { f: Factuur; 
       setFout(msg === "popup" ? "Je browser blokkeerde het nieuwe tabblad. Sta pop-ups toe voor deze site en probeer het opnieuw." : "Openen lukte niet. Kies een andere mailapp.");
     }
   };
-  const wat = soort === "opdrachtgever" || soort === "stedin" ? "de factuur" : "de herinnering";
   return (
-    <Venster titel={TITELS[soort]} onSluit={onSluit}>
+    <Venster titel={titel} onSluit={onSluit}>
       {!uitkomst ? (
         <div className="space-y-3">
           <div>
             <label className={lbl}>Aan</label>
-            <input type="email" inputMode="email" value={m.aan} onChange={(e) => setM({ ...m, aan: e.target.value })} placeholder={soort === "stedin" || soort === "betaalHerinnering" ? "adres financiële administratie (zie Instellingen)" : "e-mailadres opdrachtgever"} className={veld} />
-            {!geldigAdres && <p className="mt-1 text-xs font-semibold text-red-600">{soort === "stedin" || soort === "betaalHerinnering" ? "Nog geen adres van de financiële administratie: vul het hier in of stel het in bij Instellingen → Factuurmails." : "Vul een geldig e-mailadres in."}</p>}
+            <input type="email" inputMode="email" value={m.aan} onChange={(e) => setM({ ...m, aan: e.target.value })} placeholder={adresHint} className={veld} />
+            {!geldigAdres && <p className="mt-1 text-xs font-semibold text-red-600">{adresFout}</p>}
           </div>
           <div><label className={lbl}>Onderwerp</label><input value={m.onderwerp} onChange={(e) => setM({ ...m, onderwerp: e.target.value })} className={veld} /></div>
           <div><label className={lbl}>Tekst</label><textarea value={m.tekst} onChange={(e) => setM({ ...m, tekst: e.target.value })} rows={6} className={veld + " resize-y text-sm"} /></div>
-          <div className="flex items-center gap-2 rounded-xl bg-ink-50 px-3 py-2 text-xs text-ink-600"><Paperclip className="h-4 w-4 shrink-0" />{bijlage ? bijlage.naam : "pdf wordt gemaakt…"}</div>
+          {maakBijlage && <div className="flex items-center gap-2 rounded-xl bg-ink-50 px-3 py-2 text-xs text-ink-600"><Paperclip className="h-4 w-4 shrink-0" />{!bijlageKlaar ? "bijlage wordt gemaakt…" : bijlage ? bijlage.naam : "geen bijlage"}</div>}
           <div className="text-sm font-bold text-ink-900">Open in…</div>
           <div className="grid gap-2">
             {apps.map((a) => (
-              <button key={a.id} type="button" disabled={!bijlage || !geldigAdres} onClick={() => void open(a.id)}
+              <button key={a.id} type="button" disabled={!bijlageKlaar || !geldigAdres} onClick={() => void open(a.id)}
                 className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-left disabled:opacity-40 ${a.id === vorige ? "border-brand-300 bg-brand-50" : "border-ink-200 bg-white hover:bg-ink-50"}`}>
                 <Mail className="h-5 w-5 shrink-0 text-brand-600" />
-                <span className="min-w-0"><span className="block text-sm font-bold text-ink-900">{a.label}{a.id === vorige ? " · vorige keer" : ""}</span><span className="block text-xs text-ink-500">{a.uitleg}</span></span>
+                <span className="min-w-0"><span className="block text-sm font-bold text-ink-900">{a.label}{a.id === vorige ? " · vorige keer" : ""}</span><span className="block text-xs text-ink-500">{bijlage ? a.uitleg : (a.uitleg.replace(/[^.;]*pdf[^.;]*[.;]?\s*/gi, "").replace(/[.;,\s]+$/, "").trim() || "Opent een nieuwe mail met ontvanger en tekst") + "."}</span></span>
               </button>
             ))}
           </div>

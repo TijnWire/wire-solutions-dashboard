@@ -4,7 +4,7 @@ import { bodemTeFactureren } from "./schouw";
 import { isToegewezen } from "./toewijzing";
 import { magVerlofBeoordelen } from "./rechten";
 import type { Factuur, Boete } from "./types";
-import { isVerlopen, isAfgehandeld } from "./boetes";
+import { isVerlopen, isAfgehandeld, huidigBoeteMoment } from "./boetes";
 import { herinneringNodig, dagenTussen, vandaagISO, vervaldatum, pvFase } from "./pvStaten";
 
 const isISODatum = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d);
@@ -183,11 +183,27 @@ export function meldingenVoor(user: User, data: MeldingData): Melding[] {
   {
     const vandaag = vandaagISO();
     const euroNL = (n: number) => n.toLocaleString("nl-NL", { style: "currency", currency: "EUR" });
-    for (const b of (data.boetes ?? []).filter((b) => b.medewerkerId === user.id && !isAfgehandeld(b) && dagenTussen(b.datum, vandaag) <= 30)) {
+    for (const b of (data.boetes ?? []).filter((b) => b.medewerkerId === user.id && !isAfgehandeld(b) && (b.categorie === "persoonlijk" ? !huidigBoeteMoment(b, vandaag) : dagenTussen(b.datum, vandaag) <= 30))) {
       const vervolg = b.categorie === "persoonlijk"
         ? `Zelf betalen${b.uitersteBetaaldatum ? ` vóór ${b.uitersteBetaaldatum.split("-").reverse().join("-")}` : ""} en daarna afvinken bij Boetes.`
         : b.categorie === "werk" ? "Wordt via je loon ingehouden." : "Bekijk de details bij Boetes.";
       m.push({ id: `boete-nieuw-${b.id}`, ernst: "waarschuwing", titel: `Nieuwe boete: ${euroNL(b.bedrag)}`, tekst: `${b.omschrijving}. ${vervolg}`, navKey: "boetes" });
+    }
+  }
+
+  // Herinnering voor je eigen boete die je zelf moet betalen (30-12-2026): elke 2 weken en 3 dagen vóór
+  // de uiterste datum. Wegklikken = weg tot het volgende herinneringsmoment.
+  {
+    const vandaag = vandaagISO();
+    const euroNL = (n: number) => n.toLocaleString("nl-NL", { style: "currency", currency: "EUR" });
+    for (const b of (data.boetes ?? []).filter((b) => b.medewerkerId === user.id)) {
+      const moment = huidigBoeteMoment(b, vandaag);
+      if (!moment) continue;
+      const verlopen = isVerlopen(b, vandaag);
+      const uiterst = b.uitersteBetaaldatum?.split("-").reverse().join("-");
+      m.push({ id: `boete-herinner-${b.id}-${moment}`, ernst: "waarschuwing",
+        titel: verlopen ? `Boete te laat betaald: ${euroNL(b.bedrag)}` : `Herinnering: boete ${euroNL(b.bedrag)} nog betalen`,
+        tekst: `${b.omschrijving}. ${verlopen ? `De uiterste datum (${uiterst}) is voorbij — betaal zo snel mogelijk` : uiterst ? `Betaal vóór ${uiterst}` : "Betaal hem zo snel mogelijk"} en vink het daarna af bij Boetes.`, navKey: "boetes" });
     }
   }
 

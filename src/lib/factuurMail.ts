@@ -151,9 +151,27 @@ const plakTip = (aan: string) => `Het adres ${aan} staat op je klembord — plak
 
 // Opent de mail in de gekozen app. Moet direct vanuit een tik worden aangeroepen: alles wat een venster of
 // deelmenu opent gebeurt vóór de eerste await, anders blokkeert de browser het (30-12-2026).
-export async function openFactuurMail(app: MailApp, m: FactuurMail, bijlage: { blob: Blob; naam: string }): Promise<MailUitkomst> {
+export async function openFactuurMail(app: MailApp, m: FactuurMail, bijlage: { blob: Blob; naam: string } | null): Promise<MailUitkomst> {
   onthoudMailApp(app);
   const telefoon = isTelefoon();
+  // Zonder bijlage (bv. een boeteherinnering zonder scan): alleen tekst.
+  if (!bijlage) {
+    if (telefoon && app !== "ander" && navigator.share) {
+      const deel = navigator.share({ title: m.onderwerp, text: m.tekst });
+      void navigator.clipboard?.writeText(m.aan).catch(() => {});
+      await deel;
+      return { bijlageMee: true, melding: `De tekst staat in de mail. Controleer het onderwerp ("${m.onderwerp}"). ${plakTip(m.aan)}` };
+    }
+    if (telefoon || app === "ander" || app === "outlook" || app === "deel") {
+      window.location.href = `mailto:${encodeURIComponent(m.aan)}?${q({ subject: m.onderwerp, body: m.tekst })}`;
+      return { bijlageMee: true, melding: "De mail is geopend met ontvanger, onderwerp en tekst. Controleer en verstuur." };
+    }
+    const url = app === "gmail"
+      ? `https://mail.google.com/mail/?view=cm&fs=1&tf=1&${q({ to: m.aan, su: m.onderwerp, body: m.tekst })}`
+      : `https://outlook.office.com/mail/deeplink/compose?${q({ to: m.aan, subject: m.onderwerp, body: m.tekst })}`;
+    if (!window.open(url, "_blank")) throw new Error("popup");
+    return { bijlageMee: true, melding: `${app === "gmail" ? "Gmail" : "Outlook"} is geopend in een nieuw tabblad met ontvanger, onderwerp en tekst.` };
+  }
   const bestand = new File([bijlage.blob], bijlage.naam, { type: bijlage.blob.type || "application/pdf" });
 
   // Telefoon: Gmail/Outlook/andere app via het deelmenu, met de pdf als echte bijlage.

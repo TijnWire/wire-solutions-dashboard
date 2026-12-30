@@ -15,7 +15,7 @@ const STAP_LABELS: [SyncStap, string][] = [
 
 // Aparte pagina: sync-status van dit apparaat + de automatische veiligheidskopie (met herstel).
 export function SyncBackup() {
-  const { currentUser, users, synced, backupInfo, herstelBackup, buurtaanpak, voorschouwen, saneringen, rondes, afspraken, facturen, projects, taken } = useApp();
+  const { currentUser, users, synced, backupInfo, herstelBackup, buurtaanpak, voorschouwen, saneringen, alleRondes: rondes, afspraken, facturen, projects, taken } = useApp();
 
   const [herstelVraag, setHerstelVraag] = useState(false);
   const [herstelKlaar, setHerstelKlaar] = useState(false);
