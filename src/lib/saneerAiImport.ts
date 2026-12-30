@@ -36,7 +36,11 @@ const SYSTEM_PROMPT =
   "- postcode als \"1234 AB\" (vier cijfers, spatie, twee hoofdletters) als herkenbaar, anders leeg.\n" +
   "- telefoon: alleen als er echt een nummer bij het adres staat.\n" +
   "- Neem elk adres MAAR ÉÉN KEER op, ook als het meerdere keren in de bron voorkomt.\n" +
-  "- Kop-/titelregels, totalen, en niet-adresregels sla je over.";
+  "- Kop-/titelregels, totalen, en niet-adresregels sla je over.\n" +
+  "- Het kan een FOTO zijn (scheef, handgeschreven, een scherm of een papieren lijst). Lees dan zo goed mogelijk; twijfel je over een teken, zet het adres er toch in en noem de twijfel bij opmerking.\n" +
+  "- Staan er alleen huisnummers (bv. een kolom 30, 32, 34 of \"30 t/m 44\" onder een straatnaam), gebruik dan die straatnaam voor elk nummer. Ontbreekt de straat of plaats helemaal, gebruik dan de straat/plaats uit de CONTEXT hieronder.\n" +
+  "- Een reeks als \"30 t/m 44\" of \"30-44 (even)\" schrijf je alleen uit als het duidelijk een lijst woningen is; anders neem je hem op zoals hij er staat.\n" +
+  "- Kun je de tool niet gebruiken, antwoord dan ALLEEN met JSON in de vorm {\"adressen\":[{...}]}.";
 
 const TOOL = {
   name: "lever_adressen",
@@ -123,10 +127,30 @@ function naarImportRijen(adressen: AiAdres[], bestaandeSleutels: Set<string>): I
 
 // Leest een bestand met de AI uit. `bestaandeAdressen` = de adressen die al in het dossier staan, zodat
 // een adres dat er al is meteen als dubbel wordt gemarkeerd (en dus maar 1x voorkomt).
+// Probeert een adressenlijst uit platte tekst te halen (als het model JSON terugstuurt in plaats van de tool).
+function adressenUitTekst(tekst: string): AiAdres[] | null {
+  const kandidaten = [tekst, ...(tekst.match(/```(?:json)?\s*([\s\S]*?)```/g) ?? []).map((b) => b.replace(/```(?:json)?/g, ""))];
+  const begin = tekst.indexOf("{"), eind = tekst.lastIndexOf("}");
+  if (begin >= 0 && eind > begin) kandidaten.push(tekst.slice(begin, eind + 1));
+  const b2 = tekst.indexOf("["), e2 = tekst.lastIndexOf("]");
+  if (b2 >= 0 && e2 > b2) kandidaten.push(tekst.slice(b2, e2 + 1));
+  for (const k of kandidaten) {
+    try {
+      const v = JSON.parse(k.trim());
+      const lijst = Array.isArray(v) ? v : Array.isArray(v?.adressen) ? v.adressen : null;
+      if (lijst && lijst.length) return lijst as AiAdres[];
+    } catch { /* volgende */ }
+  }
+  return null;
+}
+
+export type AiContext = { gebouw?: string; plaats?: string; omschrijving?: string; instructies?: string };
+
 export async function leesAdressenViaAi(
   file: File,
   bestaandeAdressen: { straat: string; huisnummer: string; toevoeging?: string; postcode: string }[],
   signal?: AbortSignal,
+  context?: AiContext,
 ): Promise<AiImportResultaat> {
   if (!aiBeschikbaar()) return { ok: false, fout: "AI is niet beschikbaar. Log in en zorg dat de centrale database aanstaat." };
 
@@ -162,12 +186,21 @@ export async function leesAdressenViaAi(
     return { ok: false, fout: "Kon het bestand niet lezen." };
   }
 
+  // Context van het dossier + eigen uitleg van het bedrijf (Instellingen → AI-uitlezen), 30-12-2026.
+  const ctx = [
+    context?.gebouw && `Dossier / gebouw: ${context.gebouw}`,
+    context?.plaats && `Plaats of regio: ${context.plaats}`,
+    context?.omschrijving && `Omschrijving: ${context.omschrijving}`,
+  ].filter(Boolean).join("\n");
+  const systeem = SYSTEM_PROMPT
+    + (ctx ? `\n\nCONTEXT van dit dossier (gebruik alleen om ontbrekende straat/plaats aan te vullen):\n${ctx}` : "")
+    + (context?.instructies?.trim() ? `\n\nEXTRA UITLEG VAN HET BEDRIJF (volg deze op):\n${context.instructies.trim()}` : "");
   const antwoord = await postClaude(
     "",
     {
       model: "~google/gemini-flash-latest",
-      max_tokens: 8000,
-      system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
+      max_tokens: 16000,
+      system: [{ type: "text", text: systeem, cache_control: { type: "ephemeral" } }],
       tools: [TOOL],
       tool_choice: { type: "tool", name: "lever_adressen" },
       messages: [{ role: "user", content: userContent }],
@@ -181,9 +214,16 @@ export async function leesAdressenViaAi(
   const block = Array.isArray(content)
     ? (content.find((b) => (b as { type?: string; name?: string }).type === "tool_use" && (b as { name?: string }).name === "lever_adressen") as { input?: { adressen?: AiAdres[] } } | undefined)
     : undefined;
-  const adressen = block?.input?.adressen;
+  let adressen = block?.input?.adressen;
   if (!Array.isArray(adressen) || adressen.length === 0) {
-    return { ok: false, fout: "De AI vond geen adressen in dit bestand. Controleer of er echt adressen in staan." };
+    // Terugval: sommige modellen sturen de lijst als tekst/JSON in plaats van via de tool.
+    const tekst = Array.isArray(content) ? content.filter((b) => (b as { type?: string }).type === "text").map((b) => (b as { text?: string }).text ?? "").join("\n") : "";
+    adressen = adressenUitTekst(tekst) ?? undefined;
+    if (!adressen?.length) {
+      return { ok: false, fout: block
+        ? "De AI vond geen adressen in dit bestand. Is de foto scherp en staat de hele lijst erop? Je kunt de AI extra uitleg geven bij Instellingen → AI-uitlezen."
+        : `De AI gaf geen adressenlijst terug${tekst ? ` (antwoord: "${tekst.slice(0, 140).replace(/\s+/g, " ")}…")` : ""}. Probeer het nog een keer of maak een scherpere foto.` };
+    }
   }
 
   const bestaandeSleutels = new Set(bestaandeAdressen.map((a) => adresSleutel(a)));

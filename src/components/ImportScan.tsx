@@ -11,9 +11,9 @@ import { FileSearch, Columns3, Route, CheckCircle2, Loader2 } from "lucide-react
 export type ScanStap = "lezen" | "herkennen" | "sorteren" | "klaar";
 
 const STAPPEN: { key: ScanStap; label: string; Icon: typeof FileSearch }[] = [
-  { key: "lezen", label: "Bestand uitlezen", Icon: FileSearch },
-  { key: "herkennen", label: "Kolommen herkennen", Icon: Columns3 },
-  { key: "sorteren", label: "Adressen op looproute zetten", Icon: Route },
+  { key: "lezen", label: "Bestand lezen", Icon: FileSearch },
+  { key: "herkennen", label: "Adressen herkennen", Icon: Columns3 },
+  { key: "sorteren", label: "Adressen overnemen in systeem", Icon: Route },
   { key: "klaar", label: "Klaar", Icon: CheckCircle2 },
 ];
 

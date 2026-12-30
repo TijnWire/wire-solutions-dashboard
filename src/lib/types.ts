@@ -334,6 +334,7 @@ export type Bedrijf = {
   // worden per factuur ingevuld.
   factuurMails?: Partial<Record<FactuurMailSoort, MailSjabloon>>;
   stedinEmail?: string;          // adres van de financiële administratie van Stedin (goedgekeurde facturen)
+  aiAdresInstructies?: string;  // extra uitleg voor de AI bij het uitlezen van adreslijsten (Instellingen → AI-uitlezen)
   herinneringenAan?: boolean;    // automatische herinneringen door de server (standaard uit)
 };
 

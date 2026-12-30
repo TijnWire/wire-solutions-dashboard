@@ -1,8 +1,9 @@
+import { AiInstellingen } from "../components/AiInstellingen";
 import { PaginaIcoon } from "../components/PaginaIcoon";
 import { DEMO, startDemo } from "../lib/demo";
 import { FlaskConical } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Building2, Activity, CheckCircle2, Info, AlertTriangle, Database, Pencil, Save, Lock, Plug, RefreshCw, Upload, Eye, ChevronRight, RotateCcw, Type, Check, Mail } from "lucide-react";
+import { Building2, Activity, CheckCircle2, Info, AlertTriangle, Database, Pencil, Save, Lock, Plug, RefreshCw, Upload, Eye, ChevronRight, RotateCcw, Type, Check, Mail, Sparkles } from "lucide-react";
 import { FactuurMailInstellingen } from "../components/FactuurMailInstellingen";
 import { useApp } from "../store/AppContext";
 import { Card } from "../components/ui";
@@ -252,7 +253,7 @@ function SysteemTab() {
 
 export function Instellingen() {
   const { currentUser } = useApp();
-  const [tab, setTab] = useState<"weergave" | "bedrijf" | "mails" | "api" | "sync" | "systeem">("weergave");
+  const [tab, setTab] = useState<"weergave" | "bedrijf" | "mails" | "ai" | "api" | "sync" | "systeem">("weergave");
   if (!currentUser) return null;
   const isLeiding = currentUser.rol === "eigenaar" || currentUser.rol === "beheer" || currentUser.rol === "hr";
 
@@ -263,6 +264,7 @@ export function Instellingen() {
     { key: "weergave", label: "Weergave", icon: Type, leiding: false },
     { key: "bedrijf", label: "Bedrijf & logo", icon: Building2, leiding: true },
     { key: "mails", label: "Factuurmails", icon: Mail, leiding: true },
+    { key: "ai", label: "AI-uitlezen", icon: Sparkles, leiding: true },
     { key: "api", label: "API-sleutels", icon: Plug, leiding: true },
     { key: "sync", label: "Sync & back-up", icon: RefreshCw, leiding: false },
     { key: "systeem", label: "Systeem & meldingen", icon: Activity, leiding: true },
@@ -304,6 +306,7 @@ export function Instellingen() {
       {tabNu === "weergave" && <WeergaveTab userId={currentUser.id} />}
       {tabNu === "bedrijf" && <BedrijfTab isLeiding={isLeiding} />}
       {tabNu === "mails" && <FactuurMailInstellingen />}
+      {tabNu === "ai" && <AiInstellingen />}
       {tabNu === "api" && <ApiSleutels />}
       {tabNu === "sync" && <SyncBackup />}
       {tabNu === "systeem" && <SysteemTab />}

@@ -62,7 +62,7 @@ export function SaneerImport({ dossier, aantalNu, bestaandeAdressen, onKlaar }: 
   bestaandeAdressen?: { straat: string; huisnummer: string; toevoeging?: string; postcode: string }[];
   onKlaar: () => void;
 }) {
-  const { addSaneerChecklist, users, currentUser } = useApp();
+  const { addSaneerChecklist, users, currentUser, bedrijf } = useApp();
   // Wie voert dit uit? Dat kies je hier, bij het toevoegen van de adressen. Standaard: jijzelf.
   const kiesbaar = users.filter((u) => u.id === currentUser?.id || kanUitvoeren(u));
   const [uitvoerder, setUitvoerder] = useState<string>(currentUser?.id ?? "");
@@ -208,7 +208,9 @@ export function SaneerImport({ dossier, aantalNu, bestaandeAdressen, onKlaar }: 
     setBestand(file.name);
     setAiBezig(true);
     setScan("herkennen");
-    const r = await leesAdressenViaAi(file, bestaandeAdressen ?? []);
+    const r = await leesAdressenViaAi(file, bestaandeAdressen ?? [], undefined, {
+      gebouw: dossier.gebouw, plaats: dossier.regio, omschrijving: dossier.omschrijving, instructies: bedrijf.aiAdresInstructies,
+    });
     setAiBezig(false);
     setScan(null);
     if (!r.ok) { setFout(r.fout); return; }
