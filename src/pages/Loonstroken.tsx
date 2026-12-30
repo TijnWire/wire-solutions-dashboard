@@ -1,3 +1,4 @@
+import { URENSTAAT_AAN } from "../lib/nav";
 import { PaginaIcoon } from "../components/PaginaIcoon";
 import { NieuwKnop } from "../components/GroteKnop";
 import { useEffect, useState } from "react";
@@ -311,9 +312,9 @@ function LoonstrookGenerator({ startWeek, onKlaar }: { startWeek?: string; onKla
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <button type="button" onClick={onKlaar} className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-500 hover:text-ink-800"><ArrowLeft className="h-4 w-4" /> Terug naar loonstroken</button>
-        <button type="button" onClick={() => navigeer("urenstaat")} className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 bg-white px-3 py-1.5 text-xs font-semibold text-ink-600 hover:bg-ink-50" title="Uren controleren of aanvullen in de urenstaat">
+        {URENSTAAT_AAN && <button type="button" onClick={() => navigeer("urenstaat")} className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 bg-white px-3 py-1.5 text-xs font-semibold text-ink-600 hover:bg-ink-50" title="Uren controleren of aanvullen in de urenstaat">
           <ClipboardList className="h-3.5 w-3.5 text-brand-600" /> Naar urenstaat
-        </button>
+        </button>}
       </div>
       <div className="flex items-start gap-3">
         <PaginaIcoon />

@@ -1,3 +1,4 @@
+import { URENSTAAT_AAN } from "../lib/nav";
 // Demo-inzichten (22-12-2026): klopt alles wat de collega's hebben ingediend met wat het systeem laat zien?
 // ─────────────────────────────────────────────────────────────────────────────
 // Links staat wat de fictieve collega's hebben ingediend (het logboek, handeling voor handeling).
@@ -94,7 +95,7 @@ export function DemoInzichten() {
     { groep: "Saneren", wat: "Kaartjes in de bus", ingediend: ingediend("saneer.kaartje"), systeem: systeem.saneerKaartjes, waar: "Saneren › dossier › Adressen", nav: "saneren" },
     { groep: "Brieven", wat: "Brieven gegooid (2 medewerkers)", ingediend: ingediend("brief.gegooid"), systeem: systeem.briefGegooid, waar: "Brieven › Lindewijk centrum (demo)", nav: "brieven" },
     { groep: "Brieven", wat: "Blanco's gegooid", ingediend: ingediend("brief.blanco"), systeem: systeem.briefBlanco, waar: "Brieven › Blanco's gegooid", nav: "brieven" },
-    { groep: "Uren", wat: "Gewerkte uren (totaal)", ingediend: ingediend("uren.uren"), systeem: systeem.uren, waar: "Urenstaat", nav: "urenstaat" },
+    ...(!URENSTAAT_AAN ? [] : [{ groep: "Uren" as const, wat: "Gewerkte uren (totaal)", ingediend: ingediend("uren.uren"), systeem: systeem.uren, waar: "Urenstaat", nav: "urenstaat" }]),
     { groep: "Verlof", wat: "Openstaande aanvragen", ingediend: ingediend("verlof.open"), systeem: systeem.verlofOpen, waar: "Verlof", nav: "verlof" },
     { groep: "Verlof", wat: "Goedgekeurd (incl. ziek)", ingediend: ingediend("verlof.goed"), systeem: systeem.verlofGoed, waar: "Verlof", nav: "verlof" },
   ];

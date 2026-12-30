@@ -33,6 +33,10 @@ import type { Role } from "./types";
 import { magMededelingPlaatsen } from "./mededelingen";
 import { DEMO } from "./demo";
 
+// Urenstaat staat helemaal uit (30-12-2026): niet in het menu, niet via knoppen of zoeken, en de pagina
+// opent niet meer. De code en de opgeslagen uren blijven bewaard. Terugzetten: zet dit op true.
+export const URENSTAAT_AAN = false;
+
 export type NavGroup = "Werk" | "Projecten" | "Operatie" | "Boekhouding" | "Bedrijfsdata" | "Systeem";
 
 export type NavItem = {

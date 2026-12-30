@@ -61,13 +61,31 @@ export function VraagHet({ kennis }: { kennis: KennisArtikel[] }) {
 
   return (
     <div className="mw-paneel overflow-hidden rounded-2xl border border-white/10 text-white lg:grid lg:grid-cols-[17rem_1fr] lg:items-stretch">
-      {/* Bovenste deel: W-bol met rondcirkelende spraakwolkjes (30-12-2026). Op desktop links, gesprek rechts. */}
+      {/* Bovenste deel: gloeilamp met vraagtekens die erin worden gezogen (30-12-2026, v2). Op desktop links, gesprek rechts. */}
       <div className="flex items-center gap-3 px-4 pb-3 pt-4 sm:px-5 lg:flex-col lg:justify-center lg:gap-5 lg:border-r lg:border-white/10 lg:p-6 lg:text-center">
-        <div className={`vh-stelsel shrink-0 ${typt ? "vh-denkt" : ""}`} aria-hidden="true">
-          <span className="vh-ring" />
-          <span className="vh-bol"><b>W</b></span>
-          {["?", "!", "…"].map((t, i) => <span key={t} className={`vh-wolkje vh-w${i}`}>{t}</span>)}
-          {berichten.length > 0 && <span key={berichten.length} className="vh-golf" />}
+        <div key={berichten.filter((x) => x.van === "app").length} className={`vh-lamp shrink-0 ${typt ? "vh-denkt" : berichten.some((x) => x.van === "app") ? "vh-aha" : ""}`} aria-hidden="true">
+          <svg viewBox="0 0 120 116">
+            <defs>
+              <radialGradient id="vh-gloed-g"><stop offset="0" stopColor="#fdba74" stopOpacity=".9" /><stop offset=".45" stopColor="#fb923c" stopOpacity=".35" /><stop offset="1" stopColor="#fb923c" stopOpacity="0" /></radialGradient>
+              <linearGradient id="vh-glas-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff7ed" stopOpacity=".55" /><stop offset="1" stopColor="#fed7aa" stopOpacity=".12" /></linearGradient>
+            </defs>
+            <circle className="gloed" cx="60" cy="46" r="46" fill="url(#vh-gloed-g)" />
+            {[0, 45, 90, 135, 180, 225, 270, 315].map((h) => (
+              <line key={h} className="straal" x1="60" y1="6" x2="60" y2="0" stroke="#fdba74" strokeWidth="3" strokeLinecap="round" transform={`rotate(${h} 60 46)`} />
+            ))}
+            <g className="glas">
+              <path d="M60 14c-17.7 0-32 13.6-32 30.6 0 10.6 5.6 17.4 10.6 22.7 3.6 3.8 5.4 7.6 5.4 11.7h32c0-4.1 1.8-7.9 5.4-11.7 5-5.3 10.6-12.1 10.6-22.7C92 27.6 77.7 14 60 14z" fill="url(#vh-glas-g)" stroke="#fdba74" strokeOpacity=".7" strokeWidth="2" />
+              <path className="draad" d="M50 79V60l4-6 4 6 4-6 4 6 4-6v25" fill="none" stroke="#fb923c" strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round" />
+              <path d="M40 34c2-6 7-10 13-12" fill="none" stroke="#fff" strokeOpacity=".7" strokeWidth="3" strokeLinecap="round" />
+              <rect x="43" y="82" width="34" height="6" rx="3" fill="#9a3412" />
+              <rect x="45" y="89" width="30" height="6" rx="3" fill="#7c2d12" />
+              <rect x="49" y="96" width="22" height="7" rx="3.5" fill="#431407" />
+            </g>
+            <text className="vt vt-l" x="14" y="104" fontSize="16" fontWeight="900" fill="#fdba74">?</text>
+            <text className="vt vt-r" x="98" y="100" fontSize="13" fontWeight="900" fill="#fed7aa">?</text>
+            <text className="vt vt-l" x="22" y="112" fontSize="11" fontWeight="900" fill="#fb923c">?</text>
+            <text className="vt vt-r" x="92" y="112" fontSize="15" fontWeight="900" fill="#fdba74">?</text>
+          </svg>
         </div>
         <div className="min-w-0">
           <h3 className="flex items-center gap-2 text-lg font-bold leading-tight tracking-tight lg:justify-center lg:text-xl">

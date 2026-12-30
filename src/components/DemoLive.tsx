@@ -1,3 +1,4 @@
+import { URENSTAAT_AAN } from "../lib/nav";
 // Demo-omgeving: de balk bovenin en de "live" collega's (22-12-2026).
 // Staat de live simulatie aan, dan doet elke paar seconden een fictieve collega iets in het systeem:
 // een brief bezorgen, een afspraak maken, een kaartje in de bus doen, uren invullen. Dat gaat via
@@ -118,6 +119,7 @@ function stap(app: App) {
     // Uren: wie vandaag nog niets heeft ingevuld
     () => {
       const vandaag = new Date().toISOString().slice(0, 10);
+      if (!URENSTAAT_AAN) return false; // urenstaat staat uit (30-12-2026)
       const nog = DEMO_MEDEWERKERS.filter((m) => !app.urenstaat.some((u) => u.medewerkerId === m.id && u.datum === vandaag));
       if (!nog.length) return false;
       const m = kies(nog);

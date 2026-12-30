@@ -54,7 +54,7 @@ import { zoekResultaten, type ZoekItem, type AdresRegel } from "./lib/zoeken";
 import { GebruikersToegang } from "./pages/GebruikersToegang";
 import { Module } from "./pages/Module";
 import { OfflineBanner } from "./components/OfflineBanner";
-import { NAV, magZien } from "./lib/nav";
+import { NAV, magZien, URENSTAAT_AAN } from "./lib/nav";
 import { HOOFDINHOUD_ID } from "./lib/scroll";
 import { useApp } from "./store/AppContext";
 import { NavContext, type NavTarget } from "./store/NavContext";
@@ -249,7 +249,8 @@ export default function App() {
       case "facturen":
         return <Facturen key={target?.nieuwFactuurProject ?? target?.factuur ?? "lijst"} initieelFactuur={target?.factuur} nieuwFactuurProject={target?.nieuwFactuurProject} />;
       case "urenstaat":
-        return <Urenstaat />;
+        // Staat uit (30-12-2026) — oude links/bladwijzers komen op Mijn werk uit.
+        return URENSTAAT_AAN ? <Urenstaat /> : <MijnWerk initieelProject={target?.project} />;
       case "vrijedagen":
         return <VrijeDagen />;
       case "loonstroken":
