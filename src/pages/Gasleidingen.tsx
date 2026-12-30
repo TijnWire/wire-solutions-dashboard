@@ -15,7 +15,7 @@ import { pdTekst } from "../lib/pd";
 // één oogopslag ziet waar nog brieven of afspraken ontbreken.
 import { useMemo, useRef, useState } from "react";
 import {
-  ArrowLeft, Check, ChevronDown, ChevronLeft, ChevronRight, DoorOpen, Download, Flame, FolderOpen, Loader2, Mail,
+  ArrowLeft, Check, ChevronDown, DoorOpen, Download, Flame, FolderOpen, Loader2, Mail,
   MailCheck, Phone, Plus, Search, Settings2, Trash2, Upload, X, CalendarCheck, CalendarClock, Ban, Undo2,
   Archive, RotateCcw,
 } from "lucide-react";
@@ -28,7 +28,8 @@ import {
   plusDagen, sorteerAdressen, telling, vandaagISO, vrijeSlots, type GasRij, type StraatGroep,
 } from "../lib/gas";
 import { exporteerGasAdreslijst, exporteerGasPlanning } from "../lib/gasExcel";
-import { weekNummer } from "../lib/week";
+import { weekNummer, weekStartISO } from "../lib/week";
+import { WeekBalk } from "../components/WeekBalk";
 
 const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 
@@ -496,14 +497,11 @@ function Planning({ project: p, adressen, kiesAdres }: { project: GasProject; ad
 
   return (
     <div className="space-y-3">
-      <Card className="flex flex-wrap items-center gap-3 p-3">
-        <button type="button" onClick={() => setMaandag(plusDagen(maandag, -7))} className="rounded-lg border border-ink-200 p-2 hover:bg-ink-50" aria-label="Vorige week"><ChevronLeft className="h-4 w-4" /></button>
-        <div className="min-w-0 flex-1 text-center">
-          <div className="text-sm font-bold text-ink-900">Week {weekNummer(maandag)} · {dagKort(dagen[0])} – {dagKort(dagen[4])}</div>
-          <div className="text-xs text-ink-500">{weekTotaal} van {weekCap} plekken gevuld</div>
-        </div>
-        <button type="button" onClick={() => setMaandag(plusDagen(maandag, 7))} className="rounded-lg border border-ink-200 p-2 hover:bg-ink-50" aria-label="Volgende week"><ChevronRight className="h-4 w-4" /></button>
-      </Card>
+      <div className="space-y-1.5">
+        <WeekBalk waarde={maandag} label={`Week ${weekNummer(maandag)}`} sub={`${dagKort(dagen[0])} – ${dagKort(dagen[4])}`}
+          onVorige={() => setMaandag(plusDagen(maandag, -7))} onVolgende={() => setMaandag(plusDagen(maandag, 7))} onKies={(iso) => setMaandag(weekStartISO(iso) || iso)} />
+        <div className="text-center text-xs text-ink-500">{weekTotaal} van {weekCap} plekken gevuld</div>
+      </div>
 
       <div className="grid gap-3 lg:grid-cols-5">
         {dagen.map((d) => {

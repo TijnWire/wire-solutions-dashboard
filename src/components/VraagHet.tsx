@@ -61,16 +61,13 @@ export function VraagHet({ kennis }: { kennis: KennisArtikel[] }) {
 
   return (
     <div className="mw-paneel overflow-hidden rounded-2xl border border-white/10 text-white lg:grid lg:grid-cols-[17rem_1fr] lg:items-stretch">
-      {/* Bovenste deel: 3D-kubus met vraagtekens (25-12-2026). Op desktop links, gesprek rechts. */}
-      <div className="flex items-center gap-4 px-4 pb-3 pt-4 sm:px-5 lg:flex-col lg:justify-center lg:gap-5 lg:border-r lg:border-white/10 lg:p-6 lg:text-center">
-        <div className="vh-scene relative mx-2 mt-2 shrink-0 lg:m-0" aria-hidden="true">
-          <div className="vh-zweef relative">
-            <span className="vh-gloed" />
-            <div className="vh-kubus">
-              {["?", "?", "?", "?", "?", "?"].map((t, i) => <span key={i} className="vh-vlak">{t}</span>)}
-            </div>
-          </div>
-          <div className="vh-schaduw" />
+      {/* Bovenste deel: W-bol met rondcirkelende spraakwolkjes (30-12-2026). Op desktop links, gesprek rechts. */}
+      <div className="flex items-center gap-3 px-4 pb-3 pt-4 sm:px-5 lg:flex-col lg:justify-center lg:gap-5 lg:border-r lg:border-white/10 lg:p-6 lg:text-center">
+        <div className={`vh-stelsel shrink-0 ${typt ? "vh-denkt" : ""}`} aria-hidden="true">
+          <span className="vh-ring" />
+          <span className="vh-bol"><b>W</b></span>
+          {["?", "!", "…"].map((t, i) => <span key={t} className={`vh-wolkje vh-w${i}`}>{t}</span>)}
+          {berichten.length > 0 && <span key={berichten.length} className="vh-golf" />}
         </div>
         <div className="min-w-0">
           <h3 className="flex items-center gap-2 text-lg font-bold leading-tight tracking-tight lg:justify-center lg:text-xl">

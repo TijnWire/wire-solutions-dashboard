@@ -1,7 +1,8 @@
 import { pdTekst } from "../lib/pd";
 import { ProjectInzichten } from "../components/ProjectInzichten";
 import { useMemo, useState } from "react";
-import { Briefcase, Users, Receipt, AlertTriangle, Search, X, CalendarClock, CalendarCheck, ChevronLeft, ChevronRight } from "lucide-react";
+import { Briefcase, Users, Receipt, AlertTriangle, Search, X, CalendarClock, CalendarCheck, ChevronRight } from "lucide-react";
+import { WeekBalk } from "../components/WeekBalk";
 import { lopendWerk, type WerkItem, type WerkSoort, type WeekKeuze } from "../lib/werkOverzicht";
 import { weekStartISO, weekEindISO, verschuifWeek, weekNummer, weekBereik, toISO } from "../lib/week";
 import { useApp } from "../store/AppContext";
@@ -142,17 +143,12 @@ export function Projectbeheer() {
                 <button type="button" onClick={() => setWeekMa(null)} className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${!weekMa ? "bg-brand-600 text-white shadow" : "text-ink-600"}`}>Alles</button>
                 <button type="button" onClick={() => setWeekMa(weekMa ?? weekStartISO(dag))} className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${weekMa ? "bg-brand-600 text-white shadow" : "text-ink-600"}`}>Week</button>
               </div>
-              {weekMa ? (
-                <div className="flex min-w-0 flex-1 items-center gap-1">
-                  <button type="button" onClick={() => setWeekMa(verschuifWeek(weekMa, -1))} className="rounded-lg p-2 text-ink-500 hover:bg-ink-100" aria-label="Vorige week"><ChevronLeft className="h-4 w-4" /></button>
-                  <div className="min-w-0 flex-1 text-center">
-                    <div className="text-sm font-bold text-ink-900">Week {weekNummer(weekMa)}</div>
-                    <div className="truncate text-[11px] text-ink-500">{weekBereik(weekMa)}</div>
-                  </div>
-                  <button type="button" onClick={() => setWeekMa(verschuifWeek(weekMa, 1))} className="rounded-lg p-2 text-ink-500 hover:bg-ink-100" aria-label="Volgende week"><ChevronRight className="h-4 w-4" /></button>
-                </div>
-              ) : <span className="truncate text-xs text-ink-500">alle lopende projecten</span>}
+              {!weekMa && <span className="truncate text-xs text-ink-500">alle lopende projecten</span>}
             </div>
+            {weekMa && (
+              <WeekBalk donker waarde={weekMa} label={`Week ${weekNummer(weekMa)}`} sub={weekBereik(weekMa)}
+                onVorige={() => setWeekMa(verschuifWeek(weekMa, -1))} onVolgende={() => setWeekMa(verschuifWeek(weekMa, 1))} onKies={(iso) => setWeekMa(weekStartISO(iso) || iso)} />
+            )}
             {werkAlles.length > 0 && (
               <div className="space-y-2.5 border-t border-ink-100 pt-3">
                 <div className="flex h-2 overflow-hidden rounded-full bg-ink-100">

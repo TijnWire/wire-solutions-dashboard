@@ -64,13 +64,25 @@ export function maakFactuurMail(f: Factuur, bedrijf: Bedrijf, soort: FactuurMail
 }
 
 export type MailApp = "outlook" | "outlookWeb" | "gmail" | "deel" | "ander";
-export const MAIL_APPS: { id: MailApp; label: string; uitleg: string }[] = [
+type AppInfo = { id: MailApp; label: string; uitleg: string };
+// Op de computer: Outlook-programma (.eml mét bijlage), Outlook web / Gmail in de browser (pdf apart).
+export const MAIL_APPS: AppInfo[] = [
   { id: "outlook", label: "Outlook (programma)", uitleg: "Opent een nieuwe mail mét de pdf als bijlage." },
   { id: "outlookWeb", label: "Outlook in de browser", uitleg: "Ontvanger en tekst staan erin; de pdf wordt gedownload — sleep hem in de mail." },
-  { id: "gmail", label: "Gmail", uitleg: "Ontvanger en tekst staan erin; de pdf wordt gedownload — sleep hem in de mail." },
-  { id: "deel", label: "Telefoon (deelmenu)", uitleg: "De pdf gaat mee als bijlage. Het adres staat op je klembord: plak het bij Aan." },
+  { id: "gmail", label: "Gmail", uitleg: "Ontvanger, onderwerp en tekst staan erin; de pdf wordt gedownload — sleep hem in de mail." },
   { id: "ander", label: "Ander mailprogramma", uitleg: "Ontvanger en tekst staan erin; de pdf wordt gedownload — voeg hem toe als bijlage." },
 ];
+// Op de telefoon gaat alles via het deelmenu: alleen zo komt de pdf als echte bijlage in de Gmail- of Outlook-app.
+// (De Gmail-website kan op een telefoon geen nieuwe mail openen — daardoor kwam die leeg of verkeerd binnen.)
+export const MAIL_APPS_MOBIEL: AppInfo[] = [
+  { id: "gmail", label: "Gmail-app", uitleg: "Pdf en tekst gaan mee. Kies Gmail in het menu; het adres staat op je klembord." },
+  { id: "outlook", label: "Outlook-app", uitleg: "Pdf en tekst gaan mee. Kies Outlook in het menu; het adres staat op je klembord." },
+  { id: "deel", label: "Andere app (deelmenu)", uitleg: "Pdf en tekst gaan mee naar de app die je kiest." },
+  { id: "ander", label: "Standaard mail-app zonder bijlage", uitleg: "Ontvanger en tekst staan erin; voeg de pdf zelf toe." },
+];
+export const isTelefoon = () => {
+  try { return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)); } catch { return false; }
+};
 const APP_SLEUTEL = "wire.mailApp";
 export const laatsteMailApp = (): MailApp | null => { try { return (localStorage.getItem(APP_SLEUTEL) as MailApp) || null; } catch { return null; } };
 const onthoudMailApp = (a: MailApp) => { try { localStorage.setItem(APP_SLEUTEL, a); } catch { /* */ } };
@@ -134,27 +146,44 @@ export async function bijlageVoor(f: Factuur, soort: FactuurMailSoort): Promise<
 }
 
 export type MailUitkomst = { bijlageMee: boolean; melding: string };
-// Opent de mail in de gekozen app. Moet vanuit een klik worden aangeroepen (popups/deelmenu).
+const q = (o: Record<string, string>) => Object.entries(o).map(([k, v]) => `${k}=${encodeURIComponent(v.replace(/\r?\n/g, "\r\n"))}`).join("&");
+const plakTip = (aan: string) => `Het adres ${aan} staat op je klembord — plak het bij "Aan" als het nog leeg is.`;
+
+// Opent de mail in de gekozen app. Moet direct vanuit een tik worden aangeroepen: alles wat een venster of
+// deelmenu opent gebeurt vóór de eerste await, anders blokkeert de browser het (30-12-2026).
 export async function openFactuurMail(app: MailApp, m: FactuurMail, bijlage: { blob: Blob; naam: string }): Promise<MailUitkomst> {
   onthoudMailApp(app);
-  const q = (o: Record<string, string>) => Object.entries(o).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&");
+  const telefoon = isTelefoon();
+  const bestand = new File([bijlage.blob], bijlage.naam, { type: bijlage.blob.type || "application/pdf" });
+
+  // Telefoon: Gmail/Outlook/andere app via het deelmenu, met de pdf als echte bijlage.
+  if (telefoon && app !== "ander" && navigator.canShare?.({ files: [bestand] })) {
+    const deel = navigator.share({ files: [bestand], title: m.onderwerp, text: `${m.tekst}` });
+    void navigator.clipboard?.writeText(m.aan).catch(() => {});
+    await deel;
+    const appNaam = app === "gmail" ? "Gmail" : app === "outlook" ? "Outlook" : "de mail-app";
+    return { bijlageMee: true, melding: `De pdf zit als bijlage in ${appNaam}. Controleer het onderwerp ("${m.onderwerp}"). ${plakTip(m.aan)}` };
+  }
   if (app === "outlook") {
     download(await maakEml(m, bijlage.blob, bijlage.naam), bijlage.naam.replace(/\.[a-z0-9]+$/i, "") + ".eml");
     return { bijlageMee: true, melding: "Open het gedownloade mailbestand (.eml): Outlook opent een nieuwe mail met de factuur als bijlage. Controleer en klik op Verzenden." };
   }
   if (app === "deel") {
-    // Niet wachten op het klembord: het deelmenu moet direct na de tik openen, anders weigert Safari.
+    const deel = navigator.share({ files: [bestand], title: m.onderwerp, text: m.tekst });
     void navigator.clipboard?.writeText(m.aan).catch(() => {});
-    const bestand = new File([bijlage.blob], bijlage.naam, { type: bijlage.blob.type || "application/pdf" });
-    await navigator.share({ files: [bestand], title: m.onderwerp, text: m.tekst });
-    return { bijlageMee: true, melding: `De pdf zit erbij. Het adres ${m.aan} staat op je klembord — plak het bij "Aan".` };
+    await deel;
+    return { bijlageMee: true, melding: `De pdf zit erbij. ${plakTip(m.aan)}` };
   }
-  download(bijlage.blob, bijlage.naam);
-  const url = app === "outlookWeb"
-    ? `https://outlook.office.com/mail/deeplink/compose?${q({ to: m.aan, subject: m.onderwerp, body: m.tekst })}`
-    : app === "gmail"
-      ? `https://mail.google.com/mail/?view=cm&fs=1&${q({ to: m.aan, su: m.onderwerp, body: m.tekst })}`
-      : `mailto:${m.aan}?${q({ subject: m.onderwerp, body: m.tekst })}`;
-  if (app === "ander") window.location.href = url; else window.open(url, "_blank", "noopener");
-  return { bijlageMee: false, melding: `Let op: de bijlage zit er nog niet in. De pdf "${bijlage.naam}" is gedownload — sleep of voeg hem toe aan de mail.` };
+  if (app === "ander" || telefoon) {
+    window.location.href = `mailto:${encodeURIComponent(m.aan)}?${q({ subject: m.onderwerp, body: m.tekst })}`;
+    return { bijlageMee: false, melding: `Let op: voeg de pdf "${bijlage.naam}" zelf toe als bijlage.` };
+  }
+  // Computer + Gmail/Outlook in de browser: eerst het venster openen (anders popup-blokkade), dán de pdf downloaden.
+  const url = app === "gmail"
+    ? `https://mail.google.com/mail/?view=cm&fs=1&tf=1&${q({ to: m.aan, su: m.onderwerp, body: m.tekst })}`
+    : `https://outlook.office.com/mail/deeplink/compose?${q({ to: m.aan, subject: m.onderwerp, body: m.tekst })}`;
+  const venster = window.open(url, "_blank");
+  if (!venster) throw new Error("popup");
+  setTimeout(() => download(bijlage.blob, bijlage.naam), 400);
+  return { bijlageMee: false, melding: `${app === "gmail" ? "Gmail" : "Outlook"} is geopend in een nieuw tabblad met ontvanger, onderwerp en tekst. De pdf "${bijlage.naam}" staat in je Downloads — sleep hem in de mail (of klik op de paperclip).` };
 }

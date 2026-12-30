@@ -1,7 +1,8 @@
 import { PaginaIcoon } from "../components/PaginaIcoon";
+import { WeekBalk } from "../components/WeekBalk";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronLeft, ChevronRight, ChevronDown, Plus, Copy, Trash2, Wallet, FileSpreadsheet, SlidersHorizontal, Save, ArrowLeft, ArrowRight, Clock, CheckCircle2, Circle, Users2, Search, CalendarCheck, AlertCircle } from "lucide-react";
+import { ChevronDown, Plus, Copy, Trash2, Wallet, FileSpreadsheet, SlidersHorizontal, Save, ArrowLeft, ArrowRight, Clock, CheckCircle2, Circle, Users2, Search, CalendarCheck, AlertCircle } from "lucide-react";
 import { useApp } from "../store/AppContext";
 import { useNav } from "../store/NavContext";
 import { Card, Bevestig } from "../components/ui";
@@ -514,36 +515,6 @@ export function Urenstaat() {
       .sort((a, b) => a.datum.localeCompare(b.datum) || (a.begin ?? "").localeCompare(b.begin ?? "") || naam(a.medewerkerId).localeCompare(naam(b.medewerkerId), "nl"));
   }, [weekRegels, filterPersoon, filterProject, users]);
 
-  // Alle weken om uit te kiezen: elke week waar uren in staan, plus deze week, plus een halfjaar terug
-  // en een maand vooruit. Deze hook staat bewust vóór de early returns (Uursoorten/geen-toegang),
-  // anders wordt hij bij die returns overgeslagen → "Rendered fewer hooks than expected" (wit scherm).
-  const weekOpties = useMemo(() => {
-    const nu = toISO(maandagVan(new Date()));
-    const perWeek = new Map<string, number>();
-    for (const r of urenstaat) {
-      if (!r.datum) continue;
-      const w = toISO(maandagVan(new Date(r.datum + "T00:00:00")));
-      perWeek.set(w, (perWeek.get(w) ?? 0) + (Number(r.uren) || 0));
-    }
-    const weken = new Set<string>([nu, weekISO, ...perWeek.keys()]);
-    for (let i = -26; i <= 4; i++) {
-      const d = new Date(nu + "T00:00:00"); d.setDate(d.getDate() + i * 7);
-      weken.add(toISO(d));
-    }
-    return [...weken].sort().reverse().map((w) => {
-      const u = perWeek.get(w) ?? 0;
-      const d = new Date(w + "T00:00:00");
-      const dezeWeek = w === nu;
-      return {
-        waarde: w,
-        label: `Week ${weekNr(d)}${dezeWeek ? " · deze week" : ""}`,
-        sublabel: weekBereik(w),
-        badge: u > 0
-          ? { tekst: `${uurTekst(u)} u`, tone: "green" as const }
-          : { tekst: "leeg", tone: "slate" as const },
-      };
-    });
-  }, [urenstaat, weekISO]);
 
   // ── De lopende week staat vanzelf volgens contract ingevuld ──────────────────────────────────
   // Deze hook MOET vóór de early returns staan (Uursoorten/geen-toegang), anders wordt hij bij die
@@ -771,22 +742,10 @@ export function Urenstaat() {
       {/* Week-navigatie + medewerker kiezen */}
       <Card className="space-y-3 p-3">
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => verschuif(-7)} className="inline-flex items-center gap-1 rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm font-semibold text-ink-700 hover:bg-ink-50"><ChevronLeft className="h-4 w-4" /> Vorige</button>
-          {/* Klik op de week → alle weken op een rij (met zoekveld: typ "29" of "jul"). */}
-          <div className="flex min-w-0 flex-1 flex-col items-center px-2 text-center">
-            <Keuze
-              value={weekISO}
-              onChange={setWeekISO}
-              opties={weekOpties}
-              knopLabel={`Week ${weekNr(weekDate)} · ${weekDate.getFullYear()}`}
-              altijdZoeken
-              menuMin={380}
-              title="Kies een week"
-              className="!w-auto !gap-1 !border-transparent !bg-transparent !px-2 !py-0.5 !font-bold !text-ink-900 hover:!bg-ink-100"
-            />
-            <span className="text-xs text-ink-500">{weekLabel}</span>
+          <div className="w-full">
+            <WeekBalk waarde={weekISO} label={`Week ${weekNr(weekDate)}`} sub={weekBereik(weekISO)}
+              onVorige={() => verschuif(-7)} onVolgende={() => verschuif(7)} onKies={(iso) => setWeekISO(toISO(maandagVan(new Date(iso + "T00:00:00"))))} />
           </div>
-          <button type="button" onClick={() => verschuif(7)} className="inline-flex items-center gap-1 rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm font-semibold text-ink-700 hover:bg-ink-50">Volgende <ChevronRight className="h-4 w-4" /></button>
           {!dezeWeek && <button type="button" onClick={() => setWeekISO(toISO(maandagVan(new Date())))} className="rounded-lg bg-brand-600 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-700">Deze week</button>}
         </div>
 

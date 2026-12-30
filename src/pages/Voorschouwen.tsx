@@ -856,9 +856,10 @@ export function Voorschouwen({ initieelMap }: { initieelMap?: string }) {
           </p>
         </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <NieuwKnop titel="Nieuwe voorschouw" sub="adres vastleggen" onClick={nieuw} className="min-w-[200px]" />
-          {isLeiding && <ExcelKnop titel={`Klaar voor Stedin${gereedeMappen.length ? ` (${gereedeMappen.length})` : ""}`} sub="controleren en versturen" icoon={Send} onClick={() => setTab("stedin")} className="min-w-[200px]" />}
+        {/* Altijd naast elkaar, ook op de telefoon (30-12-2026). */}
+        <div className={`grid gap-2 sm:flex ${isLeiding ? "grid-cols-2" : "grid-cols-1"}`}>
+          <NieuwKnop titel="Nieuwe voorschouw" sub="adres vastleggen" onClick={nieuw} className="sm:min-w-[200px] max-sm:gap-2 max-sm:px-2 [&_.text-sm]:max-sm:text-[13px] [&_.truncate]:max-sm:whitespace-normal [&_.truncate]:max-sm:leading-tight" />
+          {isLeiding && <ExcelKnop titel={`Klaar voor Stedin${gereedeMappen.length ? ` (${gereedeMappen.length})` : ""}`} sub="controleren en versturen" icoon={Send} onClick={() => setTab("stedin")} className="sm:min-w-[200px] max-sm:gap-2 max-sm:px-2 [&_.text-sm]:max-sm:text-[13px] [&_.truncate]:max-sm:whitespace-normal [&_.truncate]:max-sm:leading-tight" />}
         </div>
       </div>
 

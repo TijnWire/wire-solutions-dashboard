@@ -4,7 +4,7 @@ import { bodemTeFactureren } from "./schouw";
 import { isToegewezen } from "./toewijzing";
 import { magVerlofBeoordelen } from "./rechten";
 import type { Factuur, Boete } from "./types";
-import { isVerlopen } from "./boetes";
+import { isVerlopen, isAfgehandeld } from "./boetes";
 import { herinneringNodig, dagenTussen, vandaagISO, vervaldatum, pvFase } from "./pvStaten";
 
 const isISODatum = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d);
@@ -177,6 +177,18 @@ export function meldingenVoor(user: User, data: MeldingData): Melding[] {
     }
     const teLaat = (data.facturen ?? []).filter((f) => pvFase(f) === "administratie" && vervaldatum(f) < vandaag);
     if (teLaat.length) m.push({ id: `pv-vervallen-${teLaat.length}`, ernst: "waarschuwing", titel: `${teLaat.length} ${teLaat.length === 1 ? "factuur" : "facturen"} over de betaaltermijn`, tekst: "Bij financiële administratie maar nog niet betaald.", navKey: "facturen" });
+  }
+
+  // Nieuwe boete voor jezelf (30-12-2026): blijft staan tot je hem wegklikt of de boete is afgehandeld.
+  {
+    const vandaag = vandaagISO();
+    const euroNL = (n: number) => n.toLocaleString("nl-NL", { style: "currency", currency: "EUR" });
+    for (const b of (data.boetes ?? []).filter((b) => b.medewerkerId === user.id && !isAfgehandeld(b) && dagenTussen(b.datum, vandaag) <= 30)) {
+      const vervolg = b.categorie === "persoonlijk"
+        ? `Zelf betalen${b.uitersteBetaaldatum ? ` vóór ${b.uitersteBetaaldatum.split("-").reverse().join("-")}` : ""} en daarna afvinken bij Boetes.`
+        : b.categorie === "werk" ? "Wordt via je loon ingehouden." : "Bekijk de details bij Boetes.";
+      m.push({ id: `boete-nieuw-${b.id}`, ernst: "waarschuwing", titel: `Nieuwe boete: ${euroNL(b.bedrag)}`, tekst: `${b.omschrijving}. ${vervolg}`, navKey: "boetes" });
+    }
   }
 
   // Verlopen CJIB-boetes (29-12-2026): over de uiterste betaaldatum en niet afgevinkt → melding aan Leiding.

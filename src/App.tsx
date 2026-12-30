@@ -2,6 +2,9 @@ import { leesTekstgrootte, pasTekstgrootteToe } from "./lib/tekstgrootte";
 import { SyncTestModal } from "./components/SyncTestPaneel";
 import { bodemTeFactureren } from "./lib/schouw";
 import { useEffect, useState, useMemo, useCallback, useRef, useLayoutEffect } from "react";
+import { sbMijnBoetes, supabaseAan } from "./lib/supabase";
+import { DEMO } from "./lib/demo";
+import type { Boete } from "./lib/types";
 import { X } from "lucide-react";
 import { useSaneerAdressen } from "./lib/saneerAdresCache";
 import { Sidebar } from "./components/Sidebar";
@@ -156,6 +159,22 @@ export default function App() {
   // Weggeklikte meldingen (per gebruiker, op dit apparaat). Komt dezelfde situatie later opnieuw voor
   // (bijv. een volgende PV-herinnering), dan heeft die melding een nieuw id en verschijnt hij weer.
   const wegSleutel = currentUser ? `wire.meldingWeg.${currentUser.id}` : "";
+  // Eigen boetes van de server (30-12-2026): medewerkers hebben de boetelijst niet lokaal, maar moeten wel
+  // een melding krijgen als er een nieuwe boete voor ze is. Elke 10 minuten opnieuw ophalen.
+  const [mijnBoetes, setMijnBoetes] = useState<Boete[]>([]);
+  useEffect(() => {
+    if (!currentUser || DEMO || !supabaseAan) { setMijnBoetes([]); return; }
+    let aan = true;
+    const haal = () => { void sbMijnBoetes().then((l) => { if (aan && l) setMijnBoetes(l); }).catch(() => {}); };
+    haal();
+    const t = setInterval(haal, 10 * 60 * 1000);
+    return () => { aan = false; clearInterval(t); };
+  }, [currentUser?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const boetesVoorMelding = useMemo(() => {
+    if (!mijnBoetes.length) return boetes;
+    const ids = new Set(boetes.map((b) => b.id));
+    return [...boetes, ...mijnBoetes.filter((b) => !ids.has(b.id))];
+  }, [boetes, mijnBoetes]);
   const [meldingWeg, setMeldingWeg] = useState<string[]>([]);
   useEffect(() => {
     try { setMeldingWeg(wegSleutel ? JSON.parse(localStorage.getItem(wegSleutel) || "[]") : []); } catch { setMeldingWeg([]); }
@@ -168,8 +187,8 @@ export default function App() {
     });
   }, [wegSleutel]);
   const alleMeldingen = useMemo(
-    () => (currentUser ? meldingenVoor(currentUser, { taken, rondes, afspraken, voorschouwen, voorschouwMappen, projects, projectPosts, tauwOpdrachten, saneringen, buurtaanpak, users, bedrijf, instellingen, verlof, schouwMappen, facturen, boetes }) : []),
-    [currentUser, taken, rondes, afspraken, voorschouwen, voorschouwMappen, projects, projectPosts, tauwOpdrachten, saneringen, buurtaanpak, users, bedrijf, instellingen, verlof, schouwMappen, facturen, boetes]
+    () => (currentUser ? meldingenVoor(currentUser, { taken, rondes, afspraken, voorschouwen, voorschouwMappen, projects, projectPosts, tauwOpdrachten, saneringen, buurtaanpak, users, bedrijf, instellingen, verlof, schouwMappen, facturen, boetes: boetesVoorMelding }) : []),
+    [currentUser, taken, rondes, afspraken, voorschouwen, voorschouwMappen, projects, projectPosts, tauwOpdrachten, saneringen, buurtaanpak, users, bedrijf, instellingen, verlof, schouwMappen, facturen, boetesVoorMelding]
   );
   const meldingen = useMemo(() => { const w = new Set(meldingWeg); return alleMeldingen.filter((m) => !w.has(m.id)); }, [alleMeldingen, meldingWeg]);
 

@@ -10,7 +10,7 @@ import {
   naarVerstuurd, naarGoedgekeurd, naarAfgekeurd, naarIngediend, naarBetaald,
 } from "../lib/factuurFase";
 import { datumNL, vandaagISO, dagenTussen } from "../lib/pvStaten";
-import { MAIL_APPS, kanDelenMetBestand, laatsteMailApp, maakFactuurMail, openFactuurMail, bijlageVoor, type MailApp, type FactuurMail } from "../lib/factuurMail";
+import { MAIL_APPS, MAIL_APPS_MOBIEL, isTelefoon, kanDelenMetBestand, laatsteMailApp, maakFactuurMail, openFactuurMail, bijlageVoor, type MailApp, type FactuurMail } from "../lib/factuurMail";
 import { leesBijlage } from "../lib/bijlage";
 
 const veld = "w-full rounded-xl border border-ink-200 px-3 py-3 text-base outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100";
@@ -136,7 +136,7 @@ function MailVenster({ f, bedrijf, soort, onSluit, onVerstuurd }: { f: Factuur; 
   const [fout, setFout] = useState("");
   const [uitkomst, setUitkomst] = useState<{ bijlageMee: boolean; melding: string } | null>(null);
   const kanDelen = kanDelenMetBestand();
-  const apps = MAIL_APPS.filter((a) => a.id !== "deel" || kanDelen);
+  const apps = isTelefoon() && kanDelen ? MAIL_APPS_MOBIEL : MAIL_APPS;
   const vorige = laatsteMailApp();
   // De pdf vooraf maken: zo opent de mail direct bij de tik (anders blokkeert de browser het venster).
   useEffect(() => { let aan = true; bijlageVoor(f, soort).then((b) => { if (aan) setBijlage(b); }).catch(() => { if (aan) setFout("De pdf kon niet worden gemaakt. Ververs de app en probeer het opnieuw."); }); return () => { aan = false; }; }, [f, soort]);
@@ -145,7 +145,11 @@ function MailVenster({ f, bedrijf, soort, onSluit, onVerstuurd }: { f: Factuur; 
     if (!bijlage || !geldigAdres) return;
     setFout("");
     try { setUitkomst(await openFactuurMail(app, { ...m, aan: m.aan.trim() }, bijlage)); }
-    catch (e) { if ((e as Error)?.name !== "AbortError") setFout("Openen lukte niet. Kies een andere mailapp."); }
+    catch (e) {
+      const naam = (e as Error)?.name, msg = (e as Error)?.message;
+      if (naam === "AbortError") return;
+      setFout(msg === "popup" ? "Je browser blokkeerde het nieuwe tabblad. Sta pop-ups toe voor deze site en probeer het opnieuw." : "Openen lukte niet. Kies een andere mailapp.");
+    }
   };
   const wat = soort === "opdrachtgever" || soort === "stedin" ? "de factuur" : "de herinnering";
   return (
