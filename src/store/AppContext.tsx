@@ -11,6 +11,7 @@ import { DEN_HAAG_PATRICK_W53 } from "../lib/denHaagPatrickW53";
 import { DEN_HAAG_PATRICK_W1 } from "../lib/denHaagPatrickW1";
 import { DEN_HAAG_ANTHONY_W1 } from "../lib/denHaagAnthonyW1";
 import { ROTTERDAM_RENE_W1 } from "../lib/rotterdamReneW1";
+import { ROTTERDAM_DANNY_W1 } from "../lib/rotterdamDannyW1";
 import { DEN_HAAG_ANTHONY_W53 } from "../lib/denHaagAnthonyW53";
 import { DEN_HAAG_PATRICK_W52 } from "../lib/denHaagPatrickW52";
 import { DEN_HAAG_ANTHONY_W52 } from "../lib/denHaagAnthonyW52";
@@ -1911,6 +1912,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       { regels: DEN_HAAG_PATRICK_W1, prefix: "sa-dh-patrick-w1-2027", plaats: "Den Haag (1) Patrick", wie: "u-patrick" },
       { regels: DEN_HAAG_ANTHONY_W1, prefix: "sa-dh-anthony-w1-2027", plaats: "Den Haag (2) Anthony", wie: "u-anthony" },
       { regels: ROTTERDAM_RENE_W1, prefix: "sa-rot-rene-w1-2027", plaats: "Rotterdam (1) Rene", wie: "u-rene" },
+      { regels: ROTTERDAM_DANNY_W1, prefix: "sa-rot-danny-w1-2027", plaats: "Rotterdam (2) Danny", wie: "u-danny" },
     ];
     // Ingelezen afspraken zijn door de schouwer zelf gemaakt, niet door "onbekend" (30-12-2026). Ook de al
     // eerder ingelezen weken krijgen alsnog de juiste maker, zonder iets anders aan te raken.
