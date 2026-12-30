@@ -209,7 +209,7 @@ export function SaneerImport({ dossier, aantalNu, bestaandeAdressen, onKlaar }: 
     setAiBezig(true);
     setScan("herkennen");
     const r = await leesAdressenViaAi(file, bestaandeAdressen ?? [], undefined, {
-      gebouw: dossier.gebouw, plaats: dossier.regio, omschrijving: dossier.omschrijving, instructies: bedrijf.aiAdresInstructies,
+      gebouw: dossier.gebouw, plaats: dossier.regio, omschrijving: dossier.omschrijving, checklistUitleg: bedrijf.aiAdresInstructies, adreslijstUitleg: bedrijf.aiAdreslijstInstructies,
     });
     setAiBezig(false);
     setScan(null);

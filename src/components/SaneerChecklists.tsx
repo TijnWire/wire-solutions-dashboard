@@ -173,7 +173,7 @@ export function SaneerChecklists({ pdNummer, saneringId, bewerkbaar, overnemen, 
   bewerkbaar: boolean;
   overnemen?: (c: SaneerChecklist) => Promise<string> | string;
 }) {
-  const { saneerChecklists, addSaneerChecklist, updateSaneerChecklist, deleteSaneerChecklist } = useApp();
+  const { saneerChecklists, addSaneerChecklist, updateSaneerChecklist, deleteSaneerChecklist, bedrijf } = useApp();
   const [openId, setOpenId] = useState<string | null>(null);
   const [bezig, setBezig] = useState(false);
   const [fout, setFout] = useState<string | null>(null);
@@ -195,7 +195,7 @@ export function SaneerChecklists({ pdNummer, saneringId, bewerkbaar, overnemen, 
     if (!files.length) return;
     setBezig(true);
     setFout(null);
-    const r = await scanChecklist(files);
+    const r = await scanChecklist(files, undefined, bedrijf.aiAdresInstructies);
     setBezig(false);
     if (!r.ok) { setFout(r.fout); return; }
     nieuw({ velden: { ...legeChecklistGegevens().velden, ...r.velden }, bewoners: r.bewoners, opmerkingen: r.opmerkingen }, r.bron, files.map((f) => f.name).join(", "));

@@ -174,7 +174,7 @@ function toolSchema() {
   };
 }
 
-export async function leesChecklistViaAI(bestanden: File[], signal?: AbortSignal): Promise<ScanResultaat> {
+export async function leesChecklistViaAI(bestanden: File[], signal?: AbortSignal, instructies?: string): Promise<ScanResultaat> {
   if (!aiBeschikbaar()) return { ok: false, fout: "Foto's uitlezen kan alleen als je online bent ingelogd (de AI loopt via de server)." };
   const blokken: unknown[] = [];
   try {
@@ -192,7 +192,7 @@ export async function leesChecklistViaAI(bestanden: File[], signal?: AbortSignal
   const antwoord = await postClaude("", {
     model: "~google/gemini-flash-latest",
     max_tokens: 8000,
-    system: [{ type: "text", text: SYSTEEM }],
+    system: [{ type: "text", text: SYSTEEM + (instructies?.trim() ? `\n\nEXTRA UITLEG VAN HET BEDRIJF over de adressen op deze checklist (volg deze op):\n${instructies.trim()}` : "") }],
     tools: [tool],
     tool_choice: { type: "tool", name: tool.name },
     messages: [{ role: "user", content: [...blokken, { type: "text", text: "Lees deze checklist uit en lever alle velden via de tool." }] }],
@@ -217,13 +217,13 @@ export async function leesChecklistViaAI(bestanden: File[], signal?: AbortSignal
 }
 
 /** Kies zelf de beste route: tekst-PDF eerst, anders (of bij te weinig resultaat) via AI. */
-export async function scanChecklist(bestanden: File[], signal?: AbortSignal): Promise<ScanResultaat> {
+export async function scanChecklist(bestanden: File[], signal?: AbortSignal, instructies?: string): Promise<ScanResultaat> {
   const pdfs = bestanden.filter((f) => f.type === "application/pdf" || /\.pdf$/i.test(f.name));
   if (bestanden.length === 1 && pdfs.length === 1) {
     const r = await leesChecklistTekstPdf(pdfs[0]);
     if (r.ok) return r;
   }
-  return leesChecklistViaAI(bestanden, signal);
+  return leesChecklistViaAI(bestanden, signal, instructies);
 }
 
 export function legeChecklistGegevens(): ChecklistGegevens {

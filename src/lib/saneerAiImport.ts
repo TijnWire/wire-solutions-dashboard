@@ -144,7 +144,7 @@ function adressenUitTekst(tekst: string): AiAdres[] | null {
   return null;
 }
 
-export type AiContext = { gebouw?: string; plaats?: string; omschrijving?: string; instructies?: string };
+export type AiContext = { gebouw?: string; plaats?: string; omschrijving?: string; checklistUitleg?: string; adreslijstUitleg?: string };
 
 export async function leesAdressenViaAi(
   file: File,
@@ -194,7 +194,8 @@ export async function leesAdressenViaAi(
   ].filter(Boolean).join("\n");
   const systeem = SYSTEM_PROMPT
     + (ctx ? `\n\nCONTEXT van dit dossier (gebruik alleen om ontbrekende straat/plaats aan te vullen):\n${ctx}` : "")
-    + (context?.instructies?.trim() ? `\n\nEXTRA UITLEG VAN HET BEDRIJF (volg deze op):\n${context.instructies.trim()}` : "");
+    + (context?.checklistUitleg?.trim() ? `\n\nEXTRA UITLEG VAN HET BEDRIJF — als het bestand een CHECKLIST is (bv. "Checklist Consument Saneren"), volg dan dit:\n${context.checklistUitleg.trim()}` : "")
+    + (context?.adreslijstUitleg?.trim() ? `\n\nEXTRA UITLEG VAN HET BEDRIJF — als het bestand een ADRESLIJST is, volg dan dit:\n${context.adreslijstUitleg.trim()}` : "");
   const antwoord = await postClaude(
     "",
     {
