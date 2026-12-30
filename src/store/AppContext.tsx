@@ -8,6 +8,7 @@ import { ROTTERDAM_DANNY_W52 } from "../lib/rotterdamDannyW52";
 import { ROTTERDAM_DANNY_W53 } from "../lib/rotterdamDannyW53";
 import { ROTTERDAM_RENE_W53 } from "../lib/rotterdamReneW53";
 import { DEN_HAAG_PATRICK_W53 } from "../lib/denHaagPatrickW53";
+import { DEN_HAAG_PATRICK_W1 } from "../lib/denHaagPatrickW1";
 import { DEN_HAAG_ANTHONY_W53 } from "../lib/denHaagAnthonyW53";
 import { DEN_HAAG_PATRICK_W52 } from "../lib/denHaagPatrickW52";
 import { DEN_HAAG_ANTHONY_W52 } from "../lib/denHaagAnthonyW52";
@@ -1904,14 +1905,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
       { regels: DEN_HAAG_ANTHONY_W53, prefix: "sa-dh-anthony-w53", plaats: "Den Haag (2) Anthony", wie: "u-anthony" },
       { regels: DEN_HAAG_PATRICK_W52, prefix: "sa-dh-patrick-w52", plaats: "Den Haag (1) Patrick", wie: "u-patrick" },
       { regels: DEN_HAAG_ANTHONY_W52, prefix: "sa-dh-anthony-w52", plaats: "Den Haag (2) Anthony", wie: "u-anthony" },
+      // Week 1 van 2027 (30-12-2026), zelfde manier.
+      { regels: DEN_HAAG_PATRICK_W1, prefix: "sa-dh-patrick-w1-2027", plaats: "Den Haag (1) Patrick", wie: "u-patrick" },
     ];
+    // Ingelezen afspraken zijn door de schouwer zelf gemaakt, niet door "onbekend" (30-12-2026). Ook de al
+    // eerder ingelezen weken krijgen alsnog de juiste maker, zonder iets anders aan te raken.
+    const zonderMaker = bronnen.flatMap((b) => b.regels.map((_, i) => ({ id: `${b.prefix}-${i + 1}`, wie: b.wie })))
+      .filter(({ id }) => schouwafspraken.some((a) => a.id === id && !a.aangemaaktDoor));
+    if (zonderMaker.length) {
+      const maker = new Map(zonderMaker.map((z) => [z.id, z.wie]));
+      setSchouwafspraken((prev) => prev.map((a) => (maker.has(a.id) && !a.aangemaaktDoor ? { ...a, aangemaaktDoor: maker.get(a.id) } : a)));
+    }
     const ontbreekt = bronnen.flatMap((b) => b.regels.map((r, i) => ({ r, b, id: `${b.prefix}-${i + 1}` }))).filter(({ id }) => !weg[id] && !schouwafspraken.some((a) => a.id === id));
     if (!ontbreekt.length) return;
     const nu = new Date().toISOString();
     setSchouwafspraken((prev) => [
       ...ontbreekt.map(({ r: [datum, tijd, straat, huisnummer, telefoon, notitie], b, id }): Schouwafspraak => ({
         id, straat, huisnummer, postcode: "", plaats: b.plaats, contactNaam: "", telefoon, datum, tijd,
-        toegewezenAan: b.wie, status: "Ingepland", notitie, aangemaakt: nu,
+        toegewezenAan: b.wie, aangemaaktDoor: b.wie, status: "Ingepland", notitie, aangemaakt: nu,
       })).filter((n) => !prev.some((x) => x.id === n.id)),
       ...prev,
     ]);
