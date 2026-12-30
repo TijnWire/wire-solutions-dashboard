@@ -80,7 +80,7 @@ export async function leesVoorschouwViaFotos(files: File[], apiKey: string, sign
   const antwoord = await postClaude(
     apiKey,
     {
-      model: "google/gemini-2.5-flash",
+      model: "~google/gemini-flash-latest",
       max_tokens: 4000,
       system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
       tools: [TOOL],

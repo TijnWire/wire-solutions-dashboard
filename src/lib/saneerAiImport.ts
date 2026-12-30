@@ -165,7 +165,7 @@ export async function leesAdressenViaAi(
   const antwoord = await postClaude(
     "",
     {
-      model: "google/gemini-2.5-flash",
+      model: "~google/gemini-flash-latest",
       max_tokens: 8000,
       system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
       tools: [TOOL],

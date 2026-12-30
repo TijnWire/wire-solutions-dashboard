@@ -55,7 +55,8 @@ export interface Env extends SpiegelEnv {
   // proxy hieronder en verlaat de sleutel NOOIT een toestel. Zet 'm met:  wrangler secret put OPENROUTER_KEY
   OPENROUTER_KEY?: string;
   // Welk model OpenRouter gebruikt. Goedkoop + multimodaal (vision, PDF, tool-calling).
-  // Standaard: google/gemini-2.5-flash. Wijzig zonder code aan te passen met:
+  // Standaard: ~google/gemini-flash-latest (wijst altijd naar het nieuwste Flash-model, zodat een
+  // uitgefaseerd model de scan niet meer stillegt — 30-12-2026). Wijzig zonder code aan te passen met:
   //   wrangler secret put OPENROUTER_MODEL   (bv. google/gemini-2.5-flash-lite of openai/gpt-4o-mini)
   OPENROUTER_MODEL?: string;
   // Komma-lijst van toegestane origins voor CORS (bv. "https://wire-solutions-dashboard.vercel.app").
@@ -962,7 +963,7 @@ export default {
       if (path === "/ai/claude" && req.method === "POST") {
         if (!env.OPENROUTER_KEY) return json({ error: "AI staat niet aan op de server (OPENROUTER_KEY ontbreekt)." }, 503);
         if (!Array.isArray(body.messages)) return json({ error: "Ongeldige AI-aanvraag." }, 400);
-        const model = env.OPENROUTER_MODEL || "google/gemini-2.5-flash";
+        const model = env.OPENROUTER_MODEL || "~google/gemini-flash-latest";
         const openaiVerzoek = naarOpenAIVerzoek(body, model);
         let upstream: Response;
         try {

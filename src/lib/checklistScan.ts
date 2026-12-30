@@ -190,7 +190,7 @@ export async function leesChecklistViaAI(bestanden: File[], signal?: AbortSignal
   }
   const tool = toolSchema();
   const antwoord = await postClaude("", {
-    model: "google/gemini-2.5-flash",
+    model: "~google/gemini-flash-latest",
     max_tokens: 8000,
     system: [{ type: "text", text: SYSTEEM }],
     tools: [tool],

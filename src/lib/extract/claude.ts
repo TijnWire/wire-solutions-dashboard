@@ -88,7 +88,7 @@ export async function leesPdfViaClaude(file: File, apiKey: string, signal?: Abor
   const antwoord = await postClaude(
     apiKey,
     {
-      model: "google/gemini-2.5-flash",
+      model: "~google/gemini-flash-latest",
       max_tokens: 16000,
       system: [{ type: "text", text: SYSTEM_PROMPT }],
       tools: [ADRES_TOOL],

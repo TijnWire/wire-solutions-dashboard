@@ -6,7 +6,7 @@ import { postClaude, aiBeschikbaar } from "./aiTransport";
 
 // Het 'model'-veld dat de app meestuurt is enkel een hint; de server bepaalt het echte model
 // (OPENROUTER_MODEL). We laten hier een goedkoop model staan voor de terugval-situatie.
-const AI_MODEL = "google/gemini-2.5-flash";
+const AI_MODEL = "~google/gemini-flash-latest";
 
 // ── Harde dag-limiet per gebruiker (lokaal per apparaat) ──
 export const AI_CAP_PER_DAG = 20;
